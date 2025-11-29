@@ -1,0 +1,29 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="OffichatClient"
+run/main_scene="uid://b48wqej1dqx6b"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+
+[autoload]
+
+Network="*res://Scripts/Managers/NetworkManager.gd"
+Game="*res://Scripts/Managers/GameManager.gd"
+
+[dotnet]
+
+project/assembly_name="OffichatClient"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
