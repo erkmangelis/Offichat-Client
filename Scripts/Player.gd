@@ -65,21 +65,32 @@ func _handle_local_movement():
 			last_move_time = now
 
 func _send_move_packet():
-	# Animasyon ve Yön belirle (Şimdilik basit)
+	# Animasyon Durumu (Enum Kullanımı)
 	var anim = GameEnums.AnimationState.IDLE
-	if velocity.length() > 0: anim = GameEnums.AnimationState.WALK
+	if velocity.length() > 0: 
+		anim = GameEnums.AnimationState.WALK
 	
-	var dir = GameEnums.Direction.DOWN # İleride velocity'e göre hesaplanacak
+	# Yön Belirleme (Enum Kullanımı)
+	# Basit 4 yön mantığı (Velocity'e göre)
+	var dir = GameEnums.Direction.DOWN
 	
-	# MovePayload Yapısı
+	if abs(velocity.x) > abs(velocity.y):
+		# Yatay hareket baskın
+		if velocity.x > 0: dir = GameEnums.Direction.RIGHT
+		else: dir = GameEnums.Direction.LEFT
+	else:
+		# Dikey hareket baskın
+		if velocity.y > 0: dir = GameEnums.Direction.DOWN
+		else: dir = GameEnums.Direction.UP
+	
+	# Payload
 	var payload = {
-		"x": position.x,
-		"y": position.y,
-		"anim": anim,
-		"direction": dir
+		"X": position.x,
+		"Y": position.y,
+		"Anim": anim,
+		"Direction": dir
 	}
 	
-	# UDP ile gönder (PacketId: 2)
 	Network.send_udp(GameEnums.PacketId.MOVE, payload)
 
 # --- REMOTE OYUNCU (DİĞERLERİ) ---

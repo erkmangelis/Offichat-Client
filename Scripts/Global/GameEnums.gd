@@ -7,6 +7,7 @@ enum PacketId {
 	REGISTER = 3,
 	SPAWN = 4,
 	CHAT = 5,
+	DESPAWN = 6,
 	HANDSHAKE = 100
 }
 

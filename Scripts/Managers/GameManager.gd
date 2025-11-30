@@ -13,6 +13,7 @@ var world_container: Node2D = null
 func _ready():
 	Network.on_packet_received.connect(_on_packet_received)
 	Network.on_udp_packet_received.connect(_on_udp_packet_received)
+	Network.on_disconnected.connect(_on_disconnected)
 
 # World sahnesi açıldığında bu fonksiyonu çağıracak
 func set_world_container(container):
@@ -27,6 +28,8 @@ func set_world_container(container):
 func _on_packet_received(packet_id, payload):
 	if packet_id == GameEnums.PacketId.SPAWN:
 		_handle_spawn(payload)
+	elif packet_id == GameEnums.PacketId.DESPAWN:
+		_handle_despawn(payload)
 
 func _on_udp_packet_received(packet_id, payload):
 	if packet_id == GameEnums.PacketId.MOVE:
@@ -41,6 +44,33 @@ func _handle_spawn(data):
 		# Dünya hazır değilse sıraya al
 		print("[GameManager] Dünya hazır değil, oyuncu kuyruğa alındı: ", data["DisplayName"])
 		spawn_queue.append(data)
+		
+# Despawn isteği geldiğinde
+func _handle_despawn(data):
+	var p_id = int(data["PlayerId"])
+	print("[GameManager] Oyuncu Ayrıldı: ID ", p_id)
+	
+	if players.has(p_id):
+		# 1. Sahneden Sil
+		var player_node = players[p_id]
+		if is_instance_valid(player_node):
+			player_node.queue_free()
+		
+		# 2. Listeden Çıkar
+		players.erase(p_id)
+	else:
+		print("[GameManager] Silinecek oyuncu listede bulunamadı (Zaten yok).")
+
+func _on_disconnected():
+	print("[GameManager] Bağlantı koptu! Ana menüye dönülüyor...")
+	
+	# Oyuncuları temizle
+	players.clear()
+	spawn_queue.clear()
+	my_player_id = 0
+	
+	# Sahneyi Login ekranına çevir
+	get_tree().change_scene_to_file("res://Scenes/LoginScreen.tscn")
 
 # Gerçek Yaratma Fonksiyonu
 func _spawn_player_instance(data):
