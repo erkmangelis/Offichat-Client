@@ -1,0 +1,144 @@
+class_name OfficeMap
+extends RefCounted
+## The office layout, as the server sent it. Positions are in pixels unless they say tile.
+
+const WALL := "#"
+const VOID := " "
+
+## Half the size of the box around someone's feet that can't enter walls. The server checks the point
+## in the middle, so this keeps us clear of what it would refuse.
+const _FEET := Vector2(5, 3)
+
+
+class Zone:
+	extends RefCounted
+	var id: String
+	var name: String
+	var tiles: Rect2i
+	var is_private: bool
+
+	## The translated name, or the server's own name for rooms this client doesn't know.
+	func title() -> String:
+		var key := "ZONE_" + id.to_upper()
+		var translated := String(TranslationServer.translate(key))
+		return name if translated == key else translated
+
+
+class Item:
+	extends RefCounted
+	var type: String
+	var tiles: Rect2i
+	var facing: String
+	var is_solid: bool
+	var is_seat: bool
+
+
+var tile_size: int
+var size: Vector2i
+var rows: PackedStringArray
+var zones: Array[Zone] = []
+var items: Array[Item] = []
+
+var _paths := AStarGrid2D.new()
+
+
+static func from_message(data: Dictionary) -> OfficeMap:
+	var map := OfficeMap.new()
+	map.tile_size = int(data["tileSize"])
+	map.rows = PackedStringArray(data["rows"])
+	map.size = Vector2i(map.rows[0].length(), map.rows.size())
+	for zone_data: Dictionary in data["zones"]:
+		var zone := Zone.new()
+		zone.id = zone_data["id"]
+		zone.name = zone_data["name"]
+		zone.tiles = _rect_from(zone_data, zone_data)
+		zone.is_private = zone_data["private"]
+		map.zones.append(zone)
+	for item_data: Dictionary in data["objects"]:
+		var type: Dictionary = data["objectTypes"][item_data["type"]]
+		var item := Item.new()
+		item.type = item_data["type"]
+		item.tiles = _rect_from(item_data, type)
+		item.facing = item_data["facing"]
+		item.is_solid = type["solid"]
+		item.is_seat = type["seat"]
+		map.items.append(item)
+	map._build_paths()
+	return map
+
+
+func tile_at(position: Vector2) -> Vector2i:
+	return Vector2i((position / tile_size).floor())
+
+
+func center_of(tile: Vector2i) -> Vector2:
+	return (Vector2(tile) + Vector2(0.5, 0.5)) * tile_size
+
+
+func is_solid(tile: Vector2i) -> bool:
+	return not _paths.is_in_boundsv(tile) or _paths.is_point_solid(tile)
+
+
+func zone_at(position: Vector2) -> Zone:
+	var tile := tile_at(position)
+	for zone in zones:
+		if zone.tiles.has_point(tile):
+			return zone
+	return null
+
+
+func private_room_at(position: Vector2) -> Zone:
+	var zone := zone_at(position)
+	return zone if zone != null and zone.is_private else null
+
+
+func seat_at(tile: Vector2i) -> Item:
+	for item in items:
+		if item.is_seat and item.tiles.has_point(tile):
+			return item
+	return null
+
+
+## Moves someone, sliding along walls instead of stopping at them.
+func slide(from: Vector2, motion: Vector2) -> Vector2:
+	var result := from
+	if _is_free(result + Vector2(motion.x, 0)):
+		result.x += motion.x
+	if _is_free(result + Vector2(0, motion.y)):
+		result.y += motion.y
+	return result
+
+
+## The tile centres to walk through, without the one we are on. Empty when there is no way.
+func find_path(from: Vector2, to_tile: Vector2i) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	var from_tile := tile_at(from)
+	if is_solid(to_tile) or is_solid(from_tile):
+		return result
+	for tile in _paths.get_id_path(from_tile, to_tile).slice(1):
+		result.append(center_of(tile))
+	return result
+
+
+func _is_free(position: Vector2) -> bool:
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		if is_solid(tile_at(position + corner * _FEET)):
+			return false
+	return true
+
+
+func _build_paths() -> void:
+	_paths.region = Rect2i(Vector2i.ZERO, size)
+	_paths.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_paths.update()
+	for y in size.y:
+		for x in size.x:
+			if rows[y][x] in [WALL, VOID]:
+				_paths.set_point_solid(Vector2i(x, y))
+	for item in items:
+		if item.is_solid:
+			_paths.fill_solid_region(item.tiles)
+
+
+static func _rect_from(at: Dictionary, extent: Dictionary) -> Rect2i:
+	return Rect2i(int(at["x"]), int(at["y"]), int(extent["width"]), int(extent["height"]))

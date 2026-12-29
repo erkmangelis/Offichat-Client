@@ -1,0 +1,56 @@
+class_name AvatarSprite
+extends Node2D
+## Draws a Look: four tinted layers that share a frame. Also used for the preview in the profile dialog.
+
+const _FACING_ROWS := 3
+const _WALK_FRAMES: Array[int] = [1, 0, 2, 0]
+const _WALK_FRAMES_PER_SECOND := 8.0
+const _SIT_FRAME := 3
+
+var facing := "down"
+var pose := "idle"
+var look: Look:
+	set(value):
+		look = value
+		_tint()
+
+var _time := 0.0
+
+@onready var _pants: Sprite2D = $Pants
+@onready var _body: Sprite2D = $Body
+@onready var _shirt: Sprite2D = $Shirt
+@onready var _hair: Sprite2D = $Hair
+
+
+func _ready() -> void:
+	_tint()
+
+
+func _process(delta: float) -> void:
+	_time = _time + delta if pose == "walk" else 0.0
+	var column := 0
+	match pose:
+		"walk":
+			column = _WALK_FRAMES[int(_time * _WALK_FRAMES_PER_SECOND) % _WALK_FRAMES.size()]
+		"sit":
+			column = _SIT_FRAME
+	var row := 0
+	match facing:
+		"up":
+			row = 1
+		"left", "right":
+			row = 2
+
+	for layer: Sprite2D in [_pants, _body, _shirt]:
+		layer.frame_coords = Vector2i(column, row)
+	_hair.frame_coords = Vector2i(column, row + (look.hair_style if look != null else 0) * _FACING_ROWS)
+	scale.x = absf(scale.x) * (-1.0 if facing == "left" else 1.0)
+
+
+func _tint() -> void:
+	if look == null or not is_node_ready():
+		return
+	_pants.modulate = Look.PANTS_COLORS[look.pants]
+	_body.modulate = Look.SKIN_COLORS[look.skin]
+	_shirt.modulate = Look.SHIRT_COLORS[look.shirt]
+	_hair.modulate = Look.HAIR_COLORS[look.hair]

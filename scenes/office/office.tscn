@@ -1,0 +1,103 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scenes/office/office_scene.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/office/map_view.gd" id="2"]
+[ext_resource type="Script" path="res://scenes/office/walker.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/chat_panel.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/roster_panel.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/ui/profile_dialog.tscn" id="6"]
+[ext_resource type="Script" path="res://scenes/ui/emote_bar.gd" id="7"]
+[ext_resource type="Script" path="res://scenes/ui/room_label.gd" id="8"]
+
+[node name="OfficeScene" type="Node2D"]
+script = ExtResource("1")
+
+[node name="MapView" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2")
+
+[node name="Walker" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3")
+
+[node name="Camera" type="Camera2D" parent="."]
+unique_name_in_owner = true
+zoom = Vector2(3, 3)
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Room" type="PanelContainer" parent="Hud"]
+offset_left = 16.0
+offset_top = 16.0
+mouse_filter = 2
+script = ExtResource("8")
+
+[node name="Text" type="Label" parent="Hud/Room"]
+layout_mode = 2
+
+[node name="Roster" parent="Hud" instance=ExtResource("5")]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -276.0
+offset_top = 16.0
+offset_right = -16.0
+grow_horizontal = 0
+
+[node name="Chat" parent="Hud" instance=ExtResource("4")]
+unique_name_in_owner = true
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -286.0
+offset_right = 416.0
+offset_bottom = -16.0
+grow_vertical = 0
+
+[node name="Emotes" type="HBoxContainer" parent="Hud"]
+unique_name_in_owner = true
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -16.0
+offset_bottom = -40.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 6
+script = ExtResource("7")
+
+[node name="Controls" type="Label" parent="Hud"]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -16.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"MutedLabel"
+theme_override_colors/font_outline_color = Color(0.105882, 0.12549, 0.180392, 1)
+theme_override_constants/outline_size = 6
+text = "CONTROLS_HINT"
+
+[node name="Banner" type="PanelContainer" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 16.0
+grow_horizontal = 2
+
+[node name="Text" type="Label" parent="Hud/Banner"]
+layout_mode = 2
+text = "RECONNECTING"
+
+[node name="Profile" parent="Hud" instance=ExtResource("6")]
+unique_name_in_owner = true
+visible = false
