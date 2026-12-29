@@ -1,0 +1,51 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/connection_panel.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="dot"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[node name="Connection" type="VBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 6
+script = ExtResource("1")
+
+[node name="Toggle" type="Button" parent="."]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(100, 40)
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 0
+tooltip_text = "STATS_HINT"
+alignment = 2
+
+[node name="Dot" type="Panel" parent="Toggle"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 12.0
+offset_top = -5.0
+offset_right = 22.0
+offset_bottom = 5.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("dot")
+
+[node name="Details" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+
+[node name="Rows" type="GridContainer" parent="Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 1
+columns = 2

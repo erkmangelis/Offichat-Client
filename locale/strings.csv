@@ -69,3 +69,23 @@ ZONE_KITCHEN,Mutfak,Kitchen
 ZONE_LOUNGE,Dinlenme Alanı,Lounge
 ZONE_ENTRANCE,Giriş,Entrance
 ZONE_OPENOFFICE,Açık Ofis,Open Office
+STATS_HINT,Bağlantı istatistikleri (F3),Connection stats (F3)
+STATS_CONNECTION,Bağlantı,Connection
+STATS_STATE,Durum,State
+STATS_CONNECTED,Bağlı · %s,Connected · %s
+STATS_DISCONNECTED,Bağlantı yok,Not connected
+STATS_PING,Gecikme (ping),Ping
+STATS_PING_RANGE,En az / ortalama / en çok,Lowest / average / highest
+STATS_JITTER,Dalgalanma,Jitter
+STATS_RECONNECTS,Yeniden bağlanma,Reconnects
+STATS_THIS_CLIENT,Bu istemci,This client
+STATS_IN,Gelen,Received
+STATS_OUT,Giden,Sent
+STATS_TOTAL,Toplam gelen / giden,Total received / sent
+STATS_FPS,Kare hızı (FPS),Frames per second
+STATS_SERVER,Sunucu (herkes),Server (everyone)
+STATS_SERVER_IN,Gelen,Received
+STATS_SERVER_OUT,Giden,Sent
+STATS_QUEUED,Sana gönderilmeyi bekleyen,Waiting to be sent to you
+STATS_UPTIME,Çalışma süresi,Uptime
+STATS_RATE,%.1f mesaj/sn · %s/sn,%.1f msg/s · %s/s

@@ -14,6 +14,7 @@ var _avatars: Dictionary[int, Avatar] = {}
 @onready var _roster: RosterPanel = %Roster
 @onready var _profile: ProfileDialog = %Profile
 @onready var _emotes: EmoteBar = %Emotes
+@onready var _connection: ConnectionPanel = %Connection
 @onready var _banner: Control = %Banner
 
 
@@ -53,6 +54,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("sit"):
 		_walker.toggle_sit()
+	elif event.is_action_pressed("connection_stats"):
+		_connection.toggle()
+		get_viewport().set_input_as_handled()
 	else:
 		_emotes.handle_key(event)
 
