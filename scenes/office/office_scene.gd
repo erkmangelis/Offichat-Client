@@ -47,6 +47,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		# Opening a phone's keyboard makes the canvas lose the focus, and then Godot passes the tap on
+		# to us as well. It was meant for the text field.
+		if PhoneKeyboard.is_in_focused_field(get_viewport(), click.position):
+			return
 		get_viewport().gui_release_focus()
 		_walker.go_to(Office.map.tile_at(get_canvas_transform().affine_inverse() * click.position))
 	elif event.is_action_pressed("open_chat"):

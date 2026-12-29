@@ -92,3 +92,22 @@ func test_the_connection_details_open_and_close() -> void:
 	check(details.visible, "F3 opens it")
 	(_scene.get_node("%Connection").get_node("%Toggle") as Button).pressed.emit()
 	check(not details.visible, "a click closes it")
+
+
+func test_a_tap_in_the_chat_box_keeps_it_focused() -> void:
+	await _open_office()
+	var input: LineEdit = _scene.get_node("%Chat").get_node("%Input")
+	input.grab_focus()
+	check(PhoneKeyboard.field_bottom(tree.root) > 0.8, "the chat box is near the bottom")
+
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	tap.position = input.get_global_rect().get_center()
+	_scene._unhandled_input(tap)
+	check(input.has_focus(), "a tap in the box is not for the map")
+
+	tap.position = tree.root.get_visible_rect().get_center()
+	_scene._unhandled_input(tap)
+	check(not input.has_focus(), "a tap on the map leaves the box")
+	check_equal(PhoneKeyboard.field_bottom(tree.root), 0.0)
