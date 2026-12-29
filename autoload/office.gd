@@ -1,0 +1,121 @@
+extends Node
+## What this client knows about the office: the map, the people and the chat. Scenes read it and
+## listen to its signals; only messages from the server change it, except for our own position.
+
+signal entered
+signal person_joined(person: Person)
+signal person_left(person: Person)
+signal person_changed(person: Person)
+signal person_moved(person: Person)
+signal position_corrected(position: Vector2)
+signal emote_shown(person: Person, emote: String)
+signal chat_received(message: ChatMessage)
+signal error_received(key: String)
+
+var map: OfficeMap
+var walk_speed := 90.0
+var nearby_radius := 96.0
+var people: Dictionary[int, Person] = {}
+var history: Array[ChatMessage] = []
+var me: Person
+
+
+func _ready() -> void:
+	Net.message_received.connect(handle_message)
+
+
+func leave() -> void:
+	Net.close()
+	people.clear()
+	history.clear()
+	me = null
+	map = null
+
+
+func handle_message(message: Dictionary) -> void:
+	match message.get("t"):
+		"welcome":
+			_handle_welcome(message)
+		"joined":
+			var person := Person.from_message(message["player"])
+			people[person.id] = person
+			person_joined.emit(person)
+		"left":
+			var person: Person = people.get(int(message["id"]))
+			if person != null:
+				people.erase(person.id)
+				person_left.emit(person)
+		"moves":
+			for move: Dictionary in message["moves"]:
+				var person: Person = people.get(int(move["id"]))
+				# We already are where we said we would be.
+				if person != null and person != me:
+					person.apply_move(move)
+					person_moved.emit(person)
+		"correct":
+			me.position = Vector2(message["x"], message["y"])
+			position_corrected.emit(me.position)
+		"player":
+			_handle_player(message["player"])
+		"emote":
+			var person: Person = people.get(int(message["id"]))
+			if person != null:
+				emote_shown.emit(person, message["emote"])
+		"chat":
+			chat_received.emit(ChatMessage.from_message(message))
+		"error":
+			error_received.emit(Session.error_key(message["code"]))
+
+
+## Who would get a nearby message from me right now. The server decides; this only predicts it, so
+## that people can see who is listening before they speak.
+func listeners() -> Array[Person]:
+	var result: Array[Person] = []
+	var my_room := map.private_room_at(me.position)
+	for person: Person in people.values():
+		if person == me:
+			continue
+		var room := map.private_room_at(person.position)
+		if my_room != null or room != null:
+			if my_room == room:
+				result.append(person)
+		elif me.position.distance_to(person.position) <= nearby_radius:
+			result.append(person)
+	return result
+
+
+## Finds someone by name for a whisper. Ignores case, and prefers an exact match.
+func find_person(display_name: String) -> Person:
+	var found: Person = null
+	for person: Person in people.values():
+		if person == me:
+			continue
+		if person.display_name == display_name:
+			return person
+		if person.display_name.to_lower() == display_name.to_lower():
+			found = person
+	return found
+
+
+func _handle_welcome(message: Dictionary) -> void:
+	map = OfficeMap.from_message(message["map"])
+	walk_speed = message["walkSpeed"]
+	nearby_radius = message["nearbyRadius"]
+	people.clear()
+	for data: Dictionary in message["players"]:
+		var person := Person.from_message(data)
+		people[person.id] = person
+	me = people[int(message["selfId"])]
+	history.clear()
+	for data: Dictionary in message["history"]:
+		history.append(ChatMessage.from_message(data))
+	entered.emit()
+
+
+func _handle_player(data: Dictionary) -> void:
+	var person: Person = people.get(int(data["id"]))
+	if person == null:
+		return
+	# Keep the position we have: for ourselves it is newer than the server's.
+	person.apply_profile(data)
+	person_changed.emit(person)

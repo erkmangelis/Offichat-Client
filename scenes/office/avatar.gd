@@ -1,0 +1,107 @@
+class_name Avatar
+extends Node2D
+## A person on the map, with their name, what they just said and how they feel.
+
+const EMOTES: Dictionary[String, Texture2D] = {
+	"wave": preload("res://assets/emotes/wave.png"),
+	"heart": preload("res://assets/emotes/heart.png"),
+	"laugh": preload("res://assets/emotes/laugh.png"),
+	"thumbsUp": preload("res://assets/emotes/thumbsUp.png"),
+	"question": preload("res://assets/emotes/question.png"),
+	"coffee": preload("res://assets/emotes/coffee.png"),
+}
+const PRESENCE_COLORS: Dictionary[String, Color] = {
+	"available": Color("5fcf80"),
+	"busy": Color("f0716b"),
+	"away": Color("e8bb54"),
+}
+
+## The server sends positions every tenth of a second. Taking slightly longer to get there hides jitter.
+const _GLIDE_SECONDS := 0.12
+const _BUBBLE_MAX_CHARACTERS := 120
+const _BUBBLE_MAX_WIDTH := 240.0
+const _EMOTE_SECONDS := 2.2
+
+var person: Person
+
+var _glide_from: Vector2
+var _glide_time := _GLIDE_SECONDS
+var _bubble_left := 0.0
+var _emote_tween: Tween
+
+@onready var _sprite: AvatarSprite = %Sprite
+@onready var _name: Label = %Name
+@onready var _dot: Panel = %Dot
+@onready var _bubble: PanelContainer = %Bubble
+@onready var _text: Label = %Text
+@onready var _emote: Sprite2D = %Emote
+
+
+func _ready() -> void:
+	position = person.position
+	_glide_from = position
+	refresh()
+
+
+func _process(delta: float) -> void:
+	_glide_time += delta
+	position = _glide_from.lerp(person.position, minf(_glide_time / _GLIDE_SECONDS, 1.0))
+	_sprite.facing = person.facing
+	_sprite.pose = person.pose
+
+	if _bubble_left > 0.0:
+		_bubble_left -= delta
+		_bubble.visible = _bubble_left > 0.0
+
+
+## Call after the profile or presence changed.
+func refresh() -> void:
+	_sprite.look = person.look
+	_name.text = person.display_name
+	_dot.add_theme_stylebox_override("panel", presence_dot(person.presence))
+
+
+## Call after person.position changed from afar. For ourselves, use jump().
+func glide() -> void:
+	_glide_from = position
+	_glide_time = 0.0
+
+
+func jump() -> void:
+	_glide_time = _GLIDE_SECONDS
+
+
+func say(text: String) -> void:
+	if text.length() > _BUBBLE_MAX_CHARACTERS:
+		text = text.left(_BUBBLE_MAX_CHARACTERS - 1) + "…"
+	var font := _text.get_theme_font("font")
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _text.get_theme_font_size("font_size")).x
+	_text.autowrap_mode = (
+		TextServer.AUTOWRAP_WORD_SMART if width > _BUBBLE_MAX_WIDTH else TextServer.AUTOWRAP_OFF)
+	_text.custom_minimum_size.x = minf(width, _BUBBLE_MAX_WIDTH)
+	_text.text = text
+	_bubble.visible = true
+	_bubble_left = clampf(2.5 + text.length() * 0.05, 3.0, 8.0)
+
+
+func show_emote(emote: String) -> void:
+	if not EMOTES.has(emote):
+		return
+	if _emote_tween != null:
+		_emote_tween.kill()
+	_emote.texture = EMOTES[emote]
+	_emote.visible = true
+	_emote.modulate.a = 1.0
+	_emote.scale = Vector2.ZERO
+	_emote_tween = create_tween()
+	_emote_tween.tween_property(_emote, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_emote_tween.tween_interval(_EMOTE_SECONDS)
+	_emote_tween.tween_property(_emote, "modulate:a", 0.0, 0.3)
+	_emote_tween.tween_callback(_emote.hide)
+
+
+static func presence_dot(presence: String) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = PRESENCE_COLORS.get(presence, Color.GRAY)
+	style.set_corner_radius_all(5)
+	return style

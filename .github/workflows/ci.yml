@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.4.1
+  GODOT_RELEASE: https://github.com/godotengine/godot/releases/download/4.4.1-stable
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          curl -fsSL -o godot.zip "$GODOT_RELEASE/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip"
+          unzip -q godot.zip -d "$RUNNER_TEMP"
+          rm godot.zip
+          sudo mv "$RUNNER_TEMP/Godot_v$GODOT_VERSION-stable_linux.x86_64" /usr/local/bin/godot
+      - run: godot --headless --import
+      - run: godot --headless --script res://tests/run_tests.gd
+      - name: Install export templates
+        run: |
+          templates="$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
+          mkdir -p "$templates"
+          curl -fsSL -o "$RUNNER_TEMP/templates.tpz" "$GODOT_RELEASE/Godot_v$GODOT_VERSION-stable_export_templates.tpz"
+          unzip -qj "$RUNNER_TEMP/templates.tpz" 'templates/web_nothreads*' templates/version.txt -d "$templates"
+      - name: Build for the browser
+        run: |
+          mkdir -p build/web
+          godot --headless --export-release Web build/web/index.html
+          test -s build/web/index.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offichat-web
+          path: build/web

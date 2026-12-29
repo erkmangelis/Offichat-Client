@@ -1,0 +1,71 @@
+keys,tr,en
+APP_TAGLINE,Ofise hoş geldin,Welcome to the office
+SIGN_IN,Giriş yap,Sign in
+REGISTER,Kayıt ol,Create account
+USERNAME,Kullanıcı adı,Username
+PASSWORD,Şifre,Password
+DISPLAY_NAME,Görünen isim,Display name
+GO_TO_REGISTER,Hesabın yok mu? Kayıt ol,No account? Create one
+GO_TO_SIGN_IN,Hesabın var mı? Giriş yap,Already have an account? Sign in
+SWITCH_LANGUAGE,English,Türkçe
+WAIT_SIGNING_IN,Giriş yapılıyor…,Signing in…
+WAIT_ENTERING,Ofise giriliyor…,Entering the office…
+ERROR_FILL_IN,Kullanıcı adını ve şifreni yaz.,Enter your username and password.
+ERROR_NO_SERVER,Sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene.,Can't reach the server. Check your connection and try again.
+ERROR_UNKNOWN,Bir şeyler ters gitti. Tekrar dene.,Something went wrong. Try again.
+ERROR_WRONG_CREDENTIALS,Kullanıcı adı veya şifre yanlış.,Wrong username or password.
+ERROR_USERNAME_TAKEN,Bu kullanıcı adı alınmış.,That username is taken.
+ERROR_INVALID_USERNAME,"Kullanıcı adı 3-20 karakter olmalı; İngilizce harf, rakam, nokta, tire ve alt çizgi kullanabilirsin.","Use 3-20 characters for the username: English letters, digits, dots, dashes and underscores."
+ERROR_INVALID_PASSWORD,Şifre en az 8 karakter olmalı ve çok uzun olmamalı.,Use a password of at least 8 characters that isn't extremely long.
+ERROR_INVALID_DISPLAY_NAME,Görünen isim en fazla 30 karakter olabilir.,The display name can be up to 30 characters.
+ERROR_RATE_LIMITED,Biraz hızlı gittin. Kısa bir süre bekleyip tekrar dene.,That was a bit fast. Wait a moment and try again.
+ERROR_INVALID_MESSAGE,Sunucu bu isteği anlamadı.,The server didn't understand that.
+ERROR_INVALID_PROFILE,Profil kaydedilemedi. Alanları kontrol et.,The profile wasn't saved. Check the fields.
+ERROR_MESSAGE_TOO_LONG,Mesaj çok uzun.,That message is too long.
+ERROR_PLAYER_OFFLINE,Bu kişi şu anda ofiste değil.,That person isn't in the office right now.
+ENDED_SIGNED_OUT,Oturumun sona erdi. Tekrar giriş yap.,Your session has ended. Sign in again.
+ENDED_ELSEWHERE,Hesabın başka bir cihazda açıldı.,Your account was opened on another device.
+ENDED_VERSION,Bu sürüm eski kaldı. Offichat'i güncelle.,This version is out of date. Update Offichat.
+RECONNECTING,Bağlantı koptu. Yeniden bağlanılıyor…,Connection lost. Reconnecting…
+PRESENCE_AVAILABLE,Müsait,Available
+PRESENCE_BUSY,Meşgul,Busy
+PRESENCE_AWAY,Uzakta,Away
+SCOPE_NEARBY,Yakındakiler,Nearby
+SCOPE_OFFICE,Tüm ofis,Whole office
+SCOPE_WHISPER,Fısıltı: %s,Whisper: %s
+CHAT_PLACEHOLDER,Mesaj yaz… (Enter),Write a message… (Enter)
+CHAT_WELCOME,Yakındakilere yazdığını yalnızca etrafındakiler duyar. Özel odalarda konuşulan odada kalır.,Only people around you hear what you say nearby. What is said in a private room stays there.
+CHAT_ME,Ben,Me
+CHAT_WHISPER_FROM,%s fısıldıyor,%s whispers
+CHAT_WHISPER_TO,%s kişisine fısıltı,Whisper to %s
+CHAT_JOINED,%s ofise geldi.,%s came in.
+CHAT_LEFT,%s ofisten ayrıldı.,%s left.
+CHAT_NOT_FOUND,"""%s"" adında biri ofiste yok.","Nobody called ""%s"" is in the office."
+CHAT_WHISPER_USAGE,Fısıldamak için: /w isim mesaj,To whisper: /w name message
+HEARD_BY_NOBODY,Şu anda seni duyan yok,Nobody can hear you right now
+HEARD_BY,Seni duyanlar: %s,Can hear you: %s
+HEARD_BY_ALL,Ofisteki herkes görecek,Everyone in the office will see this
+HEARD_BY_ONE,Yalnızca %s görecek,Only %s will see this
+ROSTER_TITLE,Ofistekiler (%d),In the office (%d)
+ROSTER_HINT,Fısıldamak için tıkla,Click to whisper
+ROSTER_YOU,%s (sen),%s (you)
+PRIVATE_ROOM,Özel oda,Private room
+PROFILE,Profilim,My profile
+JOB_TITLE,Unvan,Job title
+STATUS_MESSAGE,Durum mesajı,Status message
+LOOK_SKIN,Ten,Skin
+LOOK_HAIR_STYLE,Saç modeli,Hair style
+LOOK_HAIR,Saç rengi,Hair colour
+LOOK_SHIRT,Üst,Top
+LOOK_PANTS,Alt,Bottoms
+SAVE,Kaydet,Save
+CANCEL,Vazgeç,Cancel
+SIGN_OUT,Çıkış yap,Sign out
+CONTROLS_HINT,WASD veya fare: yürü · E: otur · Enter: yaz · 1-6: tepki,WASD or mouse: walk · E: sit · Enter: chat · 1-6: react
+ZONE_MEETINGA,Toplantı Odası A,Meeting Room A
+ZONE_MEETINGB,Toplantı Odası B,Meeting Room B
+ZONE_FOCUS,Odak Odası,Focus Room
+ZONE_KITCHEN,Mutfak,Kitchen
+ZONE_LOUNGE,Dinlenme Alanı,Lounge
+ZONE_ENTRANCE,Giriş,Entrance
+ZONE_OPENOFFICE,Açık Ofis,Open Office

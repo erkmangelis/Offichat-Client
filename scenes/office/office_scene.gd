@@ -1,0 +1,112 @@
+extends Node2D
+## The office: puts people on the map and connects the panels around it.
+
+const _AUTH_SCENE := "res://scenes/auth/auth_screen.tscn"
+const _AUTH_SCREEN := preload("res://scenes/auth/auth_screen.gd")
+const _AVATAR_SCENE := preload("res://scenes/office/avatar.tscn")
+
+var _avatars: Dictionary[int, Avatar] = {}
+
+@onready var _map_view: MapView = %MapView
+@onready var _walker: Walker = %Walker
+@onready var _camera: Camera2D = %Camera
+@onready var _chat: ChatPanel = %Chat
+@onready var _roster: RosterPanel = %Roster
+@onready var _profile: ProfileDialog = %Profile
+@onready var _emotes: EmoteBar = %Emotes
+@onready var _banner: Control = %Banner
+
+
+func _ready() -> void:
+	Office.entered.connect(_on_entered)
+	Office.person_joined.connect(_add_avatar)
+	Office.person_left.connect(_on_person_left)
+	Office.person_changed.connect(func(person: Person) -> void: _avatars[person.id].refresh())
+	Office.person_moved.connect(func(person: Person) -> void: _avatars[person.id].glide())
+	Office.position_corrected.connect(_on_position_corrected)
+	Office.emote_shown.connect(
+		func(person: Person, emote: String) -> void: _avatars[person.id].show_emote(emote))
+	Office.chat_received.connect(_on_chat_received)
+	Net.connection_lost.connect(_banner.show)
+	Net.ended.connect(_leave)
+	_roster.person_chosen.connect(_chat.whisper_to)
+	_roster.profile_requested.connect(_profile.open)
+	_roster.sign_out_requested.connect(_on_sign_out)
+	_emotes.emote_chosen.connect(func(emote: String) -> void: Net.send("emote", {"emote": emote}))
+	_on_entered()
+
+
+func _process(_delta: float) -> void:
+	if Office.me != null:
+		_camera.position = Office.me.position
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Office.me == null or _profile.visible:
+		return
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		get_viewport().gui_release_focus()
+		_walker.go_to(Office.map.tile_at(get_canvas_transform().affine_inverse() * click.position))
+	elif event.is_action_pressed("open_chat"):
+		_chat.focus_input()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("sit"):
+		_walker.toggle_sit()
+	else:
+		_emotes.handle_key(event)
+
+
+## Runs on arrival and again after every reconnect, when everything may have changed.
+func _on_entered() -> void:
+	_banner.hide()
+	_avatars.clear()
+	_map_view.show_map(Office.map)
+	for person: Person in Office.people.values():
+		_add_avatar(person)
+	_camera.limit_left = -_camera_margin()
+	_camera.limit_top = -_camera_margin()
+	_camera.limit_right = Office.map.size.x * Office.map.tile_size + _camera_margin()
+	_camera.limit_bottom = Office.map.size.y * Office.map.tile_size + _camera_margin()
+	_walker.stop()
+	_walker.resend()
+
+
+func _camera_margin() -> int:
+	return Office.map.tile_size * 4
+
+
+func _add_avatar(person: Person) -> void:
+	var avatar: Avatar = _AVATAR_SCENE.instantiate()
+	avatar.person = person
+	_avatars[person.id] = avatar
+	_map_view.things.add_child(avatar)
+
+
+func _on_person_left(person: Person) -> void:
+	_avatars[person.id].queue_free()
+	_avatars.erase(person.id)
+
+
+func _on_position_corrected(_position: Vector2) -> void:
+	_walker.stop()
+	_walker.resend()
+
+
+func _on_chat_received(message: ChatMessage) -> void:
+	# Office-wide messages are for the panel; bubbles show who is talking around us.
+	if message.scope == ChatMessage.NEARBY and _avatars.has(message.from):
+		_avatars[message.from].say(message.text)
+
+
+func _on_sign_out() -> void:
+	Session.sign_out()
+	_leave("")
+
+
+func _leave(reason: String) -> void:
+	if reason == "ENDED_SIGNED_OUT":
+		Settings.token = ""
+	_AUTH_SCREEN.farewell = reason
+	Office.leave()
+	get_tree().change_scene_to_file(_AUTH_SCENE)
