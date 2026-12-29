@@ -21,7 +21,8 @@ var _is_registering := false
 func _ready() -> void:
 	_submit.pressed.connect(_on_submit)
 	_password.text_submitted.connect(_on_submit.unbind(1))
-	_username.text_submitted.connect(_password.grab_focus.unbind(1))
+	# Deferred, because a field closes the phone keyboard right after this signal.
+	_username.text_submitted.connect(_password.grab_focus.unbind(1), CONNECT_DEFERRED)
 	_switch.pressed.connect(_on_switch)
 	(%Language as Button).pressed.connect(Settings.toggle_language)
 	Office.entered.connect(_on_entered)
