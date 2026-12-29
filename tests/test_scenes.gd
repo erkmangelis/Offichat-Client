@@ -79,3 +79,16 @@ func test_the_sign_in_screen_asks_for_missing_details() -> void:
 	tree.root.add_child(_scene)
 	(_scene.get_node("%Submit") as Button).pressed.emit()
 	check_equal((_scene.get_node("%Status") as Label).text, "ERROR_FILL_IN")
+
+
+func test_the_connection_details_open_and_close() -> void:
+	await _open_office()
+	var details: Control = _scene.get_node("%Connection").get_node("%Details")
+	check(not details.visible, "closed at first")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F3
+	key.pressed = true
+	tree.root.push_input(key)
+	check(details.visible, "F3 opens it")
+	(_scene.get_node("%Connection").get_node("%Toggle") as Button).pressed.emit()
+	check(not details.visible, "a click closes it")

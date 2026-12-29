@@ -21,6 +21,7 @@ godot --path . -- --server=https://ofis.example.com
 | E veya koltuğa tıklama | Otur / kalk |
 | Enter / Esc | Sohbete yaz / bırak |
 | 1-6 | Tepki ver |
+| F3 veya sol üstteki ping | Bağlantı istatistiklerini aç / kapat |
 | `/w isim mesaj` veya listede birine tıklama | Fısılda |
 
 ## Testler
@@ -37,7 +38,7 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 | Klasör | İçinde |
 | --- | --- |
 | `autoload` | `Settings` (sunucu adresi, oturum), `Session` (giriş), `Net` (WebSocket), `Office` (ofisin durumu) |
-| `model` | Kişi, görünüm, sohbet mesajı ve harita |
+| `model` | Kişi, görünüm, sohbet mesajı, harita ve bağlantı ölçümleri |
 | `scenes` | Giriş ekranı, ofis ve paneller |
 | `locale/strings.csv` | Türkçe ve İngilizce metinler |
 | `assets`, `tools/make_art.py` | Görseller ve onları çizen betik (Pillow gerekir) |

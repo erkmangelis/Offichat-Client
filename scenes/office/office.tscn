@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/office/office_scene.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/office/map_view.gd" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/profile_dialog.tscn" id="6"]
 [ext_resource type="Script" path="res://scenes/ui/emote_bar.gd" id="7"]
 [ext_resource type="Script" path="res://scenes/ui/room_label.gd" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/ui/connection_panel.tscn" id="9"]
 
 [node name="OfficeScene" type="Node2D"]
 script = ExtResource("1")
@@ -26,8 +27,13 @@ zoom = Vector2(3, 3)
 
 [node name="Hud" type="CanvasLayer" parent="."]
 
-[node name="Room" type="PanelContainer" parent="Hud"]
+[node name="Connection" parent="Hud" instance=ExtResource("9")]
+unique_name_in_owner = true
 offset_left = 16.0
+offset_top = 16.0
+
+[node name="Room" type="PanelContainer" parent="Hud"]
+offset_left = 124.0
 offset_top = 16.0
 mouse_filter = 2
 script = ExtResource("8")
