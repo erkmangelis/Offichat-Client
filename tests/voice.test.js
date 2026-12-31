@@ -8,14 +8,15 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../web/voice.js'), 'utf8');
 const settle = () => new Promise((resolve) => setImmediate(resolve));
-const pass = '{"t":"voicePass","url":"wss://voice","token":"secret"}';
+const pass = '{"t":"voicePass","url":"wss://voice","token":"secret","key":"for us only"}';
 const hearing = (...people) => JSON.stringify({ t: 'hearing', people, heardBy: people.map(({ id }) => id) });
 
 function openPage(stored = {}) {
-	const page = { stored, rooms: [], reports: [], microphone: async () => {}, screen: async () => {}, shown: null, cameras: [], connect: async () => {} };
+	const page = { canEncrypt: true, stored, rooms: [], reports: [], microphone: async () => {}, screen: async () => {}, shown: null, cameras: [], connect: async () => {} };
 
 	class Room {
-		constructor() {
+		constructor(options) {
+			this.options = options;
 			this.handlers = {};
 			this.log = [];
 			this.activeSpeakers = [];
@@ -58,7 +59,11 @@ function openPage(stored = {}) {
 		async connect(url, token, options) {
 			this.log.push(['connect', url, token]);
 			assert.equal(options.autoSubscribe, false);
+			assert.ok(this.isEncrypted, 'encrypted before connecting');
 			await page.connect();
+		}
+		async setE2EEEnabled(on) {
+			this.isEncrypted = on;
 		}
 		disconnect() {
 			this.log.push(['disconnect']);
@@ -113,6 +118,8 @@ function openPage(stored = {}) {
 		},
 		LivekitClient: {
 			Room,
+			isE2EESupported: () => page.canEncrypt,
+			ExternalE2EEKeyProvider: class { async setKey(key) { this.key = key; } },
 			RoomEvent: new Proxy({}, { get: (_, name) => name }),
 			AudioPresets: {},
 			VideoPresets: { h360: {} },
@@ -121,6 +128,7 @@ function openPage(stored = {}) {
 	vm.runInNewContext(source, {
 		window,
 		URL,
+		Worker: class { terminate() {} },
 		document: page.document = {
 			title: 'Offichat',
 			createElement: () => ({ remove() {} }),
@@ -428,4 +436,16 @@ test('a call rings, and the tab says who it is', async () => {
 	assert.equal(page.ringing, true);
 	socket.dispatchEvent(new Event('close'));
 	assert.equal(page.ringing, false);
+});
+
+test('everything is encrypted with the key of our server, or there is no voice', async () => {
+	const page = openPage();
+	await page.enter();
+	assert.equal(page.rooms[0].options.encryption.keyProvider.key, 'for us only');
+
+	const old = openPage();
+	old.canEncrypt = false;
+	await old.enter();
+	assert.equal(old.rooms.length, 0);
+	assert.deepEqual(old.reports.at(-1), { connected: false, error: 'voice_unsupported' });
 });

@@ -162,3 +162,4 @@ ERROR_PERSON_BUSY,Bu kişi şu anda meşgul.,That person is busy right now.
 ERROR_CALL_DECLINED,Araman reddedildi.,Your call was declined.
 ERROR_CALL_MISSED,Araman cevaplanmadı.,Nobody answered your call.
 ERROR_NOT_ALLOWED,Bunu yalnızca yöneticiler yapabilir.,Only admins can do that.
+ERROR_VOICE_UNSUPPORTED,Bu tarayıcı sesi şifreleyemediği için sesli sohbete katılamaz. Tarayıcını güncelle.,This browser can't encrypt voice so it can't join. Please update it.
