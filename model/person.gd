@@ -12,6 +12,7 @@ var voice := "off"
 var in_call := false
 ## Whether everyone in voice hears this person.
 var announcing := false
+var recording := false
 ## By an admin.
 var muted := false
 var admin := false
@@ -37,6 +38,7 @@ func apply_profile(data: Dictionary) -> void:
 	voice = data.get("voice", "off")
 	in_call = data.get("inCall", false)
 	announcing = data.get("announcing", false)
+	recording = data.get("recording", false)
 	muted = data.get("muted", false)
 	admin = data.get("admin", false)
 	look = Look.from_message(data["appearance"])

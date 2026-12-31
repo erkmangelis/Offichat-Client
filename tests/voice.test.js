@@ -38,6 +38,9 @@ function openPage(stored = {}) {
 					this.isCameraEnabled = false;
 				},
 				getTrackPublication(source) {
+					if (source === 'microphone') {
+						return { track: { mediaStreamTrack: 'mine' } };
+					}
 					return source === 'camera' && this.isCameraEnabled ? { track: 'own', isMuted: false } : undefined;
 				},
 				isScreenShareEnabled: false,
@@ -97,6 +100,10 @@ function openPage(stored = {}) {
 			super();
 			this.url = url;
 		}
+		static OPEN = 1;
+		readyState = 1;
+		sent = [];
+		send(text) { this.sent.push(JSON.parse(text)); }
 		say(data) {
 			this.dispatchEvent(Object.assign(new Event('message'), { data }));
 		}
@@ -115,6 +122,15 @@ function openPage(stored = {}) {
 			setNames() {},
 			place(places) { page.places = places; },
 			setSpeaking() {},
+		},
+		offichatRecorder: {
+			start() { page.voices = []; },
+			setVoices(voices) { page.voices = [...voices.keys()]; },
+			stop() { page.voices = null; page.saved = true; },
+		},
+		offichatCaptions: {
+			start(language, onText) { page.captionInto = onText; },
+			stop() { page.captionInto = null; },
 		},
 		LivekitClient: {
 			Room,
@@ -448,4 +464,42 @@ test('everything is encrypted with the key of our server, or there is no voice',
 	await old.enter();
 	assert.equal(old.rooms.length, 0);
 	assert.deepEqual(old.reports.at(-1), { connected: false, error: 'voice_unsupported' });
+});
+
+test('only people who said yes are in a recording, and only until they take it back', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	const [room] = page.rooms;
+	for (const id of ['2', '3']) {
+		room.publish(room.meet(id), 'microphone').track = { mediaStreamTrack: id, detach: () => [] };
+	}
+	socket.say(hearing({ id: 2, volume: 1 }, { id: 3, volume: 1 }));
+	page.voice.setRecording(true);
+	assert.deepEqual(socket.sent, [{ t: 'record', on: true }]);
+	assert.deepEqual(page.voices, ['1']);
+	socket.say('{"t":"recordingAllowed","id":2,"allow":true}');
+	assert.deepEqual(page.voices, ['1', '2']);
+	assert.deepEqual(page.reports.at(-1), { recorded: [2] });
+	socket.say('{"t":"recordingAllowed","id":2,"allow":false}');
+	assert.deepEqual(page.voices, ['1']);
+	socket.say('{"t":"recordingAllowed","id":2,"allow":true}');
+	page.voice.setRecording(false);
+	page.voice.setRecording(true);
+	assert.deepEqual(page.voices, ['1'], 'the next one needs a new yes');
+	socket.dispatchEvent(new Event('close'));
+	assert.ok(page.saved, 'losing the server keeps what there is');
+});
+
+test('captions only run while they are wanted and the microphone is on', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	page.voice.setMicrophone(true);
+	await settle();
+	assert.ok(!page.captionInto, 'nobody asked for them');
+	page.voice.setPreference('captions', true);
+	page.captionInto('good morning', true);
+	assert.deepEqual(socket.sent, [{ t: 'caption', text: 'good morning', final: true }]);
+	page.voice.setMicrophone(false);
+	await settle();
+	assert.ok(!page.captionInto);
 });

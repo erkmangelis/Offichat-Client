@@ -16,6 +16,8 @@ const _PEOPLE_MAX_HEIGHT := 120.0
 @onready var _push_to_talk: CheckBox = %PushToTalk
 @onready var _stereo: CheckBox = %Stereo
 @onready var _blur: CheckBox = %Blur
+@onready var _captions: CheckBox = %Captions
+@onready var _record: Button = %Record
 @onready var _people_title: Control = %PeopleTitle
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _people: Control = %People
@@ -29,6 +31,9 @@ func _ready() -> void:
 	_push_to_talk.toggled.connect(Voice.set_push_to_talk)
 	_stereo.toggled.connect(Voice.set_stereo)
 	_blur.toggled.connect(Voice.set_blur)
+	_captions.toggled.connect(Voice.set_captions)
+	_record.pressed.connect(func() -> void: Voice.set_recording(not Voice.recording))
+	Voice.recording_changed.connect(_refresh_record)
 	visibility_changed.connect(_on_visibility_changed)
 	Voice.devices_changed.connect(_refresh_devices)
 	Voice.test_changed.connect(_refresh_test)
@@ -42,11 +47,19 @@ func _on_visibility_changed() -> void:
 		_push_to_talk.set_pressed_no_signal(Voice.push_to_talk)
 		_stereo.set_pressed_no_signal(Voice.stereo)
 		_blur.set_pressed_no_signal(Voice.blur)
+		_captions.visible = Voice.page.canCaption()
+		_captions.set_pressed_no_signal(Voice.captions)
+		_refresh_record()
 		_refresh_people()
 		_refresh_test()
 		Voice.ask_for_devices()
 	elif Voice.testing:
 		Voice.test_microphone(false)
+
+
+func _refresh_record() -> void:
+	_record.visible = Voice.page != null and Voice.page.canRecord()
+	_record.text = "RECORD_STOP" if Voice.recording else "RECORD_START"
 
 
 func _refresh_test() -> void:

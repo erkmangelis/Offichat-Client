@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/voice_bar.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/voice/microphone.png" id="2"]
@@ -10,12 +10,17 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/voice_settings.tscn" id="8"]
 [ext_resource type="Texture2D" path="res://assets/voice/announce.png" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/ui/call_panel.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/ui/captions_panel.tscn" id="11"]
 
 [node name="VoiceBar" type="VBoxContainer"]
 mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 2
 script = ExtResource("1")
+
+[node name="CaptionsPanel" parent="." instance=ExtResource("11")]
+layout_mode = 2
+size_flags_horizontal = 4
 
 [node name="Call" parent="." instance=ExtResource("10")]
 layout_mode = 2
