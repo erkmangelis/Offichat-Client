@@ -5,6 +5,7 @@ extends Node
 signal changed
 signal speaking_changed
 signal devices_changed
+signal screens_changed
 
 ## Whether we asked to be in voice, and whether we are connected by now.
 var joined := false
@@ -13,6 +14,10 @@ var microphone_on := false
 var deafened := false
 ## Who is talking right now, by person id. Only people we can hear, and ourselves.
 var speaking: Array[int] = []
+## Whether our screen is being shared, whose screens we could watch, and whose we do (0 for nobody's).
+var sharing := false
+var screens: Array[int] = []
+var watching := 0
 ## {kind, id, label} for each microphone ("audioinput") and speaker ("audiooutput").
 var devices: Array[Dictionary] = []
 var chosen_devices := {}
@@ -54,8 +59,12 @@ func leave() -> void:
 	connected = false
 	microphone_on = false
 	deafened = false
+	sharing = false
+	watching = 0
 	speaking.clear()
 	speaking_changed.emit()
+	screens.clear()
+	screens_changed.emit()
 	_update()
 
 
@@ -75,6 +84,23 @@ func toggle_deafened() -> void:
 	_set_deafened(not deafened)
 
 
+func can_share_screen() -> bool:
+	return page != null and page.canShareScreen()
+
+
+func toggle_sharing() -> void:
+	if connected:
+		page.shareScreen(not sharing)
+
+
+## Shows that person's screen in a window over the game, see web/screen_view.js. 0 closes it.
+func watch(id: int) -> void:
+	var title := ""
+	if Office.people.has(id):
+		title = tr("SCREEN_OF") % Office.people[id].display_name
+	page.watch(id, title, tr("SCREEN_ENLARGE"), tr("SCREEN_CLOSE"))
+
+
 func ask_for_devices() -> void:
 	page.reportDevices()
 
@@ -90,6 +116,12 @@ func handle_report(json: String) -> void:
 	if report.has("speaking"):
 		speaking.assign(report["speaking"])
 		speaking_changed.emit()
+	if report.has("screens"):
+		screens.assign(report["screens"])
+	if report.has("watching"):
+		watching = report["watching"]
+	if report.has("screens") or report.has("watching"):
+		screens_changed.emit()
 	if report.has("devices"):
 		devices.assign(report["devices"])
 		chosen_devices = report["chosen"]
@@ -98,12 +130,14 @@ func handle_report(json: String) -> void:
 		connected = report["connected"]
 	if report.has("microphone"):
 		microphone_on = report["microphone"]
+	if report.has("sharing"):
+		sharing = report["sharing"]
 	if report.has("error"):
 		Office.error_received.emit("ERROR_" + str(report["error"]).to_upper())
-		if not connected:
+		if report.has("connected") and not connected:
 			leave()
 			return
-	if report.has("connected") or report.has("microphone"):
+	if report.has("connected") or report.has("microphone") or report.has("sharing"):
 		_update()
 
 

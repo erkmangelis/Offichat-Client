@@ -3,6 +3,8 @@
 //
 // The server decides who hears whom. It says so on the game's own WebSocket, which this file listens to as
 // well. The sound goes through a LiveKit media server. autoload/voice.gd is the game's side of this.
+//
+// Shared screens take the same way and follow the same rule. screen_view.js shows them.
 window.offichatVoice = (function () {
 	'use strict';
 
@@ -18,6 +20,11 @@ window.offichatVoice = (function () {
 	let wantMicrophone = false;
 	let microphoneWork = Promise.resolve();
 	let deafened = false;
+	// Whether losing the server ended our sharing. The browser doesn't let us start again by ourselves.
+	let lostScreen = false;
+	// The id of the person whose screen we watch, and what the window around it says.
+	let watched = '';
+	let watchedTexts = {};
 	// Person id to volume. Hearing always goes both ways, so these are also the people who may hear us.
 	let hearing = new Map();
 	const chosenDevices = { audioinput: '', audiooutput: '' };
@@ -42,7 +49,10 @@ window.offichatVoice = (function () {
 				}
 			});
 			// Without the server nobody knows who may hear us. The game joins again when it is back.
-			this.addEventListener('close', disconnect);
+			this.addEventListener('close', () => {
+				lostScreen ||= Boolean(room?.localParticipant.isScreenShareEnabled);
+				disconnect();
+			});
 		}
 	};
 
@@ -55,11 +65,12 @@ window.offichatVoice = (function () {
 		if (!room) {
 			return;
 		}
-		// The media server enforces this: anyone who isn't on the list can't get our sound at all.
+		// The media server enforces this: anyone who isn't on the list can't get our sound or screen at all.
 		room.localParticipant.setTrackSubscriptionPermissions(
 			false, [...hearing.keys()].map((id) => ({ participantIdentity: id, allowAll: true })));
 		room.remoteParticipants.forEach(applyVolume);
 		reportSpeaking();
+		reportScreens();
 	}
 
 	function applyVolume(participant) {
@@ -67,6 +78,12 @@ window.offichatVoice = (function () {
 	}
 
 	// --- The connection to the media server ------------------------------------------------------
+
+	function fetchSound(publication) {
+		if (publication.kind === 'audio') {
+			publication.setSubscribed(true);
+		}
+	}
 
 	function loadLiveKit() {
 		loading ??= new Promise((resolve, reject) => {
@@ -96,7 +113,8 @@ window.offichatVoice = (function () {
 			room = mine;
 			// Before connecting, so that there is no moment at which everyone could hear us.
 			applyHearing();
-			await mine.connect(pass.url, pass.token);
+			// Sound is always wanted, see fetchSound. A screen only once somebody watches it.
+			await mine.connect(pass.url, pass.token, { autoSubscribe: false });
 			if (thisVisit !== visit) {
 				mine.disconnect();
 				return;
@@ -108,8 +126,17 @@ window.offichatVoice = (function () {
 					report({ connected: false, error: 'voice_lost' });
 				}
 			});
-			mine.remoteParticipants.forEach(applyVolume);
+			// Nobody announces what was there before us.
+			mine.remoteParticipants.forEach((participant) => {
+				applyVolume(participant);
+				participant.trackPublications.forEach(fetchSound);
+			});
 			report({ connected: true });
+			if (lostScreen) {
+				lostScreen = false;
+				report({ error: 'screen_lost' });
+			}
+			reportScreens();
 			updateMicrophone();
 			startSound();
 		} catch (error) {
@@ -125,21 +152,40 @@ window.offichatVoice = (function () {
 		const { Room, RoomEvent, AudioPresets } = window.LivekitClient;
 		const created = new Room({
 			webAudioMix: needsMixer(),
+			// Send and fetch pictures only as large as they are shown, and none at all if nobody looks.
+			adaptiveStream: true,
+			dynacast: true,
 			audioCaptureDefaults: chosenDevices.audioinput ? { deviceId: chosenDevices.audioinput } : {},
 			audioOutput: chosenDevices.audiooutput ? { deviceId: chosenDevices.audiooutput } : {},
 			publishDefaults: { audioPreset: AudioPresets.speech },
 		});
-		created.on(RoomEvent.TrackSubscribed, (track) => {
+		created.on(RoomEvent.TrackPublished, (publication) => {
+			fetchSound(publication);
+			reportScreens();
+		});
+		created.on(RoomEvent.TrackUnpublished, reportScreens);
+		created.on(RoomEvent.ParticipantDisconnected, reportScreens);
+		created.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
 			const element = track.attach();
-			element.hidden = true;
-			document.body.append(element);
+			if (track.kind === 'audio') {
+				element.hidden = true;
+				document.body.append(element);
+			} else if (participant.identity === watched) {
+				window.offichatScreenView.show(element, watchedTexts, () => watch(''));
+			}
 		});
 		created.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((element) => element.remove()));
 		created.on(RoomEvent.ParticipantConnected, applyVolume);
 		created.on(RoomEvent.ActiveSpeakersChanged, reportSpeaking);
 		// The browser ended the microphone itself: it was unplugged, or the permission was taken back.
-		created.on(RoomEvent.LocalTrackUnpublished, () => {
-			if (created === room && wantMicrophone) {
+		created.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+			if (created !== room) {
+				return;
+			}
+			if (publication.source === 'screen_share') {
+				// Also when it was stopped with the browser's own button.
+				report({ sharing: false });
+			} else if (wantMicrophone) {
 				wantMicrophone = false;
 				report({ microphone: false, error: 'microphone_failed' });
 			}
@@ -159,11 +205,13 @@ window.offichatVoice = (function () {
 		hearing = new Map();
 		const old = room;
 		room = null;
+		watched = '';
+		window.offichatScreenView.hide();
 		if (old) {
 			old.remoteParticipants.forEach((participant) => participant.trackPublications.forEach(
 				(publication) => publication.track?.detach().forEach((element) => element.remove())));
 			old.disconnect();
-			report({ connected: false, microphone: false, speaking: [] });
+			report({ connected: false, microphone: false, speaking: [], sharing: false, screens: [], watching: 0 });
 		}
 	}
 
@@ -187,6 +235,58 @@ window.offichatVoice = (function () {
 				.filter((id) => id === self || (hearing.has(id) && !deafened))
 				.map(Number),
 		});
+	}
+
+	// --- Screens ---------------------------------------------------------------------------------
+
+	function screenOf(id) {
+		return room?.remoteParticipants.get(id)?.getTrackPublication('screen_share');
+	}
+
+	/** Tells the game whose screens we could watch, and stops watching one that is gone. */
+	function reportScreens() {
+		if (!room) {
+			return;
+		}
+		const screens = [...hearing.keys()].filter(screenOf);
+		if (watched && !screens.includes(watched)) {
+			watch('');
+		}
+		report({ screens: screens.map(Number) });
+	}
+
+	function watch(id, texts) {
+		if (id === watched) {
+			return;
+		}
+		screenOf(watched)?.setSubscribed(false);
+		window.offichatScreenView.hide();
+		watched = screenOf(id) ? id : '';
+		watchedTexts = texts;
+		screenOf(watched)?.setSubscribed(true);
+		report({ watching: Number(watched) });
+	}
+
+	async function shareScreen(on) {
+		const current = room;
+		if (!current) {
+			return;
+		}
+		try {
+			// The browser asks which screen or window it should be.
+			await current.localParticipant.setScreenShareEnabled(on, { contentHint: 'detail' });
+			if (current === room) {
+				report({ sharing: current.localParticipant.isScreenShareEnabled });
+			}
+		} catch (error) {
+			// Closing the browser's question is an answer too, and not a mistake. When the computer itself
+			// forbids it, browsers say "by system".
+			const isCancelled = error?.name === 'NotAllowedError' && !/system/i.test(error.message);
+			if (!isCancelled) {
+				console.warn('Voice:', error);
+				report({ error: error?.name === 'NotAllowedError' ? 'screen_blocked' : 'screen_failed' });
+			}
+		}
 	}
 
 	// --- Our own microphone ----------------------------------------------------------------------
@@ -254,7 +354,15 @@ window.offichatVoice = (function () {
 		leave() {
 			wantMicrophone = false;
 			deafened = false;
+			lostScreen = false;
 			disconnect();
+		},
+		// Phones can't share their screen from a web page.
+		canShareScreen: () => Boolean(navigator.mediaDevices?.getDisplayMedia),
+		shareScreen,
+		/** 0 stops watching. The texts are for the buttons of the window. */
+		watch(id, title, enlarge, close) {
+			watch(id ? String(id) : '', { title, enlarge, close });
 		},
 		reportDevices,
 		async useDevice(kind, id) {

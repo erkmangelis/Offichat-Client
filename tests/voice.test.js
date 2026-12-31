@@ -12,7 +12,7 @@ const pass = '{"t":"voicePass","url":"wss://voice","token":"secret"}';
 const hearing = (...people) => JSON.stringify({ t: 'hearing', people });
 
 function openPage() {
-	const page = { rooms: [], reports: [], microphone: async () => {}, connect: async () => {} };
+	const page = { rooms: [], reports: [], microphone: async () => {}, screen: async () => {}, shown: null, connect: async () => {} };
 
 	class Room {
 		constructor() {
@@ -28,6 +28,11 @@ function openPage() {
 				setTrackSubscriptionPermissions(everyone, list) {
 					room.log.push(['allow', everyone, ...list.map((entry) => entry.participantIdentity)]);
 				},
+				isScreenShareEnabled: false,
+				async setScreenShareEnabled(on) {
+					await page.screen(on);
+					this.isScreenShareEnabled = on;
+				},
 				async setMicrophoneEnabled(on) {
 					await page.microphone(on);
 					this.isMicrophoneEnabled = on;
@@ -39,18 +44,35 @@ function openPage() {
 			this.handlers[event] = handler;
 			return this;
 		}
-		async connect(url, token) {
+		async connect(url, token, options) {
 			this.log.push(['connect', url, token]);
+			assert.equal(options.autoSubscribe, false);
 			await page.connect();
 		}
 		disconnect() {
 			this.log.push(['disconnect']);
 		}
 		meet(identity) {
-			const person = { identity, trackPublications: new Map(), setVolume(volume) { this.volume = volume; } };
+			const person = {
+				identity,
+				trackPublications: new Map(),
+				setVolume(volume) { this.volume = volume; },
+				getTrackPublication(source) { return this.trackPublications.get(source); },
+			};
 			this.remoteParticipants.set(identity, person);
 			this.handlers.ParticipantConnected(person);
 			return person;
+		}
+		publish(person, source) {
+			const publication = {
+				kind: source === 'microphone' ? 'audio' : 'video',
+				source,
+				subscribed: false,
+				setSubscribed(on) { this.subscribed = on; },
+			};
+			person.trackPublications.set(source, publication);
+			this.handlers.TrackPublished(publication, person);
+			return publication;
 		}
 	}
 
@@ -68,6 +90,10 @@ function openPage() {
 		WebSocket: FakeWebSocket,
 		location: { host: 'office.example' },
 		addEventListener() {},
+		offichatScreenView: {
+			show(element, texts, onClose) { page.shown = { element, texts, onClose }; },
+			hide() { page.shown = null; },
+		},
 		LivekitClient: {
 			Room,
 			RoomEvent: new Proxy({}, { get: (_, name) => name }),
@@ -103,7 +129,8 @@ test('nobody may hear us before the server says who', async () => {
 	const page = openPage();
 	await page.enter();
 	assert.deepEqual(page.rooms[0].log, [['allow', false], ['connect', 'wss://voice', 'secret']]);
-	assert.deepEqual(page.reports.at(-1), { connected: true });
+	assert.deepEqual(page.reports.at(-1), { screens: [] });
+	assert.ok(page.reports.some((report) => report.connected));
 });
 
 test('the people around us get our sound, and we get theirs at the given volume', async () => {
@@ -138,7 +165,9 @@ test('losing the server ends voice, and the microphone comes back with it', asyn
 	assert.deepEqual(page.reports.at(-1), { microphone: true });
 	socket.dispatchEvent(new Event('close'));
 	assert.deepEqual(page.rooms[0].log.at(-1), ['disconnect']);
-	assert.deepEqual(page.reports.at(-1), { connected: false, microphone: false, speaking: [] });
+	assert.deepEqual(page.reports.at(-1), {
+		connected: false, microphone: false, speaking: [], sharing: false, screens: [], watching: 0,
+	});
 	await page.enter();
 	await settle();
 	assert.equal(page.rooms[1].localParticipant.isMicrophoneEnabled, true);
@@ -175,4 +204,76 @@ test('a media server that cannot be reached is a failed join', async () => {
 	};
 	await page.enter();
 	assert.deepEqual(page.reports.at(-1), { connected: false, error: 'voice_failed' });
+});
+
+test('sound is always fetched, and a screen only while we watch it', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	const [room] = page.rooms;
+	const ali = room.meet('2');
+	socket.say(hearing({ id: 2, volume: 1 }));
+	assert.equal(room.publish(ali, 'microphone').subscribed, true);
+	const screen = room.publish(ali, 'screen_share');
+	assert.equal(screen.subscribed, false);
+	assert.deepEqual(page.reports.at(-1), { screens: [2] });
+
+	page.voice.watch(2, 'Ali', 'Enlarge', 'Close');
+	assert.equal(screen.subscribed, true);
+	assert.deepEqual(page.reports.at(-1), { watching: 2 });
+	const element = {};
+	room.handlers.TrackSubscribed({ kind: 'video', attach: () => element }, screen, ali);
+	assert.equal(page.shown.element, element);
+	page.shown.onClose();
+	assert.equal(screen.subscribed, false);
+	assert.equal(page.shown, null);
+	assert.deepEqual(page.reports.at(-1), { watching: 0 });
+});
+
+test('walking away from a screen closes it', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	const [room] = page.rooms;
+	const ali = room.meet('2');
+	room.publish(ali, 'screen_share');
+	assert.deepEqual(page.reports.at(-1), { screens: [] }, 'too far away to see it');
+	socket.say(hearing({ id: 2, volume: 1 }));
+	page.voice.watch(2, 'Ali', '', '');
+	socket.say(hearing());
+	assert.deepEqual(page.reports.slice(-2), [{ watching: 0 }, { screens: [] }]);
+});
+
+test('ending our screen is not a microphone problem, and closing the question is no error', async () => {
+	const page = openPage();
+	await page.enter();
+	page.voice.setMicrophone(true);
+	await settle();
+	page.voice.shareScreen(true);
+	await settle();
+	assert.deepEqual(page.reports.at(-1), { sharing: true });
+	page.rooms[0].handlers.LocalTrackUnpublished({ source: 'screen_share' });
+	assert.deepEqual(page.reports.at(-1), { sharing: false });
+
+	const refuse = (message) => async () => {
+		throw Object.assign(new Error(message), { name: 'NotAllowedError' });
+	};
+	const before = page.reports.length;
+	page.screen = refuse('Permission denied');
+	page.voice.shareScreen(true);
+	await settle();
+	assert.equal(page.reports.length, before);
+	page.screen = refuse('Permission denied by system');
+	page.voice.shareScreen(true);
+	await settle();
+	assert.deepEqual(page.reports.at(-1), { error: 'screen_blocked' });
+});
+
+test('losing the server while sharing says so', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	page.voice.shareScreen(true);
+	await settle();
+	socket.dispatchEvent(new Event('close'));
+	assert.ok(!page.reports.some((report) => report.error), 'the game is not back yet');
+	await page.enter();
+	assert.ok(page.reports.some((report) => report.error === 'screen_lost'));
 });

@@ -18,7 +18,8 @@ class _Exporter:
 	extends EditorExportPlugin
 
 	const _FILES: Array[String] = [
-		"voice.js", "vendor/livekit-client-2.26.3.js", "vendor/livekit-client-LICENSE.txt",
+		"voice.js", "screen_view.js",
+		"vendor/livekit-client-2.26.3.js", "vendor/livekit-client-LICENSE.txt",
 	]
 
 

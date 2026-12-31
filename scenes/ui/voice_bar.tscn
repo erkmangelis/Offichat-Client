@@ -1,16 +1,26 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/voice_bar.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/voice/microphone.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/voice/headphones.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/voice/settings.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/voice/leave.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/voice/screen.png" id="6"]
 
 [node name="VoiceBar" type="VBoxContainer"]
 mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 2
 script = ExtResource("1")
+
+[node name="Screens" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="ScreenRows" type="VBoxContainer" parent="Screens"]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Settings" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -95,6 +105,16 @@ layout_mode = 2
 focus_mode = 0
 tooltip_text = "VOICE_DEAFEN"
 icon = ExtResource("3")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Share" type="Button" parent="Row/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "SCREEN_SHARE"
+icon = ExtResource("6")
 icon_alignment = 1
 expand_icon = true
 
