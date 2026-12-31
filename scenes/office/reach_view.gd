@@ -10,6 +10,8 @@ var _reach := "nearby"
 
 
 func _ready() -> void:
+	# On the floor, under the people.
+	z_index = -1
 	Office.entered.connect(func() -> void: _reach = "nearby")
 	Office.person_changed.connect(_on_person_changed)
 

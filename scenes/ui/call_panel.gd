@@ -3,6 +3,8 @@ extends PanelContainer
 ## A call that comes in, goes out or is going on. Also says who speaks to everyone, and when an admin muted us.
 ## Nobody is recorded without seeing it here.
 
+const _LONG_TEXT := 60
+
 @onready var _call: Control = %Call
 @onready var _text: Label = %Text
 @onready var _accept: Button = %Accept
@@ -34,7 +36,11 @@ func _refresh() -> void:
 			names.append(person.display_name)
 		_text.text = tr("CALL_" + state.to_upper()) % ", ".join(names)
 		if Office.call_inviting != null:
-			_text.text += "  " + tr("CALL_CALLING") % Office.call_inviting.display_name
+			_text.text += "\n" + tr("CALL_CALLING") % Office.call_inviting.display_name
+		# Many names go below each other instead of over the chat.
+		var is_long := _text.text.length() > _LONG_TEXT
+		_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if is_long else TextServer.AUTOWRAP_OFF
+		_text.custom_minimum_size.x = 340.0 if is_long else 0.0
 		_accept.visible = state == "ringing"
 		_end.text = {"ringing": "CALL_DECLINE", "calling": "CANCEL"}.get(state, "CALL_HANG_UP")
 

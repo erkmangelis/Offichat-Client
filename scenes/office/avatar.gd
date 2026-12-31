@@ -10,6 +10,11 @@ const EMOTES: Dictionary[String, Texture2D] = {
 	"question": preload("res://assets/emotes/question.png"),
 	"coffee": preload("res://assets/emotes/coffee.png"),
 }
+const HANDS: Dictionary[String, Texture2D] = {
+	"rock": preload("res://assets/hands/rock.png"),
+	"paper": preload("res://assets/hands/paper.png"),
+	"scissors": preload("res://assets/hands/scissors.png"),
+}
 const PRESENCE_COLORS: Dictionary[String, Color] = {
 	"available": Color("5fcf80"),
 	"busy": Color("f0716b"),
@@ -25,6 +30,10 @@ const _CALL := preload("res://assets/voice/call.png")
 const _ANNOUNCE := preload("res://assets/voice/announce.png")
 const SPEAKING_COLOR := Color("5fcf80")
 const _BUBBLE_COLOR := Color("b58cf2")
+const _HAND_COLORS: Dictionary[String, Color] = {
+	"win": Color("2f9e57"), "draw": Color("9a7a2c"), "lose": Color("262c3f")}
+## Narrow enough to see every hand when the players stand side by side.
+const _HAND_MARGIN := 6.0
 const _IT_COLOR := Color("f0483e")
 
 ## The server sends positions every tenth of a second. Taking slightly longer to get there hides jitter.
@@ -32,6 +41,7 @@ const _GLIDE_SECONDS := 0.12
 const _BUBBLE_MAX_CHARACTERS := 120
 const _BUBBLE_MAX_WIDTH := 240.0
 const _EMOTE_SECONDS := 2.2
+const _HAND_SECONDS := 5.0
 
 var person: Person
 
@@ -47,9 +57,10 @@ var _is_speaking := false
 @onready var _name: Label = %Name
 @onready var _dot: Panel = %Dot
 @onready var _voice: TextureRect = %Voice
-@onready var _hand: TextureRect = %Hand
+@onready var _raised_hand: TextureRect = %RaisedHand
 @onready var _bubble: PanelContainer = %Bubble
 @onready var _text: Label = %Text
+@onready var _hand: TextureRect = %Hand
 @onready var _emote: Sprite2D = %Emote
 
 
@@ -101,7 +112,7 @@ func refresh() -> void:
 	queue_redraw()
 	_dot.add_theme_stylebox_override("panel", presence_dot(person.presence))
 	_show_voice()
-	_hand.visible = person.hand_up
+	_raised_hand.visible = person.hand_up
 
 
 ## Right above the name, and above what we are saying.
@@ -139,8 +150,29 @@ func say(text: String) -> void:
 		TextServer.AUTOWRAP_WORD_SMART if width > _BUBBLE_MAX_WIDTH else TextServer.AUTOWRAP_OFF)
 	_text.custom_minimum_size.x = minf(width, _BUBBLE_MAX_WIDTH)
 	_text.text = text
+	_text.show()
+	_hand.hide()
+	_bubble.remove_theme_stylebox_override("panel")
+	_show_bubble(clampf(2.5 + text.length() * 0.05, 3.0, 8.0))
+
+
+## What we showed in rock paper scissors. The bubble is green for a winner and amber after a draw.
+func show_hand(hand: String, outcome: String) -> void:
+	if not HANDS.has(hand):
+		return
+	_text.hide()
+	_hand.texture = HANDS[hand]
+	_hand.show()
+	var style: StyleBoxFlat = _bubble.get_theme_stylebox("panel").duplicate()
+	style.bg_color = _HAND_COLORS[outcome]
+	style.set_content_margin_all(_HAND_MARGIN)
+	_bubble.add_theme_stylebox_override("panel", style)
+	_show_bubble(_HAND_SECONDS)
+
+
+func _show_bubble(seconds: float) -> void:
 	_bubble.visible = true
-	_bubble_left = clampf(2.5 + text.length() * 0.05, 3.0, 8.0)
+	_bubble_left = seconds
 
 
 func show_emote(emote: String) -> void:

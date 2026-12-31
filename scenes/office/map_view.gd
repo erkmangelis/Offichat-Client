@@ -18,6 +18,9 @@ var _map: OfficeMap
 func _ready() -> void:
 	things.name = "Things"
 	things.y_sort_enabled = true
+	# The floor is one step below everything, and flat things lie on it.
+	z_index = -1
+	things.z_index = 1
 	add_child(things)
 
 

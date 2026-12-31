@@ -68,7 +68,7 @@ LOOK_PANTS,Alt,Bottoms
 SAVE,Kaydet,Save
 CANCEL,Vazgeç,Cancel
 SIGN_OUT,Çıkış yap,Sign out
-CONTROLS_HINT,WASD veya fare: yürü · E: otur · Enter: yaz · 1-6: tepki · M: mikrofon · G: oyun,WASD or mouse: walk · E: sit · Enter: chat · 1-6: react · M: microphone · G: game
+CONTROLS_HINT,WASD veya fare: yürü · E: otur · Enter: yaz · 1-6: tepki · M: mikrofon · G: oyun · R: taş kağıt makas,WASD or mouse: walk · E: sit · Enter: chat · 1-6: react · M: microphone · G: game · R: rock paper scissors
 ZONE_MEETINGA,Toplantı Odası A,Meeting Room A
 ZONE_MEETINGB,Toplantı Odası B,Meeting Room B
 ZONE_FOCUS,Odak Odası,Focus Room
@@ -261,3 +261,15 @@ LAB_BUBBLES,Konuşma balonları,Talk bubbles
 LAB_KNOCKING,Oda kilidi ve kapı çalma,Locking and knocking
 LAB_STAGE,Sahne,Stage
 LAB_RAISEHAND,El kaldırma,Raising a hand
+ERROR_NOBODY_NEAR,Yakınında oynayabilecek kimse yok.,Nobody near you can play right now.
+ERROR_NOBODY_PLAYED,Taş kağıt makas için kimse katılmadı.,Nobody joined your rock paper scissors.
+HANDS_START,Taş kağıt makas (R),Rock paper scissors (R)
+HANDS_CHOOSE,Elini seç,Choose your hand
+HANDS_ASKED,%s taş kağıt makas oynuyor!,%s plays rock paper scissors!
+HANDS_HINT,Yakınındaki herkes katılabilir.,Everyone near you can join.
+HANDS_CHOSEN,Seçenler: %s · %d sn,Chosen: %s · %d s
+HAND_ROCK,Taş,Rock
+HAND_PAPER,Kağıt,Paper
+HAND_SCISSORS,Makas,Scissors
+CHAT_HANDS_WON,Taş kağıt makası kazanan: %s,"Rock paper scissors, won by: %s"
+CHAT_HANDS_DRAW,Taş kağıt makas berabere bitti.,Rock paper scissors ended in a draw.

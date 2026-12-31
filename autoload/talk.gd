@@ -99,7 +99,7 @@ func set_bubble(on: bool) -> void:
 
 
 func raise_hand(on: bool) -> void:
-	Net.send("hand", {"on": on})
+	Net.send("raiseHand", {"on": on})
 
 
 func lock_room(on: bool) -> void:
