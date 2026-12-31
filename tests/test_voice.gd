@@ -248,3 +248,59 @@ func test_browsers_fetch_the_voice_script_again_after_an_update() -> void:
 		check(
 			shell.contains('src="%s?v=%s"' % [script, version]),
 			"web/shell.html names another version of %s than the project" % script)
+
+
+func _call(state: String) -> void:
+	Office.handle_message({"t": "call", "state": state, "with": 2.0})
+
+
+func test_a_call_opens_the_microphone_and_leaves_voice_as_it_was() -> void:
+	_call("ringing")
+	check_equal(Office.call_with.display_name, "Ayşe")
+	check(not Voice.joined, "not before we answer")
+	_call("active")
+	check(Voice.joined, "joined for the call")
+	check_equal(_page.calls, ["microphone true"] as Array[String])
+	_call("ended")
+	check(not Voice.joined, "and left after it")
+
+	_join()
+	_page.calls.clear()
+	_call("active")
+	Voice.handle_report('{"microphone":true}')
+	_call("ended")
+	check(Voice.joined, "still in voice")
+	check_equal(_page.calls, ["microphone true", "microphone false"] as Array[String])
+
+
+func test_only_calls_that_we_did_not_decline_are_missed() -> void:
+	var missed: Array[String] = []
+	var note := func(person: Person) -> void: missed.append(person.display_name)
+	Office.call_missed.connect(note)
+	_call("ringing")
+	Office.answer_call(false)
+	_call("ended")
+	check_equal(missed, [] as Array[String])
+	_call("ringing")
+	_call("ended")
+	check_equal(missed, ["Ayşe"] as Array[String])
+	_call("active")
+	_call("ended")
+	check_equal(missed.size(), 1)
+	Office.call_missed.disconnect(note)
+
+
+func test_the_call_panel_says_what_is_going_on() -> void:
+	var panel: CallPanel = load("res://scenes/ui/call_panel.tscn").instantiate()
+	tree.root.add_child(panel)
+	check(not panel.visible, "nothing to say")
+	_call("ringing")
+	check(panel.visible and (panel.get_node("%Accept") as Button).visible, "a call can be answered")
+	check((panel.get_node("%Text") as Label).text.contains("Ayşe"), "says who calls")
+	_call("ended")
+	check(not panel.visible, "gone after the call")
+	var players: Array = load_json("res://tests/fixtures/welcome.json")["players"]
+	players[1]["announcing"] = true
+	Office.handle_message({"t": "player", "player": players[1]})
+	check((panel.get_node("%Announcement") as Label).text.contains("Ayşe"), "says who speaks to everyone")
+	panel.free()

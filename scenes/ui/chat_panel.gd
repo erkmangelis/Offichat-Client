@@ -29,6 +29,8 @@ func _ready() -> void:
 	Office.error_received.connect(func(key: String) -> void: _add_note(tr(key), _ERROR_COLOR))
 	Office.person_joined.connect(
 		func(person: Person) -> void: _add_note(tr("CHAT_JOINED") % person.display_name))
+	Office.call_missed.connect(
+		func(person: Person) -> void: _add_note(tr("CHAT_CALL_MISSED") % person.display_name))
 	Office.person_left.connect(_on_person_left)
 	_show_history()
 

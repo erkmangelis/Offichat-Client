@@ -48,11 +48,14 @@ var page: Object
 var _callback: JavaScriptObject
 var _sent := "off"
 var _talked_at := 0
+## How it was before a call or an announcement, which turn the microphone on. Null in between.
+var _before: Variant = null
 
 
 func _ready() -> void:
 	Office.entered.connect(_on_entered)
 	Office.entered.connect(_send_names)
+	Office.call_changed.connect(_on_call_changed)
 	Office.person_joined.connect(func(_person: Person) -> void: _send_names())
 	Office.person_changed.connect(func(_person: Person) -> void: _send_names())
 	if OS.has_feature("web"):
@@ -95,6 +98,18 @@ func leave() -> void:
 	cameras.clear()
 	screens_changed.emit()
 	_update()
+
+
+## Only for admins: everyone in voice hears us, until this is turned off.
+func toggle_announcing() -> void:
+	var on := not Office.me.announcing
+	if not connected:
+		return
+	Net.send("announce", {"on": on})
+	if on:
+		_open_for_talking()
+	else:
+		_go_back()
 
 
 func load_preferences() -> void:
@@ -262,6 +277,37 @@ func handle_report(json: String) -> void:
 		if report.has(key):
 			_update()
 			return
+
+
+func _on_call_changed() -> void:
+	if page == null:
+		return
+	if Office.call_state == "active":
+		_open_for_talking()
+	elif Office.call_state == "":
+		_go_back()
+
+
+func _open_for_talking() -> void:
+	if _before == null:
+		_before = {"joined": joined, "microphone": microphone_on}
+	join()
+	if deafened:
+		_set_deafened(false)
+	if not push_to_talk:
+		page.setMicrophone(true)
+
+
+## Nobody should hear us by accident after a call.
+func _go_back() -> void:
+	if _before == null:
+		return
+	var before: Dictionary = _before
+	_before = null
+	if not before["joined"]:
+		leave()
+	elif not before["microphone"] and joined:
+		page.setMicrophone(false)
 
 
 func _set_deafened(on: bool) -> void:

@@ -340,12 +340,22 @@ def draw_voice():
         c.box(7, 4, 2, 6, WHITE).box(6, 5, 4, 1, WHITE).box(5, 6, 6, 1, WHITE)
         c.box(7, 12, 2, 1, WHITE).box(4, 13, 8, 1, WHITE)
 
+    def call(c):
+        c.box(2, 3, 4, 4, WHITE).box(3, 7, 3, 2, WHITE).box(4, 9, 3, 1, WHITE).box(5, 10, 3, 1, WHITE)
+        c.box(6, 11, 3, 1, WHITE).box(7, 12, 7, 1, WHITE).box(9, 10, 5, 4, WHITE)
+
+    def announce(c):
+        c.box(1, 6, 4, 4, WHITE).box(5, 5, 2, 6, WHITE).box(7, 4, 2, 8, WHITE).box(9, 3, 2, 10, WHITE)
+        c.box(3, 10, 2, 4, WHITE).box(13, 7, 2, 2, WHITE).box(12, 4, 2, 1, WHITE).box(12, 11, 2, 1, WHITE)
+
     icon("microphone", microphone)
     icon("microphone_off", microphone, crossed=True)
     icon("headphones", headphones)
     icon("headphones_off", headphones, crossed=True)
     icon("settings", settings)
     icon("leave", leave)
+    icon("call", call)
+    icon("announce", announce)
     icon("screen", screen)
     icon("camera", camera)
     icon("camera_off", camera, crossed=True)
