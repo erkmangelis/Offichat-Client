@@ -23,6 +23,7 @@
     "appId": "com.erkmangelis.offichat",
     "files": ["*.js", "windows/**"],
     "npmRebuild": false,
+    "publish": null,
     "artifactName": "Offichat-${version}-${os}-${arch}.${ext}",
     "win": { "target": "nsis" },
     "linux": { "target": "AppImage", "category": "Office" },
