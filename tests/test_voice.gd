@@ -6,15 +6,19 @@ class FakePage:
 	extends RefCounted
 	var calls: Array[String] = []
 	var names := {}
+	var places := {}
 
 	func getPreferences() -> String:
-		return '{"pushToTalk":false,"stereo":false,"volumes":{"2":0.5}}'
+		return '{"pushToTalk":false,"stereo":false,"blur":false,"volumes":{"2":0.5}}'
 
 	func setPreference(preference: String, on: bool) -> void:
 		calls.append("%s %s" % [preference, on])
 
 	func setPersonVolume(id: int, volume: float) -> void:
 		calls.append("volume %s %.1f" % [id, volume])
+
+	func placeCameras(json: String) -> void:
+		places = JSON.parse_string(json)
 
 	func testMicrophone(on: bool) -> void:
 		calls.append("test %s" % on)
@@ -229,11 +233,11 @@ func test_the_person_in_the_office_shows_their_voice() -> void:
 
 func test_every_report_has_a_translation() -> void:
 	var source := FileAccess.get_file_as_string("res://web/voice.js")
-	var codes := RegEx.create_from_string("'((voice|microphone|camera|device|screen)_[a-z]+)'").search_all(source)
+	var codes := RegEx.create_from_string("'((voice|microphone|camera|device|screen|blur)_[a-z]+)'").search_all(source)
 	check(codes.size() > 3, "found the codes")
 	for code in codes:
 		var key := "ERROR_" + code.get_string(1).to_upper()
-		if key != "ERROR_SCREEN_SHARE":  # LiveKit's name for the picture itself
+		if not key.begins_with("ERROR_SCREEN_SHARE"):  # LiveKit's name for the picture itself
 			check(tr(key) != key, "no text for %s" % key)
 
 

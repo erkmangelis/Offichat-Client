@@ -1,4 +1,5 @@
 // The window over the game that shows a shared screen. It can be dragged by its title and made full screen.
+// The wheel or two fingers zoom in, and then the picture can be dragged.
 // The style is in shell.html. voice.js decides what it shows.
 window.offichatScreenView = (function () {
 	'use strict';
@@ -55,6 +56,69 @@ window.offichatScreenView = (function () {
 		}
 	}
 
+	function makeZoomable(frame, video) {
+		let zoom = 1;
+		// How far the picture is moved, in pixels.
+		let x = 0;
+		let y = 0;
+		const fingers = new Map();
+
+		function move(newX, newY) {
+			// The edges of the picture never come inside the frame.
+			const mostX = (frame.clientWidth * (zoom - 1)) / 2;
+			const mostY = (frame.clientHeight * (zoom - 1)) / 2;
+			x = Math.min(Math.max(newX, -mostX), mostX);
+			y = Math.min(Math.max(newY, -mostY), mostY);
+			video.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+			frame.style.cursor = zoom > 1 ? 'grab' : '';
+		}
+
+		/** What is under the given point stays there. */
+		function zoomTo(newZoom, clientX, clientY) {
+			const place = frame.getBoundingClientRect();
+			const fromMiddleX = clientX - place.left - place.width / 2;
+			const fromMiddleY = clientY - place.top - place.height / 2;
+			const limited = Math.min(Math.max(newZoom, 1), 8);
+			const factor = limited / zoom;
+			zoom = limited;
+			move(fromMiddleX - (fromMiddleX - x) * factor, fromMiddleY - (fromMiddleY - y) * factor);
+		}
+
+		function spread() {
+			const [one, other] = [...fingers.values()];
+			return Math.hypot(one.clientX - other.clientX, one.clientY - other.clientY);
+		}
+
+		frame.addEventListener('wheel', (event) => {
+			event.preventDefault();
+			zoomTo(zoom * Math.exp(-event.deltaY / 400), event.clientX, event.clientY);
+		}, { passive: false });
+		frame.addEventListener('pointerdown', (event) => {
+			fingers.set(event.pointerId, event);
+			frame.setPointerCapture(event.pointerId);
+		});
+		frame.addEventListener('pointermove', (event) => {
+			const before = fingers.get(event.pointerId);
+			if (!before) {
+				return;
+			}
+			if (fingers.size === 2) {
+				const oldSpread = spread();
+				fingers.set(event.pointerId, event);
+				const [one, other] = [...fingers.values()];
+				zoomTo(
+					(zoom * spread()) / Math.max(oldSpread, 1),
+					(one.clientX + other.clientX) / 2, (one.clientY + other.clientY) / 2);
+				return;
+			}
+			fingers.set(event.pointerId, event);
+			move(x + event.clientX - before.clientX, y + event.clientY - before.clientY);
+		});
+		for (const end of ['pointerup', 'pointercancel']) {
+			frame.addEventListener(end, (event) => fingers.delete(event.pointerId));
+		}
+	}
+
 	function hide() {
 		if (!view) {
 			return;
@@ -88,8 +152,12 @@ window.offichatScreenView = (function () {
 				button(texts.enlarge, ENLARGE, () => toggleFullscreen(video)),
 				button(texts.close, CLOSE, onClose));
 			makeDraggable(bar);
-			video.addEventListener('dblclick', () => toggleFullscreen(video));
-			view.append(bar, video);
+			const frame = document.createElement('div');
+			frame.className = 'frame';
+			frame.append(video);
+			frame.addEventListener('dblclick', () => toggleFullscreen(video));
+			makeZoomable(frame, video);
+			view.append(bar, frame);
 			document.body.append(view);
 		},
 		hide,

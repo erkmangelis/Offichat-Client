@@ -6,6 +6,7 @@ const _AUTH_SCREEN := preload("res://scenes/auth/auth_screen.gd")
 const _AVATAR_SCENE := preload("res://scenes/office/avatar.tscn")
 
 var _avatars: Dictionary[int, Avatar] = {}
+var _camera_places := {}
 
 @onready var _map_view: MapView = %MapView
 @onready var _walker: Walker = %Walker
@@ -40,6 +41,25 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if Office.me != null:
 		_camera.position = Office.me.position
+		_place_cameras()
+
+
+## On the open floor the pictures hang above the people. In a private room they are in a row on top, where
+## a meeting can see them better.
+func _place_cameras() -> void:
+	var places := {}
+	if Office.map.private_room_at(Office.me.position) == null:
+		for id in Voice.cameras:
+			if _avatars.has(id):
+				var place := _avatars[id].get_global_transform_with_canvas() * _avatars[id].top()
+				places[str(id)] = (place / get_viewport_rect().size).snappedf(0.001)
+	if places == _camera_places:
+		return
+	_camera_places = places
+	var numbers := {}
+	for id: String in places:
+		numbers[id] = [places[id].x, places[id].y]
+	Voice.place_cameras(numbers)
 
 
 ## Not in _unhandled_input(), because the key may be let go over a panel.

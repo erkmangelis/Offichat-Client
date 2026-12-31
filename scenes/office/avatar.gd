@@ -38,6 +38,8 @@ var _emote_tween: Tween
 var _is_speaking := false
 
 @onready var _sprite: AvatarSprite = %Sprite
+@onready var _overhead: Node2D = %Overhead
+@onready var _stack: Control = %Stack
 @onready var _name: Label = %Name
 @onready var _dot: Panel = %Dot
 @onready var _voice: TextureRect = %Voice
@@ -84,6 +86,11 @@ func refresh() -> void:
 	_name.text = person.display_name
 	_dot.add_theme_stylebox_override("panel", presence_dot(person.presence))
 	_show_voice()
+
+
+## Right above the name, and above what we are saying.
+func top() -> Vector2:
+	return _overhead.position - Vector2(0, _stack.get_combined_minimum_size().y) * _overhead.scale
 
 
 func _show_voice() -> void:

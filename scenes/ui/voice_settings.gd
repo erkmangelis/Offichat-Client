@@ -15,6 +15,7 @@ const _PEOPLE_MAX_HEIGHT := 120.0
 @onready var _level: ProgressBar = %Level
 @onready var _push_to_talk: CheckBox = %PushToTalk
 @onready var _stereo: CheckBox = %Stereo
+@onready var _blur: CheckBox = %Blur
 @onready var _people_title: Control = %PeopleTitle
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _people: Control = %People
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_test.pressed.connect(func() -> void: Voice.test_microphone(not Voice.testing))
 	_push_to_talk.toggled.connect(Voice.set_push_to_talk)
 	_stereo.toggled.connect(Voice.set_stereo)
+	_blur.toggled.connect(Voice.set_blur)
 	visibility_changed.connect(_on_visibility_changed)
 	Voice.devices_changed.connect(_refresh_devices)
 	Voice.test_changed.connect(_refresh_test)
@@ -39,6 +41,7 @@ func _on_visibility_changed() -> void:
 	if is_visible_in_tree():
 		_push_to_talk.set_pressed_no_signal(Voice.push_to_talk)
 		_stereo.set_pressed_no_signal(Voice.stereo)
+		_blur.set_pressed_no_signal(Voice.blur)
 		_refresh_people()
 		_refresh_test()
 		Voice.ask_for_devices()
