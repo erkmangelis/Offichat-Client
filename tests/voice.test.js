@@ -11,8 +11,8 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 const pass = '{"t":"voicePass","url":"wss://voice","token":"secret"}';
 const hearing = (...people) => JSON.stringify({ t: 'hearing', people });
 
-function openPage() {
-	const page = { rooms: [], reports: [], microphone: async () => {}, screen: async () => {}, shown: null, cameras: [], connect: async () => {} };
+function openPage(stored = {}) {
+	const page = { stored, rooms: [], reports: [], microphone: async () => {}, screen: async () => {}, shown: null, cameras: [], connect: async () => {} };
 
 	class Room {
 		constructor() {
@@ -122,7 +122,12 @@ function openPage() {
 			body: { append() {} },
 		},
 		navigator: {},
-		localStorage: { getItem: () => null, setItem() {} },
+		localStorage: {
+			getItem: (key) => page.stored[key] ?? null,
+			setItem(key, value) { page.stored[key] = value; },
+		},
+		AudioContext: class { currentTime = 0; close() {} },
+		StereoPannerNode: class { pan = { setTargetAtTime: (value) => { this.value = value; } }; },
 		console: { error() {}, warn() {} },
 	});
 	page.voice = window.offichatVoice;
@@ -313,4 +318,35 @@ test('cameras of the people around us are shown, and ours too', async () => {
 	assert.deepEqual(page.cameras, ['1'], 'Ali turned it off');
 	room.handlers.LocalTrackUnpublished({ source: 'camera' });
 	assert.deepEqual(page.reports.at(-1), { camera: false, error: 'camera_failed' });
+});
+
+test('volume per person comes on top of the distance and is remembered', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	const ali = page.rooms[0].meet('2');
+	socket.say(hearing({ id: 2, volume: 0.5, pan: 0 }));
+	page.voice.setPersonVolume(2, 0.4);
+	assert.equal(ali.volume, 0.2);
+
+	const later = openPage(page.stored);
+	const laterSocket = await later.enter();
+	const again = later.rooms[0].meet('2');
+	laterSocket.say(hearing({ id: 2, volume: 1, pan: 0 }));
+	assert.equal(again.volume, 0.4);
+});
+
+test('left and right only when wanted', async () => {
+	const page = openPage();
+	page.voice.setPreference('stereo', true);
+	const socket = await page.enter();
+	const [room] = page.rooms;
+	const ali = room.meet('2');
+	const sound = room.publish(ali, 'microphone');
+	const track = { kind: 'audio', attach: () => ({}), setWebAudioPlugins(nodes) { this.nodes = nodes; } };
+	sound.track = track;
+	socket.say(hearing({ id: 2, volume: 1, pan: -1 }));
+	room.handlers.TrackSubscribed(track, sound, ali);
+	assert.equal(track.nodes[0].value, -0.8);
+	socket.say(hearing({ id: 2, volume: 1, pan: 0.5 }));
+	assert.equal(track.nodes[0].value, 0.4);
 });

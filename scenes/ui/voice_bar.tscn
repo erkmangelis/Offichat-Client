@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/voice_bar.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/voice/microphone.png" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/voice/leave.png" id="5"]
 [ext_resource type="Texture2D" path="res://assets/voice/screen.png" id="6"]
 [ext_resource type="Texture2D" path="res://assets/voice/camera.png" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/ui/voice_settings.tscn" id="8"]
 
 [node name="VoiceBar" type="VBoxContainer"]
 mouse_filter = 2
@@ -23,64 +24,10 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Settings" type="PanelContainer" parent="."]
+[node name="Settings" parent="." instance=ExtResource("8")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-
-[node name="Rows" type="VBoxContainer" parent="Settings"]
-layout_mode = 2
-
-[node name="NoNames" type="Label" parent="Settings/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-text = "VOICE_NO_NAMES"
-autowrap_mode = 3
-
-[node name="Devices" type="VBoxContainer" parent="Settings/Rows"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-
-[node name="InputLabel" type="Label" parent="Settings/Rows/Devices"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "VOICE_INPUT"
-
-[node name="Input" type="OptionButton" parent="Settings/Rows/Devices"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-focus_mode = 0
-clip_text = true
-
-[node name="OutputLabel" type="Label" parent="Settings/Rows/Devices"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "VOICE_OUTPUT"
-
-[node name="Output" type="OptionButton" parent="Settings/Rows/Devices"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-focus_mode = 0
-clip_text = true
-
-[node name="CameraLabel" type="Label" parent="Settings/Rows/Devices"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "CAMERA_INPUT"
-
-[node name="CameraInput" type="OptionButton" parent="Settings/Rows/Devices"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-focus_mode = 0
-clip_text = true
 
 [node name="Row" type="CenterContainer" parent="."]
 layout_mode = 2

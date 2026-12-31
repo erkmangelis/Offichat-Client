@@ -21,7 +21,7 @@ godot --path . -- --server=https://ofis.example.com
 | E veya koltuğa tıklama | Otur / kalk |
 | Enter / Esc | Sohbete yaz / bırak |
 | 1-6 | Tepki ver |
-| M | Seste mikrofonu aç / kapat |
+| M | Seste mikrofonu aç / kapat; bas konuş açıksa konuşmak için basılı tut |
 | F3 veya sol üstteki ping | Bağlantı istatistiklerini aç / kapat |
 | `/w isim mesaj` veya listede birine tıklama | Fısılda |
 

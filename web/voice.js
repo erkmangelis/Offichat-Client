@@ -21,6 +21,8 @@ window.offichatVoice = (function () {
 	let report = () => {};
 	let room = null;
 	let loading = null;
+	// Only while the sound goes through a mixer, see needsMixer.
+	let mixer = null;
 	// Raised whenever we join or leave, so that a slow join notices that it is no longer wanted.
 	let visit = 0;
 	// Our microphone and camera: whether we want them on, and the change that is still going on.
@@ -32,9 +34,23 @@ window.offichatVoice = (function () {
 	// The id of the person whose screen we watch, and what the window around it says.
 	let watched = '';
 	let watchedTexts = {};
-	// Person id to volume. Hearing always goes both ways, so these are also the people who may hear us.
+	// Person id to {volume, pan}. Hearing always goes both ways, so these are also the people who may hear us.
 	let hearing = new Map();
+	// What the person chose, kept in this browser. Volumes are by person id.
+	const preferences = { pushToTalk: false, stereo: false, volumes: {}, ...load('offichat.voice') };
 	const chosenDevices = { audioinput: '', audiooutput: '', videoinput: '' };
+
+	function load(key) {
+		try {
+			return JSON.parse(localStorage.getItem(key)) ?? {};
+		} catch {
+			return {};
+		}
+	}
+
+	function savePreferences() {
+		localStorage.setItem('offichat.voice', JSON.stringify(preferences));
+	}
 
 	// --- What the server says --------------------------------------------------------------------
 
@@ -64,7 +80,7 @@ window.offichatVoice = (function () {
 	};
 
 	function setHearing(people) {
-		hearing = new Map(people.map((person) => [String(person.id), person.volume]));
+		hearing = new Map(people.map((person) => [String(person.id), person]));
 		applyHearing();
 	}
 
@@ -82,7 +98,14 @@ window.offichatVoice = (function () {
 	}
 
 	function applyVolume(participant) {
-		participant.setVolume(deafened ? 0 : hearing.get(participant.identity) ?? 0);
+		const heard = hearing.get(participant.identity);
+		const own = preferences.volumes[participant.identity] ?? 1;
+		participant.setVolume(deafened || !heard ? 0 : heard.volume * own);
+		const panner = participant.getTrackPublication('microphone')?.track?.offichatPanner;
+		if (panner && heard) {
+			// Never fully to one side, which nobody is used to from real rooms.
+			panner.pan.setTargetAtTime((heard.pan ?? 0) * 0.8, mixer.currentTime, 0.05);
+		}
 	}
 
 	// --- The connection to the media server ------------------------------------------------------
@@ -161,8 +184,9 @@ window.offichatVoice = (function () {
 
 	function createRoom() {
 		const { Room, RoomEvent, AudioPresets, VideoPresets } = window.LivekitClient;
+		mixer = needsMixer() ? new AudioContext() : null;
 		const created = new Room({
-			webAudioMix: needsMixer(),
+			webAudioMix: mixer ? { audioContext: mixer } : false,
 			// Send and fetch pictures only as large as they are shown, and none at all if nobody looks.
 			adaptiveStream: true,
 			dynacast: true,
@@ -189,6 +213,11 @@ window.offichatVoice = (function () {
 			if (publication.source === 'camera') {
 				reportCameras();
 				return;
+			}
+			if (track.kind === 'audio' && mixer && preferences.stereo) {
+				track.offichatPanner = new StereoPannerNode(mixer);
+				track.setWebAudioPlugins([track.offichatPanner]);
+				applyVolume(participant);
 			}
 			const element = track.attach();
 			if (track.kind === 'audio') {
@@ -218,8 +247,14 @@ window.offichatVoice = (function () {
 		return created;
 	}
 
-	/** iPhones ignore the volume of an audio element, so there the sound has to go through a mixer. */
+	/**
+	 * iPhones ignore the volume of an audio element, so there the sound has to go through a mixer. Left and
+	 * right need it too. Elsewhere it stays out, because browsers remove echo best without it.
+	 */
 	function needsMixer() {
+		if (preferences.stereo) {
+			return true;
+		}
 		const probe = document.createElement('audio');
 		probe.volume = 0.5;
 		return probe.volume !== 0.5;
@@ -237,6 +272,8 @@ window.offichatVoice = (function () {
 			old.remoteParticipants.forEach((participant) => participant.trackPublications.forEach(
 				(publication) => publication.track?.detach().forEach((element) => element.remove())));
 			old.disconnect();
+			mixer?.close();
+			mixer = null;
 			report({ connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0 });
 		}
 	}
@@ -367,6 +404,110 @@ window.offichatVoice = (function () {
 		}
 	}
 
+	// While another window is in front we don't see the key being let go.
+	window.addEventListener('blur', () => {
+		if (preferences.pushToTalk && wanted.microphone) {
+			wanted.microphone = false;
+			updateDevice('microphone');
+		}
+	});
+
+	// --- Trying the microphone ---------------------------------------------------------------------
+
+	let stopTest = null;
+
+	/** Plays our own microphone back a moment later, and reports how loud it is. */
+	async function testMicrophone(on) {
+		stopTest?.();
+		stopTest = null;
+		if (!on) {
+			return;
+		}
+		let isWanted = true;
+		let stream = null;
+		let context = null;
+		let timer = 0;
+		const stop = () => {
+			isWanted = false;
+			clearInterval(timer);
+			stream?.getTracks().forEach((track) => track.stop());
+			context?.close();
+			report({ testing: false, level: 0 });
+		};
+		stopTest = stop;
+		report({ testing: true, level: 0 });
+		try {
+			const deviceId = chosenDevices.audioinput;
+			stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId } : true });
+			if (!isWanted) {
+				stream.getTracks().forEach((track) => track.stop());
+				return;
+			}
+			context = new AudioContext();
+			if (chosenDevices.audiooutput) {
+				await context.setSinkId?.(chosenDevices.audiooutput).catch(() => {});
+			}
+			const source = context.createMediaStreamSource(stream);
+			const meter = context.createAnalyser();
+			source.connect(meter);
+			// Late enough to tell it from our own voice.
+			source.connect(new DelayNode(context, { delayTime: 1, maxDelayTime: 1 })).connect(context.destination);
+			const samples = new Float32Array(meter.fftSize);
+			timer = setInterval(() => {
+				meter.getFloatTimeDomainData(samples);
+				const loudness = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+				// Speech is around 0.05 to 0.2.
+				report({ level: Math.min(1, Math.round(loudness * 500) / 100) });
+			}, 100);
+			reportDevices();
+		} catch (error) {
+			if (stopTest === stop) {
+				testMicrophone(false);
+				report({ error: deviceError('microphone', error) });
+			}
+		}
+	}
+
+	// --- How good the connection is ----------------------------------------------------------------
+
+	let lastPackets = null;
+
+	/** Reports the share of sound that got lost since the last call, and the time to the media server. */
+	async function measure() {
+		const current = room;
+		if (!current) {
+			return;
+		}
+		let received = 0;
+		let lost = 0;
+		let delay = null;
+		const tracks = [current.localParticipant, ...current.remoteParticipants.values()]
+			.flatMap((person) => [...person.trackPublications.values()])
+			.map((publication) => publication.track)
+			.filter(Boolean);
+		for (const track of tracks) {
+			(await track.getRTCStatsReport())?.forEach((entry) => {
+				if (entry.type === 'inbound-rtp' && entry.kind === 'audio') {
+					received += entry.packetsReceived;
+					lost += entry.packetsLost;
+				} else if (entry.type === 'candidate-pair' && entry.nominated && entry.currentRoundTripTime !== undefined) {
+					delay = Math.round(entry.currentRoundTripTime * 1000);
+				}
+			});
+		}
+		if (current !== room) {
+			return;
+		}
+		// People come and go, which can make the totals smaller.
+		const newReceived = received - (lastPackets?.received ?? 0);
+		const newLost = Math.max(0, lost - (lastPackets?.lost ?? 0));
+		lastPackets = { received, lost };
+		report({ quality: {
+			loss: newReceived > 0 ? Math.round((newLost / (newReceived + newLost)) * 1000) / 10 : null,
+			delay,
+		} });
+	}
+
 	async function reportDevices() {
 		// Browsers hide the names until the microphone was allowed once.
 		const devices = (await navigator.mediaDevices?.enumerateDevices() ?? [])
@@ -416,6 +557,21 @@ window.offichatVoice = (function () {
 		watch(id, title, enlarge, close) {
 			watch(id ? String(id) : '', { title, enlarge, close });
 		},
+		getPreferences: () => JSON.stringify(preferences),
+		setPreference(name, on) {
+			preferences[name] = on;
+			savePreferences();
+		},
+		setPersonVolume(id, volume) {
+			preferences.volumes[id] = volume;
+			savePreferences();
+			const participant = room?.remoteParticipants.get(String(id));
+			if (participant) {
+				applyVolume(participant);
+			}
+		},
+		testMicrophone,
+		measure,
 		reportDevices,
 		async useDevice(kind, id) {
 			chosenDevices[kind] = id;
