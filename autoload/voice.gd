@@ -11,6 +11,7 @@ signal screens_changed
 var joined := false
 var connected := false
 var microphone_on := false
+var camera_on := false
 var deafened := false
 ## Who is talking right now, by person id. Only people we can hear, and ourselves.
 var speaking: Array[int] = []
@@ -18,7 +19,7 @@ var speaking: Array[int] = []
 var sharing := false
 var screens: Array[int] = []
 var watching := 0
-## {kind, id, label} for each microphone ("audioinput") and speaker ("audiooutput").
+## {kind, id, label} for each microphone ("audioinput"), speaker ("audiooutput") and camera ("videoinput").
 var devices: Array[Dictionary] = []
 var chosen_devices := {}
 
@@ -31,6 +32,9 @@ var _sent := "off"
 
 func _ready() -> void:
 	Office.entered.connect(_on_entered)
+	Office.entered.connect(_send_names)
+	Office.person_joined.connect(func(_person: Person) -> void: _send_names())
+	Office.person_changed.connect(func(_person: Person) -> void: _send_names())
 	if OS.has_feature("web"):
 		_callback = JavaScriptBridge.create_callback(
 			func(arguments: Array) -> void: handle_report(str(arguments[0])))
@@ -58,6 +62,7 @@ func leave() -> void:
 	joined = false
 	connected = false
 	microphone_on = false
+	camera_on = false
 	deafened = false
 	sharing = false
 	watching = 0
@@ -74,6 +79,11 @@ func toggle_microphone() -> void:
 	if deafened:
 		_set_deafened(false)
 	page.setMicrophone(not microphone_on)
+
+
+func toggle_camera() -> void:
+	if connected:
+		page.setCamera(not camera_on)
 
 
 func toggle_deafened() -> void:
@@ -130,6 +140,8 @@ func handle_report(json: String) -> void:
 		connected = report["connected"]
 	if report.has("microphone"):
 		microphone_on = report["microphone"]
+	if report.has("camera"):
+		camera_on = report["camera"]
 	if report.has("sharing"):
 		sharing = report["sharing"]
 	if report.has("error"):
@@ -137,8 +149,10 @@ func handle_report(json: String) -> void:
 		if report.has("connected") and not connected:
 			leave()
 			return
-	if report.has("connected") or report.has("microphone") or report.has("sharing"):
-		_update()
+	for key: String in ["connected", "microphone", "camera", "sharing"]:
+		if report.has(key):
+			_update()
+			return
 
 
 func _set_deafened(on: bool) -> void:
@@ -153,6 +167,16 @@ func _on_entered() -> void:
 	if joined and not is_available():
 		leave()
 	_update()
+
+
+## The page shows them under the cameras.
+func _send_names() -> void:
+	if page == null:
+		return
+	var names := {}
+	for person: Person in Office.people.values():
+		names[str(person.id)] = person.display_name
+	page.setNames(JSON.stringify(names))
 
 
 func _update() -> void:

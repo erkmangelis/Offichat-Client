@@ -12,7 +12,7 @@ const pass = '{"t":"voicePass","url":"wss://voice","token":"secret"}';
 const hearing = (...people) => JSON.stringify({ t: 'hearing', people });
 
 function openPage() {
-	const page = { rooms: [], reports: [], microphone: async () => {}, screen: async () => {}, shown: null, connect: async () => {} };
+	const page = { rooms: [], reports: [], microphone: async () => {}, screen: async () => {}, shown: null, cameras: [], connect: async () => {} };
 
 	class Room {
 		constructor() {
@@ -27,6 +27,13 @@ function openPage() {
 				isMicrophoneEnabled: false,
 				setTrackSubscriptionPermissions(everyone, list) {
 					room.log.push(['allow', everyone, ...list.map((entry) => entry.participantIdentity)]);
+				},
+				isCameraEnabled: false,
+				async setCameraEnabled(on) {
+					this.isCameraEnabled = on;
+				},
+				getTrackPublication(source) {
+					return source === 'camera' && this.isCameraEnabled ? { track: 'own', isMuted: false } : undefined;
 				},
 				isScreenShareEnabled: false,
 				async setScreenShareEnabled(on) {
@@ -94,10 +101,16 @@ function openPage() {
 			show(element, texts, onClose) { page.shown = { element, texts, onClose }; },
 			hide() { page.shown = null; },
 		},
+		offichatCameraView: {
+			show(cameras) { page.cameras = Array.from(cameras, ({ id }) => id); },
+			setNames() {},
+			setSpeaking() {},
+		},
 		LivekitClient: {
 			Room,
 			RoomEvent: new Proxy({}, { get: (_, name) => name }),
 			AudioPresets: {},
+			VideoPresets: { h360: {} },
 		},
 	};
 	vm.runInNewContext(source, {
@@ -166,7 +179,7 @@ test('losing the server ends voice, and the microphone comes back with it', asyn
 	socket.dispatchEvent(new Event('close'));
 	assert.deepEqual(page.rooms[0].log.at(-1), ['disconnect']);
 	assert.deepEqual(page.reports.at(-1), {
-		connected: false, microphone: false, speaking: [], sharing: false, screens: [], watching: 0,
+		connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0,
 	});
 	await page.enter();
 	await settle();
@@ -276,4 +289,28 @@ test('losing the server while sharing says so', async () => {
 	assert.ok(!page.reports.some((report) => report.error), 'the game is not back yet');
 	await page.enter();
 	assert.ok(page.reports.some((report) => report.error === 'screen_lost'));
+});
+
+test('cameras of the people around us are shown, and ours too', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	const [room] = page.rooms;
+	const ali = room.meet('2');
+	const camera = room.publish(ali, 'camera');
+	camera.track = {};
+	assert.equal(camera.subscribed, true);
+	assert.deepEqual(page.cameras, [], 'too far away');
+	socket.say(hearing({ id: 2, volume: 1 }));
+	assert.deepEqual(page.cameras, ['2']);
+
+	page.voice.setCamera(true);
+	await settle();
+	assert.deepEqual(page.reports.at(-1), { camera: true });
+	assert.deepEqual(page.cameras, ['1', '2']);
+
+	camera.isMuted = true;
+	room.handlers.TrackMuted();
+	assert.deepEqual(page.cameras, ['1'], 'Ali turned it off');
+	room.handlers.LocalTrackUnpublished({ source: 'camera' });
+	assert.deepEqual(page.reports.at(-1), { camera: false, error: 'camera_failed' });
 });

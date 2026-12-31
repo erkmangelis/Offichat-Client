@@ -39,6 +39,7 @@ jobs:
           test -s build/web/index.wasm
           test -s build/web/voice.js
           test -s build/web/screen_view.js
+          test -s build/web/camera_view.js
           test -s build/web/vendor/livekit-client-2.26.3.js
       - uses: actions/upload-artifact@v4
         with:

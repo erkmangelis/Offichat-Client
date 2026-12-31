@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/voice_bar.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/voice/microphone.png" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/voice/settings.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/voice/leave.png" id="5"]
 [ext_resource type="Texture2D" path="res://assets/voice/screen.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/voice/camera.png" id="7"]
 
 [node name="VoiceBar" type="VBoxContainer"]
 mouse_filter = 2
@@ -68,6 +69,19 @@ layout_mode = 2
 focus_mode = 0
 clip_text = true
 
+[node name="CameraLabel" type="Label" parent="Settings/Rows/Devices"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "CAMERA_INPUT"
+
+[node name="CameraInput" type="OptionButton" parent="Settings/Rows/Devices"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+focus_mode = 0
+clip_text = true
+
 [node name="Row" type="CenterContainer" parent="."]
 layout_mode = 2
 mouse_filter = 2
@@ -105,6 +119,16 @@ layout_mode = 2
 focus_mode = 0
 tooltip_text = "VOICE_DEAFEN"
 icon = ExtResource("3")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Camera" type="Button" parent="Row/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "CAMERA_OPEN"
+icon = ExtResource("7")
 icon_alignment = 1
 expand_icon = true
 

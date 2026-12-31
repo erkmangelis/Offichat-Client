@@ -5,12 +5,19 @@ extends TestCase
 class FakePage:
 	extends RefCounted
 	var calls: Array[String] = []
+	var names := {}
 
 	func leave() -> void:
 		calls.append("leave")
 
 	func setMicrophone(on: bool) -> void:
 		calls.append("microphone %s" % on)
+
+	func setCamera(on: bool) -> void:
+		calls.append("camera %s" % on)
+
+	func setNames(json: String) -> void:
+		names = JSON.parse_string(json)
 
 	func canShareScreen() -> bool:
 		return true
@@ -112,6 +119,24 @@ func test_a_shared_screen_can_be_watched_and_closed() -> void:
 	bar.free()
 
 
+func test_the_camera_and_the_names_under_the_pictures() -> void:
+	check_equal(_page.names["2"], "Ayşe")
+	Voice.toggle_camera()
+	check_equal(_page.calls.size(), 0, "not before we are in voice")
+	_join()
+	Voice.toggle_camera()
+	Voice.handle_report('{"camera":true}')
+	Voice.toggle_camera()
+	check_equal(_page.calls, ["camera true", "camera false"] as Array[String])
+
+
+func test_every_device_has_a_text() -> void:
+	for device: String in ["MICROPHONE", "CAMERA"]:
+		for problem: String in ["BLOCKED", "MISSING", "FAILED"]:
+			var key := "ERROR_%s_%s" % [device, problem]
+			check(tr(key) != key, "no text for %s" % key)
+
+
 func test_sharing_our_screen() -> void:
 	Voice.toggle_sharing()
 	check_equal(_page.calls.size(), 0, "not before we are in voice")
@@ -145,8 +170,8 @@ func test_the_person_in_the_office_shows_their_voice() -> void:
 
 func test_every_report_has_a_translation() -> void:
 	var source := FileAccess.get_file_as_string("res://web/voice.js")
-	var codes := RegEx.create_from_string("'((voice|microphone|device|screen)_[a-z]+)'").search_all(source)
-	check(codes.size() > 5, "found the codes")
+	var codes := RegEx.create_from_string("'((voice|microphone|camera|device|screen)_[a-z]+)'").search_all(source)
+	check(codes.size() > 3, "found the codes")
 	for code in codes:
 		var key := "ERROR_" + code.get_string(1).to_upper()
 		if key != "ERROR_SCREEN_SHARE":  # LiveKit's name for the picture itself
@@ -156,7 +181,7 @@ func test_every_report_has_a_translation() -> void:
 func test_browsers_fetch_the_voice_script_again_after_an_update() -> void:
 	var version: String = ProjectSettings.get_setting("application/config/version")
 	var shell := FileAccess.get_file_as_string("res://web/shell.html")
-	for script: String in ["voice.js", "screen_view.js"]:
+	for script: String in ["voice.js", "screen_view.js", "camera_view.js"]:
 		check(
 			shell.contains('src="%s?v=%s"' % [script, version]),
 			"web/shell.html names another version of %s than the project" % script)

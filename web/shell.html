@@ -165,6 +165,73 @@ input, textarea {
 	flex: 1;
 	width: 100%;
 }
+
+/* Offichat: the cameras of the people around us, see camera_view.js. */
+#camera-view {
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px;
+	width: max-content;
+	max-width: min(calc(100vw - 16px), 72vh);
+	pointer-events: none;
+	font: 12px 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+#camera-view > div {
+	position: relative;
+	height: 14vh;
+	aspect-ratio: 4 / 3;
+	border: 2px solid #262b3d;
+	border-radius: 8px;
+	overflow: hidden;
+	background-color: #262b3d;
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+#camera-view > .big {
+	height: 32vh;
+}
+
+#camera-view > .speaking {
+	border-color: #5fcf80;
+}
+
+#camera-view video {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* People expect to see themselves as in a mirror. */
+#camera-view > .own video {
+	transform: scaleX(-1);
+}
+
+#camera-view span {
+	position: absolute;
+	left: 4px;
+	bottom: 4px;
+	max-width: calc(100% - 20px);
+	padding: 1px 6px;
+	border-radius: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	background-color: rgba(27, 32, 45, 0.8);
+}
+
+/* A shared screen starts below them. */
+#camera-view:not(:empty) ~ #screen-view {
+	top: calc(14vh + 20px);
+}
 		</style>
 		$GODOT_HEAD_INCLUDE
 	</head>
@@ -183,9 +250,10 @@ input, textarea {
 			<div id="status-notice"></div>
 		</div>
 
-		<!-- Offichat: voice and screens. The version makes browsers fetch them again after an update. -->
-		<script src="screen_view.js?v=1.3.0"></script>
-		<script src="voice.js?v=1.3.0"></script>
+		<!-- Offichat: voice, screens and cameras. The version makes browsers fetch them again after an update. -->
+		<script src="screen_view.js?v=1.4.0"></script>
+		<script src="camera_view.js?v=1.4.0"></script>
+		<script src="voice.js?v=1.4.0"></script>
 		<script src="$GODOT_URL"></script>
 		<script>
 const GODOT_CONFIG = $GODOT_CONFIG;

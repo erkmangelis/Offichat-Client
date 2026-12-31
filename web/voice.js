@@ -4,21 +4,28 @@
 // The server decides who hears whom. It says so on the game's own WebSocket, which this file listens to as
 // well. The sound goes through a LiveKit media server. autoload/voice.gd is the game's side of this.
 //
-// Shared screens take the same way and follow the same rule. screen_view.js shows them.
+// Shared screens and cameras take the same way and follow the same rule. screen_view.js and
+// camera_view.js show them.
 window.offichatVoice = (function () {
 	'use strict';
 
 	const LIVEKIT = 'vendor/livekit-client-2.26.3.js';
 	const PASS = '{"t":"voicePass"';
 	const HEARING = '{"t":"hearing"';
+	// What LiveKit calls them.
+	const DEVICES = {
+		microphone: { isEnabled: 'isMicrophoneEnabled', setEnabled: 'setMicrophoneEnabled' },
+		camera: { isEnabled: 'isCameraEnabled', setEnabled: 'setCameraEnabled' },
+	};
 
 	let report = () => {};
 	let room = null;
 	let loading = null;
 	// Raised whenever we join or leave, so that a slow join notices that it is no longer wanted.
 	let visit = 0;
-	let wantMicrophone = false;
-	let microphoneWork = Promise.resolve();
+	// Our microphone and camera: whether we want them on, and the change that is still going on.
+	const wanted = { microphone: false, camera: false };
+	const deviceWork = { microphone: Promise.resolve(), camera: Promise.resolve() };
 	let deafened = false;
 	// Whether losing the server ended our sharing. The browser doesn't let us start again by ourselves.
 	let lostScreen = false;
@@ -27,7 +34,7 @@ window.offichatVoice = (function () {
 	let watchedTexts = {};
 	// Person id to volume. Hearing always goes both ways, so these are also the people who may hear us.
 	let hearing = new Map();
-	const chosenDevices = { audioinput: '', audiooutput: '' };
+	const chosenDevices = { audioinput: '', audiooutput: '', videoinput: '' };
 
 	// --- What the server says --------------------------------------------------------------------
 
@@ -65,12 +72,13 @@ window.offichatVoice = (function () {
 		if (!room) {
 			return;
 		}
-		// The media server enforces this: anyone who isn't on the list can't get our sound or screen at all.
+		// The media server enforces this: anyone who isn't on the list can't get our sound or pictures at all.
 		room.localParticipant.setTrackSubscriptionPermissions(
 			false, [...hearing.keys()].map((id) => ({ participantIdentity: id, allowAll: true })));
 		room.remoteParticipants.forEach(applyVolume);
 		reportSpeaking();
 		reportScreens();
+		reportCameras();
 	}
 
 	function applyVolume(participant) {
@@ -79,8 +87,9 @@ window.offichatVoice = (function () {
 
 	// --- The connection to the media server ------------------------------------------------------
 
-	function fetchSound(publication) {
-		if (publication.kind === 'audio') {
+	/** Everything but screens, which wait until somebody watches them. */
+	function fetchTrack(publication) {
+		if (publication.source !== 'screen_share') {
 			publication.setSubscribed(true);
 		}
 	}
@@ -113,7 +122,7 @@ window.offichatVoice = (function () {
 			room = mine;
 			// Before connecting, so that there is no moment at which everyone could hear us.
 			applyHearing();
-			// Sound is always wanted, see fetchSound. A screen only once somebody watches it.
+			// See fetchTrack.
 			await mine.connect(pass.url, pass.token, { autoSubscribe: false });
 			if (thisVisit !== visit) {
 				mine.disconnect();
@@ -129,7 +138,7 @@ window.offichatVoice = (function () {
 			// Nobody announces what was there before us.
 			mine.remoteParticipants.forEach((participant) => {
 				applyVolume(participant);
-				participant.trackPublications.forEach(fetchSound);
+				participant.trackPublications.forEach(fetchTrack);
 			});
 			report({ connected: true });
 			if (lostScreen) {
@@ -137,7 +146,9 @@ window.offichatVoice = (function () {
 				report({ error: 'screen_lost' });
 			}
 			reportScreens();
-			updateMicrophone();
+			reportCameras();
+			updateDevice('microphone');
+			updateDevice('camera');
 			startSound();
 		} catch (error) {
 			console.error('Voice:', error);
@@ -149,23 +160,36 @@ window.offichatVoice = (function () {
 	}
 
 	function createRoom() {
-		const { Room, RoomEvent, AudioPresets } = window.LivekitClient;
+		const { Room, RoomEvent, AudioPresets, VideoPresets } = window.LivekitClient;
 		const created = new Room({
 			webAudioMix: needsMixer(),
 			// Send and fetch pictures only as large as they are shown, and none at all if nobody looks.
 			adaptiveStream: true,
 			dynacast: true,
 			audioCaptureDefaults: chosenDevices.audioinput ? { deviceId: chosenDevices.audioinput } : {},
+			// The pictures are small, so more would be wasted.
+			videoCaptureDefaults: {
+				resolution: VideoPresets.h360.resolution,
+				...(chosenDevices.videoinput ? { deviceId: chosenDevices.videoinput } : {}),
+			},
 			audioOutput: chosenDevices.audiooutput ? { deviceId: chosenDevices.audiooutput } : {},
 			publishDefaults: { audioPreset: AudioPresets.speech },
 		});
 		created.on(RoomEvent.TrackPublished, (publication) => {
-			fetchSound(publication);
+			fetchTrack(publication);
 			reportScreens();
 		});
-		created.on(RoomEvent.TrackUnpublished, reportScreens);
-		created.on(RoomEvent.ParticipantDisconnected, reportScreens);
+		for (const event of ['TrackUnpublished', 'ParticipantDisconnected', 'TrackMuted', 'TrackUnmuted']) {
+			created.on(RoomEvent[event], () => {
+				reportScreens();
+				reportCameras();
+			});
+		}
 		created.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
+			if (publication.source === 'camera') {
+				reportCameras();
+				return;
+			}
 			const element = track.attach();
 			if (track.kind === 'audio') {
 				element.hidden = true;
@@ -177,7 +201,7 @@ window.offichatVoice = (function () {
 		created.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((element) => element.remove()));
 		created.on(RoomEvent.ParticipantConnected, applyVolume);
 		created.on(RoomEvent.ActiveSpeakersChanged, reportSpeaking);
-		// The browser ended the microphone itself: it was unplugged, or the permission was taken back.
+		// The browser ended the microphone or camera itself: it was unplugged, or the permission was taken back.
 		created.on(RoomEvent.LocalTrackUnpublished, (publication) => {
 			if (created !== room) {
 				return;
@@ -185,9 +209,10 @@ window.offichatVoice = (function () {
 			if (publication.source === 'screen_share') {
 				// Also when it was stopped with the browser's own button.
 				report({ sharing: false });
-			} else if (wantMicrophone) {
-				wantMicrophone = false;
-				report({ microphone: false, error: 'microphone_failed' });
+			} else if (wanted[publication.source]) {
+				wanted[publication.source] = false;
+				report({ [publication.source]: false, error: `${publication.source}_failed` });
+				reportCameras();
 			}
 		});
 		return created;
@@ -207,11 +232,12 @@ window.offichatVoice = (function () {
 		room = null;
 		watched = '';
 		window.offichatScreenView.hide();
+		window.offichatCameraView.show([]);
 		if (old) {
 			old.remoteParticipants.forEach((participant) => participant.trackPublications.forEach(
 				(publication) => publication.track?.detach().forEach((element) => element.remove())));
 			old.disconnect();
-			report({ connected: false, microphone: false, speaking: [], sharing: false, screens: [], watching: 0 });
+			report({ connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0 });
 		}
 	}
 
@@ -229,12 +255,11 @@ window.offichatVoice = (function () {
 			return;
 		}
 		const self = room.localParticipant.identity;
-		report({
-			speaking: room.activeSpeakers
-				.map((participant) => participant.identity)
-				.filter((id) => id === self || (hearing.has(id) && !deafened))
-				.map(Number),
-		});
+		const speaking = room.activeSpeakers
+			.map((participant) => participant.identity)
+			.filter((id) => id === self || (hearing.has(id) && !deafened));
+		window.offichatCameraView.setSpeaking(speaking);
+		report({ speaking: speaking.map(Number) });
 	}
 
 	// --- Screens ---------------------------------------------------------------------------------
@@ -289,38 +314,56 @@ window.offichatVoice = (function () {
 		}
 	}
 
-	// --- Our own microphone ----------------------------------------------------------------------
+	// --- Cameras ---------------------------------------------------------------------------------
+
+	/** Shows our own camera and those of the people around us. */
+	function reportCameras() {
+		if (!room) {
+			return;
+		}
+		const people = [room.localParticipant, ...[...hearing.keys()].map((id) => room.remoteParticipants.get(id))];
+		window.offichatCameraView.show(people.flatMap((person) => {
+			const camera = person?.getTrackPublication('camera');
+			return camera?.track && !camera.isMuted
+				? [{ id: person.identity, track: camera.track, isOwn: person === room.localParticipant }]
+				: [];
+		}));
+	}
+
+	// --- Our own microphone and camera ----------------------------------------------------------------------
 
 	/** One change at a time, because asking for permission can take as long as the person likes. */
-	function updateMicrophone() {
-		microphoneWork = microphoneWork.then(async () => {
+	function updateDevice(kind) {
+		const { isEnabled, setEnabled } = DEVICES[kind];
+		deviceWork[kind] = deviceWork[kind].then(async () => {
 			const current = room;
-			if (!current || current.localParticipant.isMicrophoneEnabled === wantMicrophone) {
+			if (!current || current.localParticipant[isEnabled] === wanted[kind]) {
 				return;
 			}
 			try {
-				await current.localParticipant.setMicrophoneEnabled(wantMicrophone);
-				if (current === room && current.localParticipant.isMicrophoneEnabled === wantMicrophone) {
-					report({ microphone: wantMicrophone });
+				await current.localParticipant[setEnabled](wanted[kind]);
+				if (current === room && current.localParticipant[isEnabled] === wanted[kind]) {
+					report({ [kind]: wanted[kind] });
 				}
 			} catch (error) {
 				console.warn('Voice:', error);
-				wantMicrophone = false;
+				wanted[kind] = false;
 				if (current === room) {
-					report({ microphone: false, error: microphoneError(error) });
+					report({ [kind]: false, error: deviceError(kind, error) });
 				}
 			}
+			reportCameras();
 		});
 	}
 
-	function microphoneError(error) {
+	function deviceError(kind, error) {
 		switch (error?.name) {
 			case 'NotAllowedError':
-				return 'microphone_blocked';
+				return `${kind}_blocked`;
 			case 'NotFoundError':
-				return 'microphone_missing';
+				return `${kind}_missing`;
 			default:
-				return 'microphone_failed';
+				return `${kind}_failed`;
 		}
 	}
 
@@ -344,15 +387,24 @@ window.offichatVoice = (function () {
 			report = (change) => callback(JSON.stringify(change));
 		},
 		setMicrophone(on) {
-			wantMicrophone = on;
-			updateMicrophone();
+			wanted.microphone = on;
+			updateDevice('microphone');
+		},
+		setCamera(on) {
+			wanted.camera = on;
+			updateDevice('camera');
+		},
+		/** Names by person id, as JSON, for under the pictures. */
+		setNames(json) {
+			window.offichatCameraView.setNames(JSON.parse(json));
 		},
 		setDeafened(on) {
 			deafened = on;
 			applyHearing();
 		},
 		leave() {
-			wantMicrophone = false;
+			wanted.microphone = false;
+			wanted.camera = false;
 			deafened = false;
 			lostScreen = false;
 			disconnect();
