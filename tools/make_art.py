@@ -199,6 +199,22 @@ def draw_furniture():
         table(c, 32, 14)
         c.box(8, 5, 6, 3, (206, 92, 92, 255)).box(20, 4, 3, 3, WHITE)
 
+    def tic_tac_toe_table(c):
+        table(c, 32, 16)
+        c.box(9, 3, 14, 8, WHITE)
+        for x in (13, 18):
+            c.box(x, 3, 1, 8, GREY_DARK)
+        c.box(9, 5, 14, 1, GREY_DARK).box(9, 8, 14, 1, GREY_DARK)
+        c.box(10, 3, 2, 2, SCREEN).box(15, 6, 2, 2, (214, 92, 92, 255)).box(20, 9, 2, 2, SCREEN)
+
+    def connect_four_table(c):
+        c.at(0, 8)
+        table(c, 32, 16)
+        c.at(0, 0).outlined(6, 0, 20, 14, SCREEN)
+        for i in range(12):
+            color = [(226, 184, 92, 255), (214, 92, 92, 255), (40, 50, 80, 255)][(i * 5 + i // 4) % 3]
+            c.box(8 + i % 4 * 5, 2 + i // 4 * 4, 2, 2, color)
+
     def whiteboard(c):
         c.outlined(0, 0, 48, 20, GREY).box(2, 2, 44, 16, WHITE)
         for x, y, w, color in ((5, 5, 12, SCREEN), (5, 9, 18, GREY_DARK), (5, 13, 9, GREY_DARK), (29, 5, 3, CLOTH), (33, 8, 3, SCREEN), (37, 6, 3, (214, 120, 92, 255))):
@@ -266,6 +282,8 @@ def draw_furniture():
     new("meetingTable", 64, 32, meeting)
     new("roundTable", 32, 18, round_table)
     new("coffeeTable", 32, 14, coffee_table)
+    new("ticTacToeTable", 32, 16, tic_tac_toe_table)
+    new("connectFourTable", 32, 24, connect_four_table)
     new("whiteboard", 48, 25, whiteboard)
     new("plant", 16, 24, plant)
     new("bookshelf", 32, 32, bookshelf)

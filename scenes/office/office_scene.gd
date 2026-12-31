@@ -16,6 +16,7 @@ var _camera_places := {}
 @onready var _profile: ProfileDialog = %Profile
 @onready var _emotes: EmoteBar = %Emotes
 @onready var _connection: ConnectionPanel = %Connection
+@onready var _prompts: TablePrompts = %TablePrompts
 @onready var _banner: Control = %Banner
 
 
@@ -44,11 +45,14 @@ func _process(_delta: float) -> void:
 		_place_cameras()
 
 
-## On the open floor the pictures hang above the people we see. In a private room or in a call they are in a
-## row on top, where a meeting can see them better.
+## On the open floor the pictures hang above the people we see. In a private room, in a call or during a
+## game they are in a row on top.
 func _place_cameras() -> void:
 	var places := {}
-	if Office.map.private_room_at(Office.me.position) == null and Office.call_state != "active":
+	if (
+			Office.map.private_room_at(Office.me.position) == null
+			and Office.call_state != "active"
+			and Games.table < 0):
 		for id in Voice.cameras:
 			if _avatars.has(id):
 				var place := _avatars[id].get_global_transform_with_canvas() * _avatars[id].top()
@@ -88,6 +92,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("connection_stats"):
 		_connection.toggle()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("open_game"):
+		if Games.table < 0:
+			_prompts.open_nearest()
+		else:
+			Games.close()
 	elif event.is_action_pressed("toggle_microphone"):
 		Voice.press_microphone()
 	else:
