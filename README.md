@@ -22,6 +22,7 @@ godot --path . -- --server=https://ofis.example.com
 | Enter / Esc | Sohbete yaz / bırak |
 | 1-6 | Tepki ver |
 | M | Seste mikrofonu aç / kapat; bas konuş açıksa konuşmak için basılı tut |
+| R | Yakındakilerle taş kağıt makas; eli 1-3 ya da fareyle seç |
 | F3 veya sol üstteki ping | Bağlantı istatistiklerini aç / kapat |
 | `/w isim mesaj` veya listede birine tıklama | Fısılda |
 
@@ -39,7 +40,7 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 
 | Klasör | İçinde |
 | --- | --- |
-| `autoload` | `Settings` (sunucu adresi, oturum), `Session` (giriş), `Net` (WebSocket), `Office` (ofisin durumu), `Voice` (ses), `PhoneKeyboard` (telefon klavyesi) |
+| `autoload` | `Settings` (sunucu adresi, oturum), `Session` (giriş), `Net` (WebSocket), `Office` (ofisin durumu), `Voice` (ses), `Hands` (taş kağıt makas), `PhoneKeyboard` (telefon klavyesi) |
 | `model` | Kişi, görünüm, sohbet mesajı, harita ve bağlantı ölçümleri |
 | `scenes` | Giriş ekranı, ofis ve paneller |
 | `web/shell.html` | Tarayıcı sayfası ve telefon klavyesi desteği |

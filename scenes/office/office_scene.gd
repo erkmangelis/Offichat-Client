@@ -15,6 +15,7 @@ var _camera_places := {}
 @onready var _roster: RosterPanel = %Roster
 @onready var _profile: ProfileDialog = %Profile
 @onready var _emotes: EmoteBar = %Emotes
+@onready var _hands: HandsPanel = %Hands
 @onready var _connection: ConnectionPanel = %Connection
 @onready var _prompts: TablePrompts = %TablePrompts
 @onready var _banner: Control = %Banner
@@ -29,6 +30,7 @@ func _ready() -> void:
 	Office.position_corrected.connect(_on_position_corrected)
 	Office.emote_shown.connect(
 		func(person: Person, emote: String) -> void: _avatars[person.id].show_emote(emote))
+	Hands.shown.connect(_on_hands_shown)
 	Office.chat_received.connect(_on_chat_received)
 	Net.connection_lost.connect(_banner.show)
 	Net.ended.connect(_leave)
@@ -99,7 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			Games.close()
 	elif event.is_action_pressed("toggle_microphone"):
 		Voice.press_microphone()
-	else:
+	elif not _hands.handle_key(event):
 		_emotes.handle_key(event)
 
 
@@ -143,6 +145,13 @@ func _on_chat_received(message: ChatMessage) -> void:
 	# Office-wide messages are for the panel; bubbles show who is talking around us.
 	if message.scope == ChatMessage.NEARBY and _avatars.has(message.from):
 		_avatars[message.from].say(message.text)
+
+
+func _on_hands_shown(hands: Array) -> void:
+	for hand: Dictionary in hands:
+		var id := int(hand["id"])
+		if _avatars.has(id):
+			_avatars[id].show_hand(hand["hand"], hand["outcome"])
 
 
 func _on_sign_out() -> void:
