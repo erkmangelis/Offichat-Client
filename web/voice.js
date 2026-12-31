@@ -10,6 +10,9 @@ window.offichatVoice = (function () {
 	'use strict';
 
 	const LIVEKIT = 'vendor/livekit-client-2.26.3.js';
+	const BLUR = 'vendor/background-blur-0.9.1/';
+	// More would be a lot of traffic, and nobody can follow them.
+	const MOST_SCREENS = 3;
 	const PASS = '{"t":"voicePass"';
 	const HEARING = '{"t":"hearing"';
 	// What LiveKit calls them.
@@ -20,7 +23,11 @@ window.offichatVoice = (function () {
 
 	let report = () => {};
 	let room = null;
-	let loading = null;
+	const loading = {};
+	// Whose cameras are shown, as we last said it to Godot.
+	let onCamera = [];
+	// The one that we turned off ourselves.
+	let endedCamera = null;
 	// Only while the sound goes through a mixer, see needsMixer.
 	let mixer = null;
 	// Raised whenever we join or leave, so that a slow join notices that it is no longer wanted.
@@ -37,7 +44,7 @@ window.offichatVoice = (function () {
 	// Person id to {volume, pan}. Hearing always goes both ways, so these are also the people who may hear us.
 	let hearing = new Map();
 	// What the person chose, kept in this browser. Volumes are by person id.
-	const preferences = { pushToTalk: false, stereo: false, volumes: {}, ...load('offichat.voice') };
+	const preferences = { pushToTalk: false, stereo: false, blur: false, volumes: {}, ...load('offichat.voice') };
 	const chosenDevices = { audioinput: '', audiooutput: '', videoinput: '' };
 
 	function load(key) {
@@ -100,7 +107,9 @@ window.offichatVoice = (function () {
 	function applyVolume(participant) {
 		const heard = hearing.get(participant.identity);
 		const own = preferences.volumes[participant.identity] ?? 1;
-		participant.setVolume(deafened || !heard ? 0 : heard.volume * own);
+		const volume = deafened || !heard ? 0 : heard.volume * own;
+		participant.setVolume(volume);
+		participant.setVolume(volume, 'screen_share_audio');
 		const panner = participant.getTrackPublication('microphone')?.track?.offichatPanner;
 		if (panner && heard) {
 			// Never fully to one side, which nobody is used to from real rooms.
@@ -110,26 +119,26 @@ window.offichatVoice = (function () {
 
 	// --- The connection to the media server ------------------------------------------------------
 
-	/** Everything but screens, which wait until somebody watches them. */
+	/** Everything but screens and their sound, which wait until somebody watches them. */
 	function fetchTrack(publication) {
-		if (publication.source !== 'screen_share') {
+		if (!publication.source.startsWith('screen_share')) {
 			publication.setSubscribed(true);
 		}
 	}
 
-	function loadLiveKit() {
-		loading ??= new Promise((resolve, reject) => {
+	function loadScript(path) {
+		loading[path] ??= new Promise((resolve, reject) => {
 			const script = document.createElement('script');
-			script.src = LIVEKIT;
+			script.src = path;
 			script.onload = resolve;
 			script.onerror = () => {
-				loading = null;
+				delete loading[path];
 				script.remove();
-				reject(new Error('LiveKit did not load'));
+				reject(new Error(`${path} did not load`));
 			};
 			document.head.append(script);
 		});
-		return loading;
+		return loading[path];
 	}
 
 	async function join(pass) {
@@ -137,7 +146,7 @@ window.offichatVoice = (function () {
 		const thisVisit = visit;
 		let mine = null;
 		try {
-			await loadLiveKit();
+			await loadScript(LIVEKIT);
 			if (thisVisit !== visit) {
 				return;
 			}
@@ -199,8 +208,11 @@ window.offichatVoice = (function () {
 			audioOutput: chosenDevices.audiooutput ? { deviceId: chosenDevices.audiooutput } : {},
 			publishDefaults: { audioPreset: AudioPresets.speech },
 		});
-		created.on(RoomEvent.TrackPublished, (publication) => {
+		created.on(RoomEvent.TrackPublished, (publication, participant) => {
 			fetchTrack(publication);
+			if (publication.source === 'screen_share_audio' && participant.identity === watched) {
+				publication.setSubscribed(true);
+			}
 			reportScreens();
 		});
 		for (const event of ['TrackUnpublished', 'ParticipantDisconnected', 'TrackMuted', 'TrackUnmuted']) {
@@ -238,7 +250,7 @@ window.offichatVoice = (function () {
 			if (publication.source === 'screen_share') {
 				// Also when it was stopped with the browser's own button.
 				report({ sharing: false });
-			} else if (wanted[publication.source]) {
+			} else if (wanted[publication.source] && publication !== endedCamera) {
 				wanted[publication.source] = false;
 				report({ [publication.source]: false, error: `${publication.source}_failed` });
 				reportCameras();
@@ -274,7 +286,7 @@ window.offichatVoice = (function () {
 			old.disconnect();
 			mixer?.close();
 			mixer = null;
-			report({ connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0 });
+			report({ connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0, cameras: [] });
 		}
 	}
 
@@ -305,6 +317,11 @@ window.offichatVoice = (function () {
 		return room?.remoteParticipants.get(id)?.getTrackPublication('screen_share');
 	}
 
+	function fetchScreen(id, on) {
+		screenOf(id)?.setSubscribed(on);
+		room?.remoteParticipants.get(id)?.getTrackPublication('screen_share_audio')?.setSubscribed(on);
+	}
+
 	/** Tells the game whose screens we could watch, and stops watching one that is gone. */
 	function reportScreens() {
 		if (!room) {
@@ -321,11 +338,11 @@ window.offichatVoice = (function () {
 		if (id === watched) {
 			return;
 		}
-		screenOf(watched)?.setSubscribed(false);
+		fetchScreen(watched, false);
 		window.offichatScreenView.hide();
 		watched = screenOf(id) ? id : '';
 		watchedTexts = texts;
-		screenOf(watched)?.setSubscribed(true);
+		fetchScreen(watched, true);
 		report({ watching: Number(watched) });
 	}
 
@@ -334,9 +351,19 @@ window.offichatVoice = (function () {
 		if (!current) {
 			return;
 		}
+		if (on && [...hearing.keys()].filter(screenOf).length >= MOST_SCREENS) {
+			report({ error: 'screen_limit' });
+			return;
+		}
 		try {
-			// The browser asks which screen or window it should be.
-			await current.localParticipant.setScreenShareEnabled(on, { contentHint: 'detail' });
+			// The browser asks which screen or window it should be, and offers its sound where it can.
+			await current.localParticipant.setScreenShareEnabled(on, {
+				contentHint: 'detail',
+				audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+				systemAudio: 'include',
+				// Sharing this very page would play everyone's voices back to them.
+				selfBrowserSurface: 'exclude',
+			}, { audioPreset: window.LivekitClient.AudioPresets.musicStereo });
 			if (current === room) {
 				report({ sharing: current.localParticipant.isScreenShareEnabled });
 			}
@@ -359,12 +386,49 @@ window.offichatVoice = (function () {
 			return;
 		}
 		const people = [room.localParticipant, ...[...hearing.keys()].map((id) => room.remoteParticipants.get(id))];
-		window.offichatCameraView.show(people.flatMap((person) => {
+		const cameras = people.flatMap((person) => {
 			const camera = person?.getTrackPublication('camera');
 			return camera?.track && !camera.isMuted
 				? [{ id: person.identity, track: camera.track, isOwn: person === room.localParticipant }]
 				: [];
-		}));
+		});
+		window.offichatCameraView.show(cameras);
+		const ids = cameras.map(({ id }) => Number(id));
+		if (String(ids) !== String(onCamera)) {
+			onCamera = ids;
+			report({ cameras: ids });
+		}
+	}
+
+	/** The background is blurred on this computer, before the picture goes anywhere. */
+	async function applyBlur() {
+		const camera = room?.localParticipant.getTrackPublication('camera')?.track;
+		if (!camera || preferences.blur === Boolean(camera.getProcessor())) {
+			return;
+		}
+		if (!preferences.blur) {
+			await camera.stopProcessor();
+			return;
+		}
+		await camera.setProcessor(await createBlur());
+	}
+
+	async function createBlur() {
+		try {
+			await loadScript(`${BLUR}background-blur.js`);
+			if (!window.OffichatBlur.supportsBackgroundProcessors()) {
+				throw new Error('This browser cannot blur the background');
+			}
+			const folder = new URL(BLUR, window.location.href).href;
+			return window.OffichatBlur.BackgroundBlur(12, undefined, undefined, {
+				assetPaths: {
+					tasksVisionFileSet: folder.replace(/\/$/, ''),
+					modelAssetPath: `${folder}selfie_segmenter.bin`,
+				},
+			});
+		} catch (error) {
+			throw Object.assign(new Error(error.message), { name: 'BlurError' });
+		}
 	}
 
 	// --- Our own microphone and camera ----------------------------------------------------------------------
@@ -378,7 +442,11 @@ window.offichatVoice = (function () {
 				return;
 			}
 			try {
-				await current.localParticipant[setEnabled](wanted[kind]);
+				if (kind === 'camera') {
+					await switchCamera(current.localParticipant, wanted.camera);
+				} else {
+					await current.localParticipant[setEnabled](wanted[kind]);
+				}
 				if (current === room && current.localParticipant[isEnabled] === wanted[kind]) {
 					report({ [kind]: wanted[kind] });
 				}
@@ -393,8 +461,22 @@ window.offichatVoice = (function () {
 		});
 	}
 
+	async function switchCamera(self, on) {
+		if (on) {
+			// Blurred from the first picture on, so that nobody sees the room for a moment.
+			await self.setCameraEnabled(true, preferences.blur ? { processor: await createBlur() } : undefined);
+			return;
+		}
+		// Only muted, it would come back with the blur that it had, whatever was chosen since.
+		const publication = self.getTrackPublication('camera');
+		endedCamera = publication;
+		await self.unpublishTrack(publication.track);
+	}
+
 	function deviceError(kind, error) {
 		switch (error?.name) {
+			case 'BlurError':
+				return 'blur_failed';
 			case 'NotAllowedError':
 				return `${kind}_blocked`;
 			case 'NotFoundError':
@@ -561,6 +643,16 @@ window.offichatVoice = (function () {
 		setPreference(name, on) {
 			preferences[name] = on;
 			savePreferences();
+			if (name === 'blur') {
+				applyBlur().catch((error) => {
+					console.warn('Voice:', error);
+					report({ error: 'blur_failed' });
+				});
+			}
+		},
+		/** Where the people stand, as JSON: {id: [x, y]}, in parts of the page. Others go to the row on top. */
+		placeCameras(json) {
+			window.offichatCameraView.place(JSON.parse(json));
 		},
 		setPersonVolume(id, volume) {
 			preferences.volumes[id] = volume;

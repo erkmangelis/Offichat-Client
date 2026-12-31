@@ -92,6 +92,12 @@ focus_mode = 0
 tooltip_text = "VOICE_STEREO_HINT"
 text = "VOICE_STEREO"
 
+[node name="Blur" type="CheckBox" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "CAMERA_BLUR"
+
 [node name="PeopleTitle" type="Label" parent="Rows"]
 unique_name_in_owner = true
 layout_mode = 2

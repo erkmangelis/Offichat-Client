@@ -161,9 +161,19 @@ input, textarea {
 	background-color: black;
 }
 
-#screen-view:fullscreen video {
+#screen-view .frame {
+	overflow: hidden;
+	background-color: black;
+}
+
+#screen-view:fullscreen .frame {
 	flex: 1;
+	min-height: 0;
+}
+
+#screen-view:fullscreen video {
 	width: 100%;
+	height: 100%;
 }
 
 /* Offichat: the cameras of the people around us, see camera_view.js. */
@@ -226,6 +236,49 @@ input, textarea {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	background-color: rgba(27, 32, 45, 0.8);
+}
+
+/* The same pictures on the open floor, above the heads of the people. */
+#camera-floor {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+#camera-floor > div {
+	position: absolute;
+	width: 11vh;
+	height: 11vh;
+	transform: translate(-50%, -100%);
+	border: 2px solid #262b3d;
+	border-radius: 50%;
+	overflow: hidden;
+	background-color: #262b3d;
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+#camera-floor > .speaking {
+	border-color: #5fcf80;
+	z-index: 1;
+}
+
+#camera-floor video {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+#camera-floor > .own video {
+	transform: scaleX(-1);
+}
+
+/* The name is right below, on the person. */
+#camera-floor span {
+	display: none;
 }
 
 /* A shared screen starts below them. */

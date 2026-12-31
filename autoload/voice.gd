@@ -23,6 +23,8 @@ var speaking: Array[int] = []
 var sharing := false
 var screens: Array[int] = []
 var watching := 0
+## Whose cameras the page shows, ours included.
+var cameras: Array[int] = []
 ## {kind, id, label} for each microphone ("audioinput"), speaker ("audiooutput") and camera ("videoinput").
 var devices: Array[Dictionary] = []
 var chosen_devices := {}
@@ -30,6 +32,7 @@ var chosen_devices := {}
 ## How we want to talk and hear. The page remembers these.
 var push_to_talk := false
 var stereo := false
+var blur := false
 var volumes := {}
 ## While we try the microphone: how loud it is, from 0 to 1.
 var testing := false
@@ -89,6 +92,7 @@ func leave() -> void:
 	speaking.clear()
 	speaking_changed.emit()
 	screens.clear()
+	cameras.clear()
 	screens_changed.emit()
 	_update()
 
@@ -97,6 +101,7 @@ func load_preferences() -> void:
 	var saved: Dictionary = JSON.parse_string(page.getPreferences())
 	push_to_talk = saved["pushToTalk"]
 	stereo = saved["stereo"]
+	blur = saved["blur"]
 	volumes = saved["volumes"]
 
 
@@ -132,6 +137,18 @@ func set_stereo(on: bool) -> void:
 	if joined:
 		leave()
 		join()
+
+
+## Blurs what is behind us in our camera's picture.
+func set_blur(on: bool) -> void:
+	blur = on
+	page.setPreference("blur", on)
+
+
+## Hangs the pictures of these people above their heads: person id to a place in parts of the window. The
+## others are in a row on top.
+func place_cameras(places: Dictionary) -> void:
+	page.placeCameras(JSON.stringify(places))
 
 
 ## From 0 to 1, on top of what the distance does.
@@ -211,6 +228,8 @@ func handle_report(json: String) -> void:
 		screens.assign(report["screens"])
 	if report.has("watching"):
 		watching = report["watching"]
+	if report.has("cameras"):
+		cameras.assign(report["cameras"])
 	if report.has("screens") or report.has("watching"):
 		screens_changed.emit()
 	if report.has("devices"):

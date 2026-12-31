@@ -29,8 +29,12 @@ function openPage(stored = {}) {
 					room.log.push(['allow', everyone, ...list.map((entry) => entry.participantIdentity)]);
 				},
 				isCameraEnabled: false,
-				async setCameraEnabled(on) {
+				async setCameraEnabled(on, options) {
+					page.cameraOptions = options;
 					this.isCameraEnabled = on;
+				},
+				async unpublishTrack() {
+					this.isCameraEnabled = false;
 				},
 				getTrackPublication(source) {
 					return source === 'camera' && this.isCameraEnabled ? { track: 'own', isMuted: false } : undefined;
@@ -63,7 +67,7 @@ function openPage(stored = {}) {
 			const person = {
 				identity,
 				trackPublications: new Map(),
-				setVolume(volume) { this.volume = volume; },
+				setVolume(volume, source = 'microphone') { this[source === 'microphone' ? 'volume' : 'screenVolume'] = volume; },
 				getTrackPublication(source) { return this.trackPublications.get(source); },
 			};
 			this.remoteParticipants.set(identity, person);
@@ -104,6 +108,7 @@ function openPage(stored = {}) {
 		offichatCameraView: {
 			show(cameras) { page.cameras = Array.from(cameras, ({ id }) => id); },
 			setNames() {},
+			place(places) { page.places = places; },
 			setSpeaking() {},
 		},
 		LivekitClient: {
@@ -184,7 +189,7 @@ test('losing the server ends voice, and the microphone comes back with it', asyn
 	socket.dispatchEvent(new Event('close'));
 	assert.deepEqual(page.rooms[0].log.at(-1), ['disconnect']);
 	assert.deepEqual(page.reports.at(-1), {
-		connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0,
+		connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0, cameras: [],
 	});
 	await page.enter();
 	await settle();
@@ -310,7 +315,7 @@ test('cameras of the people around us are shown, and ours too', async () => {
 
 	page.voice.setCamera(true);
 	await settle();
-	assert.deepEqual(page.reports.at(-1), { camera: true });
+	assert.deepEqual(page.reports.slice(-2), [{ camera: true }, { cameras: [1, 2] }]);
 	assert.deepEqual(page.cameras, ['1', '2']);
 
 	camera.isMuted = true;
@@ -349,4 +354,47 @@ test('left and right only when wanted', async () => {
 	assert.equal(track.nodes[0].value, -0.8);
 	socket.say(hearing({ id: 2, volume: 1, pan: 0.5 }));
 	assert.equal(track.nodes[0].value, 0.4);
+});
+
+test('the sound of a screen is only fetched while watching, and is as loud as the person', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	const [room] = page.rooms;
+	const ali = room.meet('2');
+	const picture = room.publish(ali, 'screen_share');
+	const sound = room.publish(ali, 'screen_share_audio');
+	socket.say(hearing({ id: 2, volume: 0.5 }));
+	assert.equal(sound.subscribed, false);
+	assert.equal(ali.screenVolume, 0.5);
+	page.voice.watch(2, 'Ali', '', '');
+	assert.ok(picture.subscribed && sound.subscribed);
+	page.voice.watch(0);
+	assert.ok(!picture.subscribed && !sound.subscribed);
+});
+
+test('no fourth screen in the same place', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	for (const id of ['2', '3', '4']) {
+		page.rooms[0].publish(page.rooms[0].meet(id), 'screen_share');
+	}
+	socket.say(hearing({ id: 2, volume: 1 }, { id: 3, volume: 1 }, { id: 4, volume: 1 }));
+	page.voice.shareScreen(true);
+	await settle();
+	assert.deepEqual(page.reports.at(-1), { error: 'screen_limit' });
+	socket.say(hearing({ id: 2, volume: 1 }));
+	page.voice.shareScreen(true);
+	await settle();
+	assert.deepEqual(page.reports.at(-1), { sharing: true });
+});
+
+test('a camera that should be blurred starts blurred, or not at all', async () => {
+	const page = openPage({ 'offichat.voice': '{"blur":true}' });
+	await page.enter();
+	page.voice.setCamera(true);
+	await settle();
+	await settle();
+	assert.equal(page.cameraOptions, undefined, 'the blur did not load, so the camera stayed off');
+	assert.ok(page.reports.some((report) => report.error === 'blur_failed'));
+	assert.deepEqual(page.cameras, []);
 });
