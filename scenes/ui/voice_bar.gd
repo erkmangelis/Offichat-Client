@@ -1,0 +1,86 @@
+class_name VoiceBar
+extends VBoxContainer
+## Joining voice, and then the microphone, the sound, the devices and leaving. Hidden where there is
+## no voice.
+
+const _MICROPHONE := preload("res://assets/voice/microphone.png")
+const _MICROPHONE_OFF := preload("res://assets/voice/microphone_off.png")
+const _HEADPHONES := preload("res://assets/voice/headphones.png")
+const _HEADPHONES_OFF := preload("res://assets/voice/headphones_off.png")
+const _ON_COLOR := Color("5fcf80")
+const _OFF_COLOR := Color("f0716b")
+
+@onready var _join: Button = %Join
+@onready var _controls: Control = %Controls
+@onready var _microphone: Button = %Microphone
+@onready var _sound: Button = %Sound
+@onready var _settings: Control = %Settings
+@onready var _devices: Control = %Devices
+@onready var _no_names: Control = %NoNames
+@onready var _pickers: Dictionary[String, OptionButton] = {
+	"audioinput": %Input,
+	"audiooutput": %Output,
+}
+
+
+func _ready() -> void:
+	_join.pressed.connect(Voice.join)
+	_microphone.pressed.connect(Voice.toggle_microphone)
+	_sound.pressed.connect(Voice.toggle_deafened)
+	(%Leave as Button).pressed.connect(Voice.leave)
+	(%ShowSettings as Button).pressed.connect(_toggle_settings)
+	for kind: String in _pickers:
+		_pickers[kind].item_selected.connect(func(index: int) -> void:
+			Voice.use_device(kind, _pickers[kind].get_item_metadata(index)))
+	Voice.changed.connect(_refresh)
+	Voice.devices_changed.connect(_refresh_devices)
+	_refresh()
+
+
+func _refresh() -> void:
+	visible = Voice.is_available()
+	_join.visible = not Voice.connected
+	_join.disabled = Voice.joined
+	_join.text = "VOICE_CONNECTING" if Voice.joined else "VOICE_JOIN"
+	_controls.visible = Voice.connected
+	if not Voice.connected:
+		_settings.hide()
+	_show_state(
+		_microphone, Voice.microphone_on, _MICROPHONE, _MICROPHONE_OFF,
+		"VOICE_MICROPHONE_CLOSE", "VOICE_MICROPHONE_OPEN")
+	_show_state(_sound, not Voice.deafened, _HEADPHONES, _HEADPHONES_OFF, "VOICE_DEAFEN", "VOICE_UNDEAFEN")
+
+
+func _show_state(
+		button: Button, is_on: bool, on_icon: Texture2D, off_icon: Texture2D,
+		on_hint: String, off_hint: String) -> void:
+	button.icon = on_icon if is_on else off_icon
+	button.tooltip_text = on_hint if is_on else off_hint
+	for color: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
+		button.add_theme_color_override(color, _ON_COLOR if is_on else _OFF_COLOR)
+
+
+func _toggle_settings() -> void:
+	_settings.visible = not _settings.visible
+	if _settings.visible:
+		Voice.ask_for_devices()
+
+
+func _refresh_devices() -> void:
+	_no_names.visible = Voice.devices.is_empty()
+	_devices.visible = not Voice.devices.is_empty()
+	for kind: String in _pickers:
+		var picker := _pickers[kind]
+		picker.clear()
+		picker.add_item(tr("VOICE_DEFAULT_DEVICE"))
+		picker.set_item_metadata(0, "")
+		for device in Voice.devices:
+			# Chrome lists its own "default" entry, which is the one above.
+			if device["kind"] != kind or device["id"] == "default":
+				continue
+			picker.add_item(device["label"])
+			picker.set_item_metadata(-1, device["id"])
+			if device["id"] == Voice.chosen_devices.get(kind):
+				picker.select(picker.item_count - 1)
+		# Some browsers don't let pages choose the speaker.
+		picker.disabled = picker.item_count == 1

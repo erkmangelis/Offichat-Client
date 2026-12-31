@@ -16,6 +16,13 @@ const PRESENCE_COLORS: Dictionary[String, Color] = {
 	"away": Color("e8bb54"),
 }
 
+const VOICE_ICONS: Dictionary[String, Texture2D] = {
+	"muted": preload("res://assets/voice/microphone_off.png"),
+	"live": preload("res://assets/voice/microphone.png"),
+	"deafened": preload("res://assets/voice/headphones_off.png"),
+}
+const SPEAKING_COLOR := Color("5fcf80")
+
 ## The server sends positions every tenth of a second. Taking slightly longer to get there hides jitter.
 const _GLIDE_SECONDS := 0.12
 const _BUBBLE_MAX_CHARACTERS := 120
@@ -28,10 +35,12 @@ var _glide_from: Vector2
 var _glide_time := _GLIDE_SECONDS
 var _bubble_left := 0.0
 var _emote_tween: Tween
+var _is_speaking := false
 
 @onready var _sprite: AvatarSprite = %Sprite
 @onready var _name: Label = %Name
 @onready var _dot: Panel = %Dot
+@onready var _voice: TextureRect = %Voice
 @onready var _bubble: PanelContainer = %Bubble
 @onready var _text: Label = %Text
 @onready var _emote: Sprite2D = %Emote
@@ -40,6 +49,7 @@ var _emote_tween: Tween
 func _ready() -> void:
 	position = person.position
 	_glide_from = position
+	Voice.speaking_changed.connect(_on_speaking_changed)
 	refresh()
 
 
@@ -54,11 +64,26 @@ func _process(delta: float) -> void:
 		_bubble.visible = _bubble_left > 0.0
 
 
-## Call after the profile or presence changed.
+## A ring on the floor around someone who is talking.
+func _draw() -> void:
+	if _is_speaking:
+		draw_set_transform(Vector2(0, -1), 0.0, Vector2(1.0, 0.5))
+		draw_arc(Vector2.ZERO, 11.0, 0.0, TAU, 32, SPEAKING_COLOR, 2.0)
+
+
+func _on_speaking_changed() -> void:
+	_is_speaking = Voice.speaking.has(person.id)
+	_voice.self_modulate = SPEAKING_COLOR if _is_speaking else Color.WHITE
+	queue_redraw()
+
+
+## Call after the profile, presence or voice changed.
 func refresh() -> void:
 	_sprite.look = person.look
 	_name.text = person.display_name
 	_dot.add_theme_stylebox_override("panel", presence_dot(person.presence))
+	_voice.texture = VOICE_ICONS.get(person.voice)
+	_voice.visible = _voice.texture != null
 
 
 ## Call after person.position changed from afar. For ourselves, use jump().

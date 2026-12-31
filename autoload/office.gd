@@ -15,6 +15,8 @@ signal error_received(key: String)
 var map: OfficeMap
 var walk_speed := 90.0
 var nearby_radius := 96.0
+## Whether this server offers voice.
+var has_voice := false
 var people: Dictionary[int, Person] = {}
 var history: Array[ChatMessage] = []
 var me: Person
@@ -101,6 +103,7 @@ func _handle_welcome(message: Dictionary) -> void:
 	map = OfficeMap.from_message(message["map"])
 	walk_speed = message["walkSpeed"]
 	nearby_radius = message["nearbyRadius"]
+	has_voice = message.get("voice", false)
 	people.clear()
 	for data: Dictionary in message["players"]:
 		var person := Person.from_message(data)

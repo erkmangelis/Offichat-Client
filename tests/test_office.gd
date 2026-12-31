@@ -62,7 +62,7 @@ func test_every_error_has_a_translation() -> void:
 	for code: String in [
 		"rate_limited", "invalid_message", "invalid_profile", "message_too_long", "player_offline",
 		"invalid_username", "invalid_password", "invalid_display_name", "username_taken",
-		"wrong_credentials", "no_server",
+		"wrong_credentials", "no_server", "voice_unavailable",
 	]:
 		check_equal(Session.error_key(code), "ERROR_" + code.to_upper())
 	check_equal(Session.error_key("something_new"), "ERROR_UNKNOWN")

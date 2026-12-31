@@ -25,6 +25,7 @@ jobs:
           sudo mv "$RUNNER_TEMP/Godot_v$GODOT_VERSION-stable_linux.x86_64" /usr/local/bin/godot
       - run: godot --headless --import
       - run: godot --headless --script res://tests/run_tests.gd
+      - run: node --test tests/voice.test.js
       - name: Install export templates
         run: |
           templates="$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
@@ -36,6 +37,8 @@ jobs:
           mkdir -p build/web
           godot --headless --export-release Web build/web/index.html
           test -s build/web/index.wasm
+          test -s build/web/voice.js
+          test -s build/web/vendor/livekit-client-2.26.3.js
       - uses: actions/upload-artifact@v4
         with:
           name: offichat-web

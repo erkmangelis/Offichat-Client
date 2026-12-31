@@ -23,6 +23,13 @@ ERROR_INVALID_MESSAGE,Sunucu bu isteği anlamadı.,The server didn't understand 
 ERROR_INVALID_PROFILE,Profil kaydedilemedi. Alanları kontrol et.,The profile wasn't saved. Check the fields.
 ERROR_MESSAGE_TOO_LONG,Mesaj çok uzun.,That message is too long.
 ERROR_PLAYER_OFFLINE,Bu kişi şu anda ofiste değil.,That person isn't in the office right now.
+ERROR_VOICE_UNAVAILABLE,Bu sunucuda sesli sohbet yok.,This server has no voice chat.
+ERROR_VOICE_FAILED,Sesli sohbete bağlanılamadı. Biraz sonra tekrar dene.,Couldn't connect to voice. Try again in a moment.
+ERROR_VOICE_LOST,Sesli sohbet bağlantısı koptu.,The voice connection was lost.
+ERROR_MICROPHONE_BLOCKED,Mikrofona izin verilmedi. Tarayıcının adres çubuğundan izin verebilirsin.,The microphone isn't allowed. You can allow it from the browser's address bar.
+ERROR_MICROPHONE_MISSING,Mikrofon bulunamadı.,No microphone was found.
+ERROR_MICROPHONE_FAILED,Mikrofon açılamadı veya kapandı. Başka bir uygulama kullanıyor olabilir.,The microphone didn't open or stopped. Another app may be using it.
+ERROR_DEVICE_FAILED,Bu ses aygıtına geçilemedi.,Couldn't switch to that audio device.
 ENDED_SIGNED_OUT,Oturumun sona erdi. Tekrar giriş yap.,Your session has ended. Sign in again.
 ENDED_ELSEWHERE,Hesabın başka bir cihazda açıldı.,Your account was opened on another device.
 ENDED_VERSION,Bu sürüm eski kaldı. Offichat'i güncelle.,This version is out of date. Update Offichat.
@@ -61,7 +68,7 @@ LOOK_PANTS,Alt,Bottoms
 SAVE,Kaydet,Save
 CANCEL,Vazgeç,Cancel
 SIGN_OUT,Çıkış yap,Sign out
-CONTROLS_HINT,WASD veya fare: yürü · E: otur · Enter: yaz · 1-6: tepki,WASD or mouse: walk · E: sit · Enter: chat · 1-6: react
+CONTROLS_HINT,WASD veya fare: yürü · E: otur · Enter: yaz · 1-6: tepki · M: mikrofon,WASD or mouse: walk · E: sit · Enter: chat · 1-6: react · M: microphone
 ZONE_MEETINGA,Toplantı Odası A,Meeting Room A
 ZONE_MEETINGB,Toplantı Odası B,Meeting Room B
 ZONE_FOCUS,Odak Odası,Focus Room
@@ -89,3 +96,16 @@ STATS_SERVER_OUT,Giden,Sent
 STATS_QUEUED,Sana gönderilmeyi bekleyen,Waiting to be sent to you
 STATS_UPTIME,Çalışma süresi,Uptime
 STATS_RATE,%.1f mesaj/sn · %s/sn,%.1f msg/s · %s/s
+VOICE_JOIN,Sesli sohbete katıl,Join voice
+VOICE_JOIN_HINT,Mikrofonun kapalı başlar. Yakınındakileri duyarsın.,Your microphone starts off. You hear the people around you.
+VOICE_CONNECTING,Bağlanılıyor…,Connecting…
+VOICE_MICROPHONE_OPEN,Mikrofonu aç (M),Turn the microphone on (M)
+VOICE_MICROPHONE_CLOSE,Mikrofonu kapat (M),Turn the microphone off (M)
+VOICE_DEAFEN,Sesi kapat: kimseyi duyma,Deafen: hear nobody
+VOICE_UNDEAFEN,Sesi aç,Hear people again
+VOICE_SETTINGS,Ses ayarları,Voice settings
+VOICE_LEAVE,Sesli sohbetten ayrıl,Leave voice
+VOICE_INPUT,Mikrofon,Microphone
+VOICE_OUTPUT,Hoparlör,Speaker
+VOICE_DEFAULT_DEVICE,Varsayılan,Default
+VOICE_NO_NAMES,Aygıtları görmek için önce mikrofonu bir kez aç.,Turn the microphone on once to see your devices.

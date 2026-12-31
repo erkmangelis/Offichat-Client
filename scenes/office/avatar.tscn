@@ -91,6 +91,15 @@ auto_translate_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 
+[node name="Voice" type="TextureRect" parent="Overhead/Stack/Tag/Row"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+stretch_mode = 5
+
 [node name="Emote" type="Sprite2D" parent="."]
 unique_name_in_owner = true
 visible = false

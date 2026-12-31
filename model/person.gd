@@ -7,6 +7,8 @@ var display_name: String
 var job_title: String
 var status_message: String
 var presence: String
+## "off", "muted", "live" or "deafened".
+var voice := "off"
 var look: Look
 var position: Vector2
 var facing := "down"
@@ -26,6 +28,7 @@ func apply_profile(data: Dictionary) -> void:
 	job_title = data["jobTitle"]
 	status_message = data["statusMessage"]
 	presence = data["presence"]
+	voice = data.get("voice", "off")
 	look = Look.from_message(data["appearance"])
 
 

@@ -1,0 +1,40 @@
+@tool
+extends EditorPlugin
+## Copies the scripts that web/shell.html loads next to every web export, because Godot itself only
+## exports the page.
+
+var _exporter := _Exporter.new()
+
+
+func _enter_tree() -> void:
+	add_export_plugin(_exporter)
+
+
+func _exit_tree() -> void:
+	remove_export_plugin(_exporter)
+
+
+class _Exporter:
+	extends EditorExportPlugin
+
+	const _FILES: Array[String] = [
+		"voice.js", "vendor/livekit-client-2.26.3.js", "vendor/livekit-client-LICENSE.txt",
+	]
+
+
+	func _get_name() -> String:
+		return "WebPageFiles"
+
+
+	func _export_begin(features: PackedStringArray, _is_debug: bool, path: String, _flags: int) -> void:
+		if not features.has("web"):
+			return
+		var folder := path.get_base_dir()
+		if folder.is_relative_path():
+			folder = ProjectSettings.globalize_path("res://").path_join(folder)
+		for file in _FILES:
+			var target := folder.path_join(file)
+			DirAccess.make_dir_recursive_absolute(target.get_base_dir())
+			var error := DirAccess.copy_absolute(ProjectSettings.globalize_path("res://web/" + file), target)
+			if error != OK:
+				push_error("Could not copy %s: %s" % [file, error_string(error)])
