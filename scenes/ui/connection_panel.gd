@@ -3,6 +3,8 @@ extends VBoxContainer
 ## How well we are connected: the ping is always visible, and a click or F3 opens the details.
 
 const _UPDATE_SECONDS := 0.5
+## Voice is measured once in this many updates.
+const _MEASURE_EVERY := 4
 const _COLORS: Dictionary[ConnectionStats.Quality, Color] = {
 	ConnectionStats.Quality.NONE: Color(0.6, 0.63, 0.7),
 	ConnectionStats.Quality.GOOD: Color(0.4, 0.85, 0.5),
@@ -12,6 +14,7 @@ const _COLORS: Dictionary[ConnectionStats.Quality, Color] = {
 
 var _values: Dictionary[String, Label] = {}
 var _update_in := 0.0
+var _measure_in := 0
 
 @onready var _toggle: Button = %Toggle
 @onready var _dot: Panel = %Dot
@@ -27,6 +30,9 @@ func _ready() -> void:
 	_add_row("STATS_PING_RANGE")
 	_add_row("STATS_JITTER")
 	_add_row("STATS_RECONNECTS")
+	_add_title("STATS_VOICE")
+	_add_row("STATS_VOICE_LOSS")
+	_add_row("STATS_VOICE_DELAY")
 	_add_title("STATS_THIS_CLIENT")
 	_add_row("STATS_IN")
 	_add_row("STATS_OUT")
@@ -75,6 +81,13 @@ func _update() -> void:
 		_values["STATS_PING_RANGE"].text = "–"
 		_values["STATS_JITTER"].text = "–"
 	_values["STATS_RECONNECTS"].text = str(stats.reconnects)
+
+	_values["STATS_VOICE_LOSS"].text = "%.1f%%" % Voice.loss if Voice.loss >= 0.0 else "–"
+	_values["STATS_VOICE_DELAY"].text = _msec(Voice.delay)
+	_measure_in -= 1
+	if _measure_in <= 0:
+		_measure_in = _MEASURE_EVERY
+		Voice.measure()
 
 	var own := stats.own_rates()
 	_values["STATS_IN"].text = _rate(own[0], own[2])

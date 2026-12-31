@@ -6,6 +6,10 @@ signal changed
 signal speaking_changed
 signal devices_changed
 signal screens_changed
+signal test_changed
+
+## Idle people are marked as away after some minutes.
+const _TALKING_EVERY_MSEC := 60_000
 
 ## Whether we asked to be in voice, and whether we are connected by now.
 var joined := false
@@ -23,11 +27,24 @@ var watching := 0
 var devices: Array[Dictionary] = []
 var chosen_devices := {}
 
+## How we want to talk and hear. The page remembers these.
+var push_to_talk := false
+var stereo := false
+var volumes := {}
+## While we try the microphone: how loud it is, from 0 to 1.
+var testing := false
+var level := 0.0
+## How much sound gets lost, in percent, and how long it takes to the media server, in milliseconds. -1 when
+## not known.
+var loss := -1.0
+var delay := -1
+
 ## The object that web/voice.js makes. Null where there is no page.
 var page: Object
 
 var _callback: JavaScriptObject
 var _sent := "off"
+var _talked_at := 0
 
 
 func _ready() -> void:
@@ -41,6 +58,7 @@ func _ready() -> void:
 		page = JavaScriptBridge.get_interface("offichatVoice")
 		if page != null:
 			page.listen(_callback)
+			load_preferences()
 
 
 func is_available() -> bool:
@@ -66,11 +84,74 @@ func leave() -> void:
 	deafened = false
 	sharing = false
 	watching = 0
+	loss = -1.0
+	delay = -1
 	speaking.clear()
 	speaking_changed.emit()
 	screens.clear()
 	screens_changed.emit()
 	_update()
+
+
+func load_preferences() -> void:
+	var saved: Dictionary = JSON.parse_string(page.getPreferences())
+	push_to_talk = saved["pushToTalk"]
+	stereo = saved["stereo"]
+	volumes = saved["volumes"]
+
+
+## The microphone key or button went down.
+func press_microphone() -> void:
+	if not push_to_talk:
+		toggle_microphone()
+	elif connected and not deafened:
+		page.setMicrophone(true)
+		# Others don't get to know each press, but we are not idle.
+		if Time.get_ticks_msec() - _talked_at > _TALKING_EVERY_MSEC:
+			_talked_at = Time.get_ticks_msec()
+			Net.send("voice", {"state": _sent})
+
+
+func release_microphone() -> void:
+	if push_to_talk and connected:
+		page.setMicrophone(false)
+
+
+func set_push_to_talk(on: bool) -> void:
+	push_to_talk = on
+	page.setPreference("pushToTalk", on)
+	if connected:
+		page.setMicrophone(false)
+	_update()
+
+
+## Left and right need another way to play the sound, so this joins again.
+func set_stereo(on: bool) -> void:
+	stereo = on
+	page.setPreference("stereo", on)
+	if joined:
+		leave()
+		join()
+
+
+## From 0 to 1, on top of what the distance does.
+func volume_of(id: int) -> float:
+	return volumes.get(str(id), 1.0)
+
+
+func set_volume(id: int, volume: float) -> void:
+	volumes[str(id)] = volume
+	page.setPersonVolume(id, volume)
+
+
+func test_microphone(on: bool) -> void:
+	page.testMicrophone(on)
+
+
+## Answers with a new loss and delay.
+func measure() -> void:
+	if connected:
+		page.measure()
 
 
 func toggle_microphone() -> void:
@@ -136,6 +217,15 @@ func handle_report(json: String) -> void:
 		devices.assign(report["devices"])
 		chosen_devices = report["chosen"]
 		devices_changed.emit()
+	if report.has("testing"):
+		testing = report["testing"]
+	if report.has("level"):
+		level = report["level"]
+		test_changed.emit()
+	if report.has("quality"):
+		var quality: Dictionary = report["quality"]
+		loss = -1.0 if quality["loss"] == null else float(quality["loss"])
+		delay = -1 if quality["delay"] == null else int(quality["delay"])
 	if report.has("connected"):
 		connected = report["connected"]
 	if report.has("microphone"):
@@ -192,4 +282,5 @@ func _state() -> String:
 		return "off"
 	if deafened:
 		return "deafened"
-	return "live" if microphone_on else "muted"
+	# Holding a key would change this all the time. The ring shows who talks.
+	return "live" if microphone_on and not push_to_talk else "muted"

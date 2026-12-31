@@ -123,4 +123,15 @@ SCREEN_OF,%s ekranını paylaşıyor,%s is sharing their screen
 SCREEN_WATCH,İzle,Watch
 SCREEN_CLOSE,Kapat,Close
 SCREEN_ENLARGE,Tam ekran,Full screen
+VOICE_TEST,Mikrofonu dene,Test microphone
+VOICE_TEST_STOP,Denemeyi bitir,Stop the test
+VOICE_TEST_HINT,Kendini bir saniye sonra duyarsın,You hear yourself a second later
+VOICE_PUSH_TO_TALK,Bas konuş: M tuşunu veya düğmeyi basılı tut,Push to talk: hold M or the button
+VOICE_HOLD_TO_TALK,Konuşmak için basılı tut (M),Hold to talk (M)
+VOICE_STEREO,Sesler soldan ve sağdan gelsin,Hear people from the left and right
+VOICE_STEREO_HINT,Kulaklık için. Değiştirince sese yeniden bağlanırsın.,For headphones. Changing it joins voice again.
+VOICE_PEOPLE,Kişilerin sesi,Volume of each person
+STATS_VOICE,Ses,Voice
+STATS_VOICE_LOSS,Kaybolan ses,Sound lost
+STATS_VOICE_DELAY,Ses sunucusuna gecikme,Delay to the voice server
 VOICE_NO_NAMES,Aygıtları görmek için önce mikrofonu bir kez aç.,Turn the microphone on once to see your devices.

@@ -7,6 +7,24 @@ class FakePage:
 	var calls: Array[String] = []
 	var names := {}
 
+	func getPreferences() -> String:
+		return '{"pushToTalk":false,"stereo":false,"volumes":{"2":0.5}}'
+
+	func setPreference(preference: String, on: bool) -> void:
+		calls.append("%s %s" % [preference, on])
+
+	func setPersonVolume(id: int, volume: float) -> void:
+		calls.append("volume %s %.1f" % [id, volume])
+
+	func testMicrophone(on: bool) -> void:
+		calls.append("test %s" % on)
+
+	func measure() -> void:
+		calls.append("measure")
+
+	func reportDevices() -> void:
+		pass
+
 	func leave() -> void:
 		calls.append("leave")
 
@@ -38,6 +56,7 @@ var _page: FakePage
 func set_up() -> void:
 	_page = FakePage.new()
 	Voice.page = _page
+	Voice.load_preferences()
 	_enter(true)
 
 
@@ -135,6 +154,46 @@ func test_every_device_has_a_text() -> void:
 		for problem: String in ["BLOCKED", "MISSING", "FAILED"]:
 			var key := "ERROR_%s_%s" % [device, problem]
 			check(tr(key) != key, "no text for %s" % key)
+
+
+func test_push_to_talk() -> void:
+	_join()
+	Voice.set_push_to_talk(true)
+	_page.calls.clear()
+	Voice.press_microphone()
+	Voice.handle_report('{"microphone":true}')
+	check_equal(Voice._sent, "muted", "others don't get to know every press")
+	Voice.release_microphone()
+	check_equal(_page.calls, ["microphone true", "microphone false"] as Array[String])
+	Voice.toggle_deafened()
+	_page.calls.clear()
+	Voice.press_microphone()
+	check_equal(_page.calls.size(), 0, "deafened people don't talk")
+	Voice.set_push_to_talk(false)
+
+
+func test_the_settings_show_people_in_voice() -> void:
+	_join()
+	var player: Dictionary = load_json("res://tests/fixtures/welcome.json")["players"][1]
+	player["voice"] = "live"
+	Office.handle_message({"t": "player", "player": player})
+	var settings: Control = load("res://scenes/ui/voice_settings.tscn").instantiate()
+	settings.hide()
+	tree.root.add_child(settings)
+	settings.show()
+	var sliders := settings.find_children("*", "HSlider", true, false)
+	check_equal(sliders.size(), 1)
+	check_equal((sliders[0] as HSlider).value, 0.5, "remembered")
+	(sliders[0] as HSlider).value = 0.2
+	check_equal(_page.calls, ["volume 2 0.2"] as Array[String])
+	settings.free()
+
+
+func test_the_quality_of_voice() -> void:
+	_join()
+	Voice.handle_report('{"quality":{"loss":1.5,"delay":null}}')
+	check_equal(Voice.loss, 1.5)
+	check_equal(Voice.delay, -1)
 
 
 func test_sharing_our_screen() -> void:

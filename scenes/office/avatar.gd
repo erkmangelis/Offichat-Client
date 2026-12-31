@@ -74,6 +74,7 @@ func _draw() -> void:
 func _on_speaking_changed() -> void:
 	_is_speaking = Voice.speaking.has(person.id)
 	_voice.self_modulate = SPEAKING_COLOR if _is_speaking else Color.WHITE
+	_show_voice()
 	queue_redraw()
 
 
@@ -82,7 +83,12 @@ func refresh() -> void:
 	_sprite.look = person.look
 	_name.text = person.display_name
 	_dot.add_theme_stylebox_override("panel", presence_dot(person.presence))
-	_voice.texture = VOICE_ICONS.get(person.voice)
+	_show_voice()
+
+
+func _show_voice() -> void:
+	# With push to talk the server only knows that the microphone is off in between.
+	_voice.texture = VOICE_ICONS.get("live" if _is_speaking else person.voice)
 	_voice.visible = _voice.texture != null
 
 

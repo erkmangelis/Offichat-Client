@@ -42,6 +42,12 @@ func _process(_delta: float) -> void:
 		_camera.position = Office.me.position
 
 
+## Not in _unhandled_input(), because the key may be let go over a panel.
+func _input(event: InputEvent) -> void:
+	if event.is_action_released("toggle_microphone"):
+		Voice.release_microphone()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if Office.me == null or _profile.visible:
 		return
@@ -62,7 +68,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_connection.toggle()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_microphone"):
-		Voice.toggle_microphone()
+		Voice.press_microphone()
 	else:
 		_emotes.handle_key(event)
 
