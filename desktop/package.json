@@ -1,0 +1,39 @@
+{
+  "name": "offichat-desktop",
+  "productName": "Offichat",
+  "version": "1.4.0",
+  "description": "Offichat in its own window, with a push-to-talk key that works everywhere",
+  "author": "Offichat",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "build": "electron-builder --publish never"
+  },
+  "dependencies": {
+    "uiohook-napi": "1.5.5"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "icon": "icon.png",
+    "appId": "com.erkmangelis.offichat",
+    "files": ["*.js", "windows/**"],
+    "npmRebuild": false,
+    "publish": null,
+    "artifactName": "Offichat-${version}-${os}-${arch}.${ext}",
+    "win": { "target": "nsis" },
+    "linux": { "target": "AppImage", "category": "Office" },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.business",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "To talk to the people around you.",
+        "NSCameraUsageDescription": "To show your camera to the people around you."
+      }
+    }
+  }
+}

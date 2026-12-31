@@ -26,6 +26,8 @@ jobs:
       - run: godot --headless --import
       - run: godot --headless --script res://tests/run_tests.gd
       - run: node --test tests/voice.test.js
+      - run: node --test
+        working-directory: desktop
       - name: Install export templates
         run: |
           templates="$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
