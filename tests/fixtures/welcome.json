@@ -92,6 +92,15 @@
     "private": false
    },
    {
+    "id": "games",
+    "name": "Oyun Alanı",
+    "x": 29,
+    "y": 10,
+    "width": 14,
+    "height": 8,
+    "private": false
+   },
+   {
     "id": "openOffice",
     "name": "Açık Ofis",
     "x": 1,
@@ -191,6 +200,20 @@
     "height": 5,
     "solid": false,
     "seat": false
+   },
+   "ticTacToeTable": {
+    "width": 2,
+    "height": 1,
+    "solid": true,
+    "seat": false,
+    "game": "ticTacToe"
+   },
+   "connectFourTable": {
+    "width": 2,
+    "height": 1,
+    "solid": true,
+    "seat": false,
+    "game": "connectFour"
    }
   },
   "objects": [
@@ -703,6 +726,42 @@
     "x": 25,
     "y": 26,
     "facing": "down"
+   },
+   {
+    "type": "ticTacToeTable",
+    "x": 31,
+    "y": 12,
+    "facing": "down"
+   },
+   {
+    "type": "chair",
+    "x": 30,
+    "y": 12,
+    "facing": "right"
+   },
+   {
+    "type": "chair",
+    "x": 33,
+    "y": 12,
+    "facing": "left"
+   },
+   {
+    "type": "connectFourTable",
+    "x": 37,
+    "y": 12,
+    "facing": "down"
+   },
+   {
+    "type": "chair",
+    "x": 36,
+    "y": 12,
+    "facing": "right"
+   },
+   {
+    "type": "chair",
+    "x": 39,
+    "y": 12,
+    "facing": "left"
    }
   ],
   "spawns": [

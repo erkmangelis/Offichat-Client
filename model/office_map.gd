@@ -31,6 +31,11 @@ class Item:
 	var facing: String
 	var is_solid: bool
 	var is_seat: bool
+	## Which game people can play here, or "".
+	var game: String
+
+	func center(size_of_tile: int) -> Vector2:
+		return (Vector2(tiles.position) + tiles.size / 2.0) * size_of_tile
 
 
 var tile_size: int
@@ -62,6 +67,7 @@ static func from_message(data: Dictionary) -> OfficeMap:
 		item.facing = item_data["facing"]
 		item.is_solid = type["solid"]
 		item.is_seat = type["seat"]
+		item.game = type.get("game", "")
 		map.items.append(item)
 	map._build_paths()
 	return map

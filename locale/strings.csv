@@ -68,7 +68,7 @@ LOOK_PANTS,Alt,Bottoms
 SAVE,Kaydet,Save
 CANCEL,Vazgeç,Cancel
 SIGN_OUT,Çıkış yap,Sign out
-CONTROLS_HINT,WASD veya fare: yürü · E: otur · Enter: yaz · 1-6: tepki · M: mikrofon,WASD or mouse: walk · E: sit · Enter: chat · 1-6: react · M: microphone
+CONTROLS_HINT,WASD veya fare: yürü · E: otur · Enter: yaz · 1-6: tepki · M: mikrofon · G: oyun,WASD or mouse: walk · E: sit · Enter: chat · 1-6: react · M: microphone · G: game
 ZONE_MEETINGA,Toplantı Odası A,Meeting Room A
 ZONE_MEETINGB,Toplantı Odası B,Meeting Room B
 ZONE_FOCUS,Odak Odası,Focus Room
@@ -175,3 +175,19 @@ RECORDED_WITHOUT,%s kaydediyor. Sesin kayıtta yok.,%s is recording. Your voice 
 RECORDING_ALLOW,İzin ver,Allow
 RECORDING_FORBID,Sesimi çıkar,Leave me out
 ERROR_CAPTIONS_FAILED,Bu tarayıcı altyazı oluşturamadı.,This browser couldn't make captions.
+ZONE_GAMES,Oyun Alanı,Game Corner
+GAME_TIC_TAC_TOE,XOX,Tic-tac-toe
+GAME_CONNECT_FOUR,Dörtle,Connect four
+GAME_OPEN,%s (G),%s (G)
+GAME_CLOSE,Kapat,Close
+GAME_SIT,Oyuna katıl,Join the game
+GAME_STAND_UP,Oyundan çık,Leave the game
+GAME_START,Başlat,Start
+GAME_AGAIN,Tekrar oyna,Play again
+GAME_NOBODY,Henüz oyuncu yok,No players yet
+GAME_WAITING,Oyuncu bekleniyor…,Waiting for players…
+GAME_OUR_TURN,Sıra sende,Your turn
+GAME_TURN,Sıra: %s,%s's turn
+GAME_WE_WON,Kazandın!,You won!
+GAME_WON,%s kazandı,%s won
+GAME_DRAW,Berabere,It's a draw
