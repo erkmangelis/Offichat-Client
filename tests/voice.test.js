@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../web/voice.js'), 'utf8');
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const pass = '{"t":"voicePass","url":"wss://voice","token":"secret"}';
-const hearing = (...people) => JSON.stringify({ t: 'hearing', people });
+const hearing = (...people) => JSON.stringify({ t: 'hearing', people, heardBy: people.map(({ id }) => id) });
 
 function openPage(stored = {}) {
 	const page = { stored, rooms: [], reports: [], microphone: async () => {}, screen: async () => {}, shown: null, cameras: [], connect: async () => {} };
@@ -121,7 +121,8 @@ function openPage(stored = {}) {
 	vm.runInNewContext(source, {
 		window,
 		URL,
-		document: {
+		document: page.document = {
+			title: 'Offichat',
 			createElement: () => ({ remove() {} }),
 			head: { append: (script) => setImmediate(script.onload) },
 			body: { append() {} },
@@ -131,7 +132,11 @@ function openPage(stored = {}) {
 			getItem: (key) => page.stored[key] ?? null,
 			setItem(key, value) { page.stored[key] = value; },
 		},
-		AudioContext: class { currentTime = 0; close() {} },
+		AudioContext: class { currentTime = 0; close() { page.ringing = false; } },
+		GainNode: class { gain = { setTargetAtTime() {} }; connect(next) { return next; } },
+		OscillatorNode: class { connect(next) { return next; } start() { page.ringing = true; } stop() {} },
+		setInterval: () => 1,
+		clearInterval() {},
 		StereoPannerNode: class { pan = { setTargetAtTime: (value) => { this.value = value; } }; },
 		console: { error() {}, warn() {} },
 	});
@@ -397,4 +402,30 @@ test('a camera that should be blurred starts blurred, or not at all', async () =
 	assert.equal(page.cameraOptions, undefined, 'the blur did not load, so the camera stayed off');
 	assert.ok(page.reports.some((report) => report.error === 'blur_failed'));
 	assert.deepEqual(page.cameras, []);
+});
+
+test('someone we hear does not always hear us', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	const [room] = page.rooms;
+	const boss = room.meet('2');
+	socket.say('{"t":"hearing","people":[{"id":2,"volume":1,"pan":0}],"heardBy":[3]}');
+	assert.equal(boss.volume, 1);
+	assert.deepEqual(room.log.at(-1), ['allow', false, '3']);
+});
+
+test('a call rings, and the tab says who it is', async () => {
+	const page = openPage();
+	const socket = page.open();
+	page.voice.setNames('{"2":"Ali"}');
+	socket.say('{"t":"call","state":"ringing","with":2}');
+	assert.equal(page.ringing, true);
+	assert.match(page.document.title, /Ali/);
+	socket.say('{"t":"call","state":"active","with":2}');
+	assert.equal(page.ringing, false);
+	assert.equal(page.document.title, 'Offichat');
+	socket.say('{"t":"call","state":"calling","with":2}');
+	assert.equal(page.ringing, true);
+	socket.dispatchEvent(new Event('close'));
+	assert.equal(page.ringing, false);
 });

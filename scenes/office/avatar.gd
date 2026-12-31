@@ -21,6 +21,8 @@ const VOICE_ICONS: Dictionary[String, Texture2D] = {
 	"live": preload("res://assets/voice/microphone.png"),
 	"deafened": preload("res://assets/voice/headphones_off.png"),
 }
+const _CALL := preload("res://assets/voice/call.png")
+const _ANNOUNCE := preload("res://assets/voice/announce.png")
 const SPEAKING_COLOR := Color("5fcf80")
 
 ## The server sends positions every tenth of a second. Taking slightly longer to get there hides jitter.
@@ -95,7 +97,12 @@ func top() -> Vector2:
 
 func _show_voice() -> void:
 	# With push to talk the server only knows that the microphone is off in between.
-	_voice.texture = VOICE_ICONS.get("live" if _is_speaking else person.voice)
+	if person.announcing:
+		_voice.texture = _ANNOUNCE
+	elif person.in_call:
+		_voice.texture = _CALL
+	else:
+		_voice.texture = VOICE_ICONS.get("live" if _is_speaking and not person.muted else person.voice)
 	_voice.visible = _voice.texture != null
 
 

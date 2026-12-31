@@ -19,6 +19,7 @@ const _OFF_COLOR := Color("f0716b")
 @onready var _sound: Button = %Sound
 @onready var _camera: Button = %Camera
 @onready var _share: Button = %Share
+@onready var _announce: Button = %Announce
 @onready var _screens: Control = %Screens
 @onready var _screen_rows: Control = %ScreenRows
 @onready var _settings: Control = %Settings
@@ -31,6 +32,8 @@ func _ready() -> void:
 	_sound.pressed.connect(Voice.toggle_deafened)
 	_camera.pressed.connect(Voice.toggle_camera)
 	_share.pressed.connect(Voice.toggle_sharing)
+	_announce.pressed.connect(Voice.toggle_announcing)
+	Office.person_changed.connect(_refresh.unbind(1))
 	(%Leave as Button).pressed.connect(Voice.leave)
 	(%ShowSettings as Button).pressed.connect(_toggle_settings)
 	Voice.changed.connect(_refresh)
@@ -50,10 +53,14 @@ func _refresh() -> void:
 	_show_state(
 		_microphone, Voice.microphone_on, _MICROPHONE, _MICROPHONE_OFF,
 		"VOICE_MICROPHONE_CLOSE", "VOICE_HOLD_TO_TALK" if Voice.push_to_talk else "VOICE_MICROPHONE_OPEN")
+	var is_announcing := Office.me != null and Office.me.announcing
+	_announce.visible = Office.me != null and Office.me.admin
+	_announce.tooltip_text = "ANNOUNCE_STOP" if is_announcing else "ANNOUNCE_START"
 	_share.visible = Voice.can_share_screen()
 	_share.tooltip_text = "SCREEN_STOP" if Voice.sharing else "SCREEN_SHARE"
 	for color: String in _ICON_COLORS:
 		_share.add_theme_color_override(color, _ON_COLOR if Voice.sharing else Color.WHITE)
+		_announce.add_theme_color_override(color, _ON_COLOR if is_announcing else Color.WHITE)
 	_show_state(_camera, Voice.camera_on, _CAMERA, _CAMERA_OFF, "CAMERA_CLOSE", "CAMERA_OPEN")
 	_show_state(_sound, not Voice.deafened, _HEADPHONES, _HEADPHONES_OFF, "VOICE_DEAFEN", "VOICE_UNDEAFEN")
 

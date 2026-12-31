@@ -15,6 +15,7 @@ window.offichatVoice = (function () {
 	const MOST_SCREENS = 3;
 	const PASS = '{"t":"voicePass"';
 	const HEARING = '{"t":"hearing"';
+	const CALL = '{"t":"call"';
 	// What LiveKit calls them.
 	const DEVICES = {
 		microphone: { isEnabled: 'isMicrophoneEnabled', setEnabled: 'setMicrophoneEnabled' },
@@ -41,8 +42,9 @@ window.offichatVoice = (function () {
 	// The id of the person whose screen we watch, and what the window around it says.
 	let watched = '';
 	let watchedTexts = {};
-	// Person id to {volume, pan}. Hearing always goes both ways, so these are also the people who may hear us.
+	// Person id to {volume, pan} of everyone we hear, and the ids of those who may hear us.
 	let hearing = new Map();
+	let heardBy = [];
 	// What the person chose, kept in this browser. Volumes are by person id.
 	const preferences = { pushToTalk: false, stereo: false, blur: false, volumes: {}, ...load('offichat.voice') };
 	const chosenDevices = { audioinput: '', audiooutput: '', videoinput: '' };
@@ -75,19 +77,23 @@ window.offichatVoice = (function () {
 				if (event.data.startsWith(PASS)) {
 					join(JSON.parse(event.data));
 				} else if (event.data.startsWith(HEARING)) {
-					setHearing(JSON.parse(event.data).people);
+					setHearing(JSON.parse(event.data));
+				} else if (event.data.startsWith(CALL)) {
+					ring(JSON.parse(event.data));
 				}
 			});
 			// Without the server nobody knows who may hear us. The game joins again when it is back.
 			this.addEventListener('close', () => {
 				lostScreen ||= Boolean(room?.localParticipant.isScreenShareEnabled);
 				disconnect();
+				ring({ state: 'ended' });
 			});
 		}
 	};
 
-	function setHearing(people) {
-		hearing = new Map(people.map((person) => [String(person.id), person]));
+	function setHearing(message) {
+		hearing = new Map(message.people.map((person) => [String(person.id), person]));
+		heardBy = message.heardBy.map(String);
 		applyHearing();
 	}
 
@@ -97,7 +103,7 @@ window.offichatVoice = (function () {
 		}
 		// The media server enforces this: anyone who isn't on the list can't get our sound or pictures at all.
 		room.localParticipant.setTrackSubscriptionPermissions(
-			false, [...hearing.keys()].map((id) => ({ participantIdentity: id, allowAll: true })));
+			false, heardBy.map((id) => ({ participantIdentity: id, allowAll: true })));
 		room.remoteParticipants.forEach(applyVolume);
 		reportSpeaking();
 		reportScreens();
@@ -275,6 +281,7 @@ window.offichatVoice = (function () {
 	function disconnect() {
 		visit += 1;
 		hearing = new Map();
+		heardBy = [];
 		const old = room;
 		room = null;
 		watched = '';
@@ -309,6 +316,46 @@ window.offichatVoice = (function () {
 			.filter((id) => id === self || (hearing.has(id) && !deafened));
 		window.offichatCameraView.setSpeaking(speaking);
 		report({ speaking: speaking.map(Number) });
+	}
+
+	// --- Calls -----------------------------------------------------------------------------------
+
+	let names = {};
+	let stopRinging = null;
+
+	/** Here and not in the game, so that a call is noticed while the person is in another tab. */
+	function ring({ state, with: id }) {
+		stopRinging?.();
+		stopRinging = null;
+		if (state !== 'ringing' && state !== 'calling') {
+			return;
+		}
+		const isForUs = state === 'ringing';
+		const title = document.title;
+		if (isForUs) {
+			document.title = `\u{1F4DE} ${names[id] ?? ''}`;
+		}
+		const context = new AudioContext();
+		const playTones = () => {
+			for (const [start, frequency] of isForUs ? [[0, 660], [0.2, 880], [0.4, 660], [0.6, 880]] : [[0, 440]]) {
+				const loudness = new GainNode(context, { gain: 0 });
+				const from = context.currentTime + start;
+				const length = isForUs ? 0.18 : 0.8;
+				loudness.gain.setTargetAtTime(isForUs ? 0.15 : 0.04, from, 0.01);
+				loudness.gain.setTargetAtTime(0, from + length - 0.05, 0.02);
+				const tone = new OscillatorNode(context, { frequency });
+				tone.connect(loudness).connect(context.destination);
+				tone.start(from);
+				tone.stop(from + length + 0.1);
+			}
+		};
+		playTones();
+		const timer = setInterval(playTones, isForUs ? 2000 : 3000);
+		stopRinging = () => {
+			clearInterval(timer);
+			context.close();
+			document.title = title;
+		};
 	}
 
 	// --- Screens ---------------------------------------------------------------------------------
@@ -617,9 +664,10 @@ window.offichatVoice = (function () {
 			wanted.camera = on;
 			updateDevice('camera');
 		},
-		/** Names by person id, as JSON, for under the pictures. */
+		/** Names by person id, as JSON, for under the pictures and for calls. */
 		setNames(json) {
-			window.offichatCameraView.setNames(JSON.parse(json));
+			names = JSON.parse(json);
+			window.offichatCameraView.setNames(names);
 		},
 		setDeafened(on) {
 			deafened = on;

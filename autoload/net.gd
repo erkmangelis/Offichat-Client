@@ -16,6 +16,7 @@ const _FINAL_CLOSE_CODES: Dictionary[int, String] = {
 	4001: "ENDED_SIGNED_OUT",
 	4002: "ENDED_VERSION",
 	4003: "ENDED_ELSEWHERE",
+	4005: "ENDED_REMOVED",
 }
 
 ## A frame this long means that the app was asleep.

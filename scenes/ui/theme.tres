@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=11 format=3]
+[gd_resource type="Theme" load_steps=13 format=3]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 14.0
@@ -10,6 +10,22 @@ corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="popup"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.106, 0.125, 0.18, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.29, 0.329, 0.447, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="button"]
 content_margin_left = 12.0
@@ -116,8 +132,20 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="window"]
+bg_color = Color(0.149, 0.173, 0.247, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+expand_margin_left = 8.0
+expand_margin_top = 32.0
+expand_margin_right = 8.0
+expand_margin_bottom = 6.0
+
 [resource]
 default_font_size = 15
+AcceptDialog/styles/panel = SubResource("panel")
 Button/colors/font_color = Color(0.91, 0.922, 0.949, 1)
 Button/colors/font_disabled_color = Color(0.56, 0.6, 0.7, 1)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
@@ -133,6 +161,9 @@ MutedLabel/base_type = &"Label"
 MutedLabel/colors/font_color = Color(0.7, 0.737, 0.82, 1)
 MutedLabel/font_sizes/font_size = 13
 PanelContainer/styles/panel = SubResource("panel")
+PopupMenu/constants/v_separation = 10
+PopupMenu/styles/hover = SubResource("button_hover")
+PopupMenu/styles/panel = SubResource("popup")
 PrimaryButton/base_type = &"Button"
 PrimaryButton/styles/hover = SubResource("primary_hover")
 PrimaryButton/styles/normal = SubResource("primary")
@@ -141,3 +172,5 @@ Tag/base_type = &"PanelContainer"
 Tag/styles/panel = SubResource("tag")
 TitleLabel/base_type = &"Label"
 TitleLabel/font_sizes/font_size = 30
+Window/styles/embedded_border = SubResource("window")
+Window/styles/embedded_unfocused_border = SubResource("window")

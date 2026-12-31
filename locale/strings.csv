@@ -54,7 +54,7 @@ HEARD_BY,Seni duyanlar: %s,Can hear you: %s
 HEARD_BY_ALL,Ofisteki herkes görecek,Everyone in the office will see this
 HEARD_BY_ONE,Yalnızca %s görecek,Only %s will see this
 ROSTER_TITLE,Ofistekiler (%d),In the office (%d)
-ROSTER_HINT,Fısıldamak için tıkla,Click to whisper
+ROSTER_HINT,Seçenekler için tıkla,Click for options
 ROSTER_YOU,%s (sen),%s (you)
 PRIVATE_ROOM,Özel oda,Private room
 PROFILE,Profilim,My profile
@@ -138,3 +138,27 @@ STATS_VOICE,Ses,Voice
 STATS_VOICE_LOSS,Kaybolan ses,Sound lost
 STATS_VOICE_DELAY,Ses sunucusuna gecikme,Delay to the voice server
 VOICE_NO_NAMES,Aygıtları görmek için önce mikrofonu bir kez aç.,Turn the microphone on once to see your devices.
+CHAT_CALL_MISSED,%s seni aradı.,%s called you.
+ROSTER_WHISPER,Fısılda,Whisper
+ROSTER_CALL,Ara,Call
+ROSTER_MUTE,Sustur,Mute for everyone
+ROSTER_UNMUTE,Susturmayı kaldır,Unmute
+ROSTER_REMOVE,Ofisten çıkar,Remove from the office
+ROSTER_REMOVE_SURE,%s ofisten çıkarılsın mı? 10 dakika geri giremez.,Remove %s from the office? They can't come back for 10 minutes.
+ROSTER_IN_CALL,Aramada,In a call
+ROSTER_MUTED,Susturuldu,Muted
+CALL_CALLING,%s aranıyor…,Calling %s…
+CALL_RINGING,%s seni arıyor,%s is calling you
+CALL_ACTIVE,%s ile aramadasın. Yalnızca o seni duyar.,In a call with %s. Only they hear you.
+CALL_ACCEPT,Aç,Answer
+CALL_DECLINE,Reddet,Decline
+CALL_HANG_UP,Kapat,Hang up
+ANNOUNCING,%s herkese konuşuyor,%s is speaking to everyone
+ANNOUNCE_START,Herkese konuş: sesli sohbetteki herkes seni duyar,Speak to everyone: all people in voice hear you
+ANNOUNCE_STOP,Herkese konuşmayı bitir,Stop speaking to everyone
+MUTED_BY_ADMIN,"Bir yönetici seni susturdu. Sesin, kameran ve ekranın kimseye ulaşmaz.","An admin muted you. Nobody gets your sound, camera or screen."
+ENDED_REMOVED,Bir yönetici seni ofisten çıkardı. 10 dakika sonra tekrar gelebilirsin.,An admin removed you from the office. You can come back in 10 minutes.
+ERROR_PERSON_BUSY,Bu kişi şu anda meşgul.,That person is busy right now.
+ERROR_CALL_DECLINED,Araman reddedildi.,Your call was declined.
+ERROR_CALL_MISSED,Araman cevaplanmadı.,Nobody answered your call.
+ERROR_NOT_ALLOWED,Bunu yalnızca yöneticiler yapabilir.,Only admins can do that.

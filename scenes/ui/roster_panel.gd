@@ -9,10 +9,16 @@ signal sign_out_requested
 const _PRESENCES: Array[String] = ["available", "busy", "away"]
 const _LIST_MAX_HEIGHT := 300.0
 
+enum _Action { WHISPER, CALL, MUTE, UNMUTE, REMOVE }
+
+var _chosen: Person
+
 @onready var _title: Label = %Title
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _list: VBoxContainer = %List
 @onready var _presence: OptionButton = %Presence
+@onready var _menu: PopupMenu = %Menu
+@onready var _confirm: ConfirmationDialog = %Confirm
 
 
 func _ready() -> void:
@@ -22,6 +28,8 @@ func _ready() -> void:
 		func(index: int) -> void: Net.send("presence", {"presence": _PRESENCES[index]}))
 	(%Profile as Button).pressed.connect(profile_requested.emit)
 	(%SignOut as Button).pressed.connect(sign_out_requested.emit)
+	_menu.id_pressed.connect(_on_action)
+	_confirm.confirmed.connect(func() -> void: _moderate("remove"))
 	Office.entered.connect(_refresh)
 	Office.person_joined.connect(_refresh.unbind(1))
 	Office.person_left.connect(_refresh.unbind(1))
@@ -64,6 +72,10 @@ func _create_row(person: Person) -> Control:
 	texts.add_theme_constant_override("separation", -2)
 	texts.add_child(_create_label(tr("ROSTER_YOU") % person.display_name if is_me else person.display_name))
 	var details := PackedStringArray()
+	if person.in_call:
+		details.append(tr("ROSTER_IN_CALL"))
+	if person.muted:
+		details.append(tr("ROSTER_MUTED"))
 	for detail: String in [person.job_title, person.status_message]:
 		if detail != "":
 			details.append(detail)
@@ -79,8 +91,45 @@ func _create_row(person: Person) -> Control:
 		row.gui_input.connect(func(event: InputEvent) -> void:
 			var click := event as InputEventMouseButton
 			if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-				person_chosen.emit(person))
+				_open_menu(person))
 	return row
+
+
+func _open_menu(person: Person) -> void:
+	_chosen = person
+	_menu.clear()
+	_menu.add_item("ROSTER_WHISPER", _Action.WHISPER)
+	if Voice.is_available():
+		_menu.add_item("ROSTER_CALL", _Action.CALL)
+		_menu.set_item_disabled(-1, Office.call_state != "")
+	if Office.me.admin and not person.admin:
+		_menu.add_separator()
+		if person.muted:
+			_menu.add_item("ROSTER_UNMUTE", _Action.UNMUTE)
+		else:
+			_menu.add_item("ROSTER_MUTE", _Action.MUTE)
+		_menu.add_item("ROSTER_REMOVE", _Action.REMOVE)
+	_menu.reset_size()
+	_menu.popup(Rect2i(Vector2i(get_global_mouse_position()), Vector2i.ZERO))
+
+
+func _on_action(id: int) -> void:
+	match id:
+		_Action.WHISPER:
+			person_chosen.emit(_chosen)
+		_Action.CALL:
+			Office.start_call(_chosen)
+		_Action.MUTE:
+			_moderate("mute")
+		_Action.UNMUTE:
+			_moderate("unmute")
+		_Action.REMOVE:
+			_confirm.dialog_text = tr("ROSTER_REMOVE_SURE") % _chosen.display_name
+			_confirm.popup_centered()
+
+
+func _moderate(action: String) -> void:
+	Net.send("moderate", {"id": _chosen.id, "action": action})
 
 
 func _create_label(text: String) -> Label:

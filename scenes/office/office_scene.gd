@@ -44,15 +44,16 @@ func _process(_delta: float) -> void:
 		_place_cameras()
 
 
-## On the open floor the pictures hang above the people. In a private room they are in a row on top, where
-## a meeting can see them better.
+## On the open floor the pictures hang above the people we see. In a private room or in a call they are in a
+## row on top, where a meeting can see them better.
 func _place_cameras() -> void:
 	var places := {}
-	if Office.map.private_room_at(Office.me.position) == null:
+	if Office.map.private_room_at(Office.me.position) == null and Office.call_state != "active":
 		for id in Voice.cameras:
 			if _avatars.has(id):
 				var place := _avatars[id].get_global_transform_with_canvas() * _avatars[id].top()
-				places[str(id)] = (place / get_viewport_rect().size).snappedf(0.001)
+				if get_viewport_rect().has_point(place):
+					places[str(id)] = (place / get_viewport_rect().size).snappedf(0.001)
 	if places == _camera_places:
 		return
 	_camera_places = places

@@ -11,6 +11,8 @@ signal position_corrected(position: Vector2)
 signal emote_shown(person: Person, emote: String)
 signal chat_received(message: ChatMessage)
 signal error_received(key: String)
+signal call_changed
+signal call_missed(person: Person)
 
 var map: OfficeMap
 var walk_speed := 90.0
@@ -20,6 +22,11 @@ var has_voice := false
 var people: Dictionary[int, Person] = {}
 var history: Array[ChatMessage] = []
 var me: Person
+## "" when there is no call, or "calling", "ringing" (they call us) or "active", and with whom.
+var call_state := ""
+var call_with: Person
+
+var _declined := false
 
 
 func _ready() -> void:
@@ -28,10 +35,25 @@ func _ready() -> void:
 
 func leave() -> void:
 	Net.close()
+	_set_call("", null)
 	people.clear()
 	history.clear()
 	me = null
 	map = null
+
+
+## Talking with one person, wherever they are. The two hear nobody else, and nobody else hears them.
+func start_call(person: Person) -> void:
+	Net.send("call", {"to": person.id})
+
+
+func answer_call(accept: bool) -> void:
+	_declined = not accept
+	Net.send("answer", {"accept": accept})
+
+
+func hang_up() -> void:
+	Net.send("hangUp")
 
 
 func handle_message(message: Dictionary) -> void:
@@ -65,6 +87,8 @@ func handle_message(message: Dictionary) -> void:
 				emote_shown.emit(person, message["emote"])
 		"chat":
 			chat_received.emit(ChatMessage.from_message(message))
+		"call":
+			_handle_call(message)
 		"error":
 			error_received.emit(Session.error_key(message["code"]))
 
@@ -109,10 +133,32 @@ func _handle_welcome(message: Dictionary) -> void:
 		var person := Person.from_message(data)
 		people[person.id] = person
 	me = people[int(message["selfId"])]
+	# The server ends calls when the connection is lost.
+	_set_call("", null)
 	history.clear()
 	for data: Dictionary in message["history"]:
 		history.append(ChatMessage.from_message(data))
 	entered.emit()
+
+
+func _handle_call(message: Dictionary) -> void:
+	var was_ringing := call_state == "ringing" and not _declined
+	_declined = false
+	var person: Person = people.get(int(message["with"]))
+	if message["state"] == "ended":
+		_set_call("", null)
+		if was_ringing and person != null:
+			call_missed.emit(person)
+	else:
+		_set_call(message["state"], person)
+
+
+func _set_call(state: String, person: Person) -> void:
+	if state == call_state:
+		return
+	call_state = state
+	call_with = person
+	call_changed.emit()
 
 
 func _handle_player(data: Dictionary) -> void:

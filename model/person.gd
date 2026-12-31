@@ -9,6 +9,12 @@ var status_message: String
 var presence: String
 ## "off", "muted", "live" or "deafened".
 var voice := "off"
+var in_call := false
+## Whether everyone in voice hears this person.
+var announcing := false
+## By an admin.
+var muted := false
+var admin := false
 var look: Look
 var position: Vector2
 var facing := "down"
@@ -29,6 +35,10 @@ func apply_profile(data: Dictionary) -> void:
 	status_message = data["statusMessage"]
 	presence = data["presence"]
 	voice = data.get("voice", "off")
+	in_call = data.get("inCall", false)
+	announcing = data.get("announcing", false)
+	muted = data.get("muted", false)
+	admin = data.get("admin", false)
 	look = Look.from_message(data["appearance"])
 
 
