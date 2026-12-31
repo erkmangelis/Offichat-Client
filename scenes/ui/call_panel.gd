@@ -1,6 +1,7 @@
 class_name CallPanel
 extends PanelContainer
 ## A call that comes in, goes out or is going on. Also says who speaks to everyone, and when an admin muted us.
+## Nobody is recorded without seeing it here.
 
 @onready var _call: Control = %Call
 @onready var _text: Label = %Text
@@ -8,6 +9,7 @@ extends PanelContainer
 @onready var _end: Button = %End
 @onready var _announcement: Label = %Announcement
 @onready var _muted: Control = %Muted
+@onready var _recordings: Control = %Recordings
 
 
 func _ready() -> void:
@@ -17,6 +19,7 @@ func _ready() -> void:
 	Office.entered.connect(_refresh)
 	Office.person_changed.connect(_refresh.unbind(1))
 	Office.person_left.connect(_refresh.unbind(1))
+	Voice.recording_changed.connect(_refresh)
 	_refresh()
 
 
@@ -37,7 +40,53 @@ func _refresh() -> void:
 	_announcement.visible = not names.is_empty()
 	_announcement.text = tr("ANNOUNCING") % ", ".join(names)
 	_muted.visible = Office.me.muted
-	visible = _call.visible or _announcement.visible or _muted.visible
+	_refresh_recordings()
+	visible = (
+		_call.visible or _announcement.visible or _muted.visible or _recordings.get_child_count() > 0)
+
+
+func _refresh_recordings() -> void:
+	for row in _recordings.get_children():
+		_recordings.remove_child(row)
+		row.queue_free()
+	if Voice.recording:
+		var names := PackedStringArray()
+		for id in Voice.recorded:
+			if Office.people.has(id):
+				names.append(Office.people[id].display_name)
+		var text := tr("RECORDING_ALONE") if names.is_empty() else tr("RECORDING_WITH") % ", ".join(names)
+		_add_recording(text, "RECORD_STOP", Voice.set_recording.bind(false))
+	for person in Voice.recorders():
+		if Voice.allowed_recorders.has(person.id):
+			_add_recording(
+				tr("RECORDED_BY") % person.display_name, "RECORDING_FORBID",
+				Voice.allow_recording.bind(person, false))
+		else:
+			_add_recording(
+				tr("RECORDED_WITHOUT") % person.display_name, "RECORDING_ALLOW",
+				Voice.allow_recording.bind(person, true))
+
+
+func _add_recording(text: String, action: String, on_pressed: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var dot := Panel.new()
+	dot.custom_minimum_size = Vector2(10, 10)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.add_theme_stylebox_override("panel", Avatar.presence_dot("busy"))
+	row.add_child(dot)
+	var label := Label.new()
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.text = text
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var button := Button.new()
+	button.text = action
+	button.focus_mode = Control.FOCUS_NONE
+	# Later, because this button is replaced by what it does.
+	button.pressed.connect(on_pressed, CONNECT_DEFERRED)
+	row.add_child(button)
+	_recordings.add_child(row)
 
 
 func _on_end() -> void:

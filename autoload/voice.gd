@@ -7,6 +7,9 @@ signal speaking_changed
 signal devices_changed
 signal screens_changed
 signal test_changed
+signal recording_changed
+## Someone we hear, or we ourselves, said this. Until it is final, the next one replaces it.
+signal captioned(person: Person, text: String, final: bool)
 
 ## Idle people are marked as away after some minutes.
 const _TALKING_EVERY_MSEC := 60_000
@@ -25,6 +28,13 @@ var screens: Array[int] = []
 var watching := 0
 ## Whose cameras the page shows, ours included.
 var cameras: Array[int] = []
+## Who may hear us right now, as the server said.
+var heard_by: Array[int] = []
+## Whether we record, and who allowed it so far.
+var recording := false
+var recorded: Array[int] = []
+## The recorders that we allowed to keep our voice.
+var allowed_recorders: Array[int] = []
 ## {kind, id, label} for each microphone ("audioinput"), speaker ("audiooutput") and camera ("videoinput").
 var devices: Array[Dictionary] = []
 var chosen_devices := {}
@@ -33,6 +43,7 @@ var chosen_devices := {}
 var push_to_talk := false
 var stereo := false
 var blur := false
+var captions := false
 var volumes := {}
 ## While we try the microphone: how loud it is, from 0 to 1.
 var testing := false
@@ -57,7 +68,8 @@ func _ready() -> void:
 	Office.entered.connect(_send_names)
 	Office.call_changed.connect(_on_call_changed)
 	Office.person_joined.connect(func(_person: Person) -> void: _send_names())
-	Office.person_changed.connect(func(_person: Person) -> void: _send_names())
+	Office.person_changed.connect(_on_person_changed)
+	Net.message_received.connect(_on_message)
 	if OS.has_feature("web"):
 		_callback = JavaScriptBridge.create_callback(
 			func(arguments: Array) -> void: handle_report(str(arguments[0])))
@@ -96,6 +108,11 @@ func leave() -> void:
 	speaking_changed.emit()
 	screens.clear()
 	cameras.clear()
+	heard_by.clear()
+	recording = false
+	recorded.clear()
+	allowed_recorders.clear()
+	recording_changed.emit()
 	screens_changed.emit()
 	_update()
 
@@ -114,9 +131,11 @@ func toggle_announcing() -> void:
 
 func load_preferences() -> void:
 	var saved: Dictionary = JSON.parse_string(page.getPreferences())
+	page.setLanguage(_language())
 	push_to_talk = saved["pushToTalk"]
 	stereo = saved["stereo"]
 	blur = saved["blur"]
+	captions = saved["captions"] and page.canCaption()
 	volumes = saved["volumes"]
 
 
@@ -158,6 +177,37 @@ func set_stereo(on: bool) -> void:
 func set_blur(on: bool) -> void:
 	blur = on
 	page.setPreference("blur", on)
+
+
+## Others can then read what we say while our microphone is on.
+func set_captions(on: bool) -> void:
+	captions = on
+	page.setLanguage(_language())
+	page.setPreference("captions", on)
+
+
+func set_recording(on: bool) -> void:
+	page.setRecording(on)
+
+
+## Those who record and hear us.
+func recorders() -> Array[Person]:
+	var result: Array[Person] = []
+	for id in heard_by:
+		var person: Person = Office.people.get(id)
+		if person != null and person.recording:
+			result.append(person)
+	return result
+
+
+## Until we allow it, our voice is not in their recording.
+func allow_recording(recorder: Person, allow: bool) -> void:
+	Net.send("allowRecording", {"id": recorder.id, "allow": allow})
+	if allow:
+		allowed_recorders.append(recorder.id)
+	else:
+		allowed_recorders.erase(recorder.id)
+	recording_changed.emit()
 
 
 ## Hangs the pictures of these people above their heads: person id to a place in parts of the window. The
@@ -239,6 +289,18 @@ func handle_report(json: String) -> void:
 	if report.has("speaking"):
 		speaking.assign(report["speaking"])
 		speaking_changed.emit()
+	if report.has("caption"):
+		captioned.emit(Office.me, report["caption"]["text"], report["caption"]["final"])
+	if report.has("captions"):
+		captions = report["captions"]
+	if report.has("heardBy"):
+		heard_by.assign(report["heardBy"])
+	if report.has("recording"):
+		recording = report["recording"]
+	if report.has("recorded"):
+		recorded.assign(report["recorded"])
+	if report.has("heardBy") or report.has("recording") or report.has("recorded"):
+		recording_changed.emit()
 	if report.has("screens"):
 		screens.assign(report["screens"])
 	if report.has("watching"):
@@ -324,6 +386,19 @@ func _on_entered() -> void:
 	_update()
 
 
+func _on_message(message: Dictionary) -> void:
+	if message.get("t") == "caption" and Office.people.has(int(message["id"])):
+		captioned.emit(Office.people[int(message["id"])], message["text"], message["final"])
+
+
+func _on_person_changed(person: Person) -> void:
+	_send_names()
+	# The next recording needs a new yes.
+	if not person.recording:
+		allowed_recorders.erase(person.id)
+	recording_changed.emit()
+
+
 ## The page shows them under the cameras.
 func _send_names() -> void:
 	if page == null:
@@ -332,6 +407,10 @@ func _send_names() -> void:
 	for person: Person in Office.people.values():
 		names[str(person.id)] = person.display_name
 	page.setNames(JSON.stringify(names))
+
+
+func _language() -> String:
+	return "tr-TR" if TranslationServer.get_locale().begins_with("tr") else "en-US"
 
 
 func _update() -> void:

@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=13 format=3]
+[gd_resource type="Theme" load_steps=14 format=3]
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 14.0
@@ -143,6 +143,17 @@ expand_margin_top = 32.0
 expand_margin_right = 8.0
 expand_margin_bottom = 6.0
 
+[sub_resource type="StyleBoxFlat" id="check"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.227, 0.259, 0.357, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [resource]
 default_font_size = 15
 AcceptDialog/styles/panel = SubResource("panel")
@@ -155,6 +166,10 @@ Button/styles/hover = SubResource("button_hover")
 Button/styles/normal = SubResource("button")
 Button/styles/pressed = SubResource("button_pressed")
 Label/colors/font_color = Color(0.91, 0.922, 0.949, 1)
+CheckBox/styles/hover = SubResource("check")
+CheckBox/styles/hover_pressed = SubResource("check")
+CheckBox/styles/normal = SubResource("check")
+CheckBox/styles/pressed = SubResource("check")
 LineEdit/styles/focus = SubResource("focus")
 LineEdit/styles/normal = SubResource("input")
 MutedLabel/base_type = &"Label"

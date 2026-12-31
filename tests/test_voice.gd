@@ -9,7 +9,7 @@ class FakePage:
 	var places := {}
 
 	func getPreferences() -> String:
-		return '{"pushToTalk":false,"stereo":false,"blur":false,"volumes":{"2":0.5}}'
+		return '{"pushToTalk":false,"stereo":false,"blur":false,"captions":false,"volumes":{"2":0.5}}'
 
 	func setPreference(preference: String, on: bool) -> void:
 		calls.append("%s %s" % [preference, on])
@@ -22,6 +22,18 @@ class FakePage:
 
 	func testMicrophone(on: bool) -> void:
 		calls.append("test %s" % on)
+
+	func canCaption() -> bool:
+		return true
+
+	func canRecord() -> bool:
+		return true
+
+	func setLanguage(_code: String) -> void:
+		pass
+
+	func setRecording(on: bool) -> void:
+		calls.append("record %s" % on)
 
 	func measure() -> void:
 		calls.append("measure")
@@ -244,7 +256,7 @@ func test_every_report_has_a_translation() -> void:
 func test_browsers_fetch_the_voice_script_again_after_an_update() -> void:
 	var version: String = ProjectSettings.get_setting("application/config/version")
 	var shell := FileAccess.get_file_as_string("res://web/shell.html")
-	for script: String in ["voice.js", "screen_view.js", "camera_view.js"]:
+	for script: String in ["voice.js", "screen_view.js", "camera_view.js", "recorder.js", "captions.js"]:
 		check(
 			shell.contains('src="%s?v=%s"' % [script, version]),
 			"web/shell.html names another version of %s than the project" % script)
@@ -303,4 +315,35 @@ func test_the_call_panel_says_what_is_going_on() -> void:
 	players[1]["announcing"] = true
 	Office.handle_message({"t": "player", "player": players[1]})
 	check((panel.get_node("%Announcement") as Label).text.contains("Ayşe"), "says who speaks to everyone")
+	panel.free()
+
+
+func test_a_recording_is_shown_and_needs_a_yes_each_time() -> void:
+	_join()
+	var panel: CallPanel = load("res://scenes/ui/call_panel.tscn").instantiate()
+	tree.root.add_child(panel)
+	var players: Array = load_json("res://tests/fixtures/welcome.json")["players"]
+	players[1]["recording"] = true
+	Office.handle_message({"t": "player", "player": players[1]})
+	check(not panel.visible, "too far away to hear us")
+	Voice.handle_report('{"heardBy":[2]}')
+	check(panel.visible, "we see that we could be recorded")
+	Voice.allow_recording(Office.people[2], true)
+	check_equal(Voice.allowed_recorders, [2] as Array[int])
+	players[1]["recording"] = false
+	Office.handle_message({"t": "player", "player": players[1]})
+	check(not panel.visible, "it is over")
+	check_equal(Voice.allowed_recorders, [] as Array[int])
+	panel.free()
+
+
+func test_captions_replace_unfinished_ones() -> void:
+	var panel: CaptionsPanel = load("res://scenes/ui/captions_panel.tscn").instantiate()
+	tree.root.add_child(panel)
+	for text: String in ["good", "good mor", "Good morning."]:
+		Voice._on_message({"t": "caption", "id": 2.0, "text": text, "final": text.ends_with(".")})
+	Voice._on_message({"t": "caption", "id": 2.0, "text": "How", "final": false})
+	check_equal((panel.get_node("%Text") as Label).text, "Ayşe: Good morning.\nAyşe: How")
+	panel._process(10.0)
+	check(not panel.visible, "gone after a while")
 	panel.free()

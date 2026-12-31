@@ -5,7 +5,7 @@
 // well. The sound goes through a LiveKit media server. autoload/voice.gd is the game's side of this.
 //
 // Shared screens and cameras take the same way and follow the same rule. screen_view.js and
-// camera_view.js show them.
+// camera_view.js show them. recorder.js and captions.js do what their names say.
 window.offichatVoice = (function () {
 	'use strict';
 
@@ -17,6 +17,7 @@ window.offichatVoice = (function () {
 	const PASS = '{"t":"voicePass"';
 	const HEARING = '{"t":"hearing"';
 	const CALL = '{"t":"call"';
+	const RECORDING_ALLOWED = '{"t":"recordingAllowed"';
 	// What LiveKit calls them.
 	const DEVICES = {
 		microphone: { isEnabled: 'isMicrophoneEnabled', setEnabled: 'setMicrophoneEnabled' },
@@ -24,6 +25,8 @@ window.offichatVoice = (function () {
 	};
 
 	let report = () => {};
+	// The game's connection to the server.
+	let server = null;
 	let room = null;
 	const loading = {};
 	// Whose cameras are shown, as we last said it to Godot.
@@ -49,7 +52,7 @@ window.offichatVoice = (function () {
 	let hearing = new Map();
 	let heardBy = [];
 	// What the person chose, kept in this browser. Volumes are by person id.
-	const preferences = { pushToTalk: false, stereo: false, blur: false, volumes: {}, ...load('offichat.voice') };
+	const preferences = { pushToTalk: false, stereo: false, blur: false, captions: false, volumes: {}, ...load('offichat.voice') };
 	const chosenDevices = { audioinput: '', audiooutput: '', videoinput: '' };
 
 	function load(key) {
@@ -77,10 +80,13 @@ window.offichatVoice = (function () {
 				if (typeof event.data !== 'string') {
 					return;
 				}
+				server = this;
 				if (event.data.startsWith(PASS)) {
 					join(JSON.parse(event.data));
 				} else if (event.data.startsWith(HEARING)) {
 					setHearing(JSON.parse(event.data));
+				} else if (event.data.startsWith(RECORDING_ALLOWED)) {
+					allowInRecording(JSON.parse(event.data));
 				} else if (event.data.startsWith(CALL)) {
 					ring(JSON.parse(event.data));
 				}
@@ -107,10 +113,12 @@ window.offichatVoice = (function () {
 		// The media server enforces this: anyone who isn't on the list can't get our sound or pictures at all.
 		room.localParticipant.setTrackSubscriptionPermissions(
 			false, heardBy.map((id) => ({ participantIdentity: id, allowAll: true })));
+		report({ heardBy: heardBy.map(Number) });
 		room.remoteParticipants.forEach(applyVolume);
 		reportSpeaking();
 		reportScreens();
 		reportCameras();
+		updateRecording();
 	}
 
 	function applyVolume(participant) {
@@ -260,6 +268,7 @@ window.offichatVoice = (function () {
 			if (track.kind === 'audio') {
 				element.hidden = true;
 				document.body.append(element);
+				updateRecording();
 			} else if (participant.identity === watched) {
 				window.offichatScreenView.show(element, watchedTexts, () => watch(''));
 			}
@@ -302,7 +311,9 @@ window.offichatVoice = (function () {
 		hearing = new Map();
 		heardBy = [];
 		const old = room;
+		setRecording(false);
 		room = null;
+		updateCaptions();
 		watched = '';
 		window.offichatScreenView.hide();
 		window.offichatCameraView.show([]);
@@ -526,6 +537,8 @@ window.offichatVoice = (function () {
 				}
 			}
 			reportCameras();
+			updateRecording();
+			updateCaptions();
 		});
 	}
 
@@ -561,6 +574,76 @@ window.offichatVoice = (function () {
 			updateDevice('microphone');
 		}
 	});
+
+	// --- Captions --------------------------------------------------------------------------------
+
+	let language = 'en-US';
+
+	/** While our microphone is on, others can read what we say. */
+	function updateCaptions() {
+		if (!preferences.captions || !room?.localParticipant.isMicrophoneEnabled) {
+			window.offichatCaptions.stop();
+			return;
+		}
+		window.offichatCaptions.start(language, (text, final) => {
+			server.send(JSON.stringify({ t: 'caption', text: text.slice(-300), final }));
+			report({ caption: { text, final } });
+		}, () => {
+			preferences.captions = false;
+			savePreferences();
+			report({ captions: false, error: 'captions_failed' });
+		});
+	}
+
+	// --- Recording -------------------------------------------------------------------------------
+
+	let recording = false;
+	// The ids of the people who said yes to this recording.
+	const allowed = new Set();
+
+	function setRecording(on) {
+		if (on === recording || (on && !room)) {
+			return;
+		}
+		recording = on;
+		allowed.clear();
+		if (on) {
+			window.offichatRecorder.start();
+			updateRecording();
+		} else {
+			window.offichatRecorder.stop();
+		}
+		if (server?.readyState === BrowserWebSocket.OPEN) {
+			server.send(JSON.stringify({ t: 'record', on }));
+		}
+		report({ recording: on, recorded: [] });
+	}
+
+	function allowInRecording({ id, allow }) {
+		if (allow) {
+			allowed.add(String(id));
+		} else {
+			allowed.delete(String(id));
+		}
+		updateRecording();
+		report({ recorded: [...allowed].map(Number) });
+	}
+
+	/** Our own voice, and those of the people we hear who allowed it. */
+	function updateRecording() {
+		if (!recording || !room) {
+			return;
+		}
+		const people = [...allowed].filter((id) => hearing.has(id)).map((id) => room.remoteParticipants.get(id));
+		const voices = new Map();
+		for (const person of [room.localParticipant, ...people]) {
+			const track = person?.getTrackPublication('microphone')?.track?.mediaStreamTrack;
+			if (track) {
+				voices.set(person.identity, track);
+			}
+		}
+		window.offichatRecorder.setVoices(voices);
+	}
 
 	// --- Trying the microphone ---------------------------------------------------------------------
 
@@ -704,6 +787,13 @@ window.offichatVoice = (function () {
 		// Phones can't share their screen from a web page.
 		canShareScreen: () => Boolean(navigator.mediaDevices?.getDisplayMedia),
 		shareScreen,
+		canCaption: () => window.offichatCaptions.isSupported(),
+		/** Like "tr-TR": what we speak. */
+		setLanguage(code) {
+			language = code;
+		},
+		canRecord: () => window.offichatRecorder.isSupported(),
+		setRecording,
 		/** 0 stops watching. The texts are for the buttons of the window. */
 		watch(id, title, enlarge, close) {
 			watch(id ? String(id) : '', { title, enlarge, close });
@@ -712,6 +802,9 @@ window.offichatVoice = (function () {
 		setPreference(name, on) {
 			preferences[name] = on;
 			savePreferences();
+			if (name === 'captions') {
+				updateCaptions();
+			}
 			if (name === 'blur') {
 				applyBlur().catch((error) => {
 					console.warn('Voice:', error);

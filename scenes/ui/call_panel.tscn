@@ -42,3 +42,7 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "MUTED_BY_ADMIN"
 horizontal_alignment = 1
+
+[node name="Recordings" type="VBoxContainer" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2

@@ -163,3 +163,15 @@ ERROR_CALL_DECLINED,Araman reddedildi.,Your call was declined.
 ERROR_CALL_MISSED,Araman cevaplanmadı.,Nobody answered your call.
 ERROR_NOT_ALLOWED,Bunu yalnızca yöneticiler yapabilir.,Only admins can do that.
 ERROR_VOICE_UNSUPPORTED,Bu tarayıcı sesi şifreleyemediği için sesli sohbete katılamaz. Tarayıcını güncelle.,This browser can't encrypt voice so it can't join. Please update it.
+CAPTIONS,Söylediklerimi altyazı olarak göster,Show what I say as captions
+CAPTIONS_HINT,"Seni duyanlar altyazıyı görür. Tarayıcın bunun için sesini üreticisine (Google, Apple) gönderebilir.",People who hear you can read it. Your browser may send your voice to its maker (Google or Apple) for this.
+RECORD_START,Sesi kaydet,Record voices
+RECORD_STOP,Kaydı bitir ve indir,Stop and save
+RECORD_HINT,Herkes kaydettiğini görür. Yalnızca izin verenlerin sesi kayda girer.,Everyone sees that you record. Only people who allow it are in the recording.
+RECORDING_ALONE,Kayıt sürüyor. Şimdilik yalnızca senin sesin var.,Recording. Only your own voice so far.
+RECORDING_WITH,Kayıt sürüyor. Senden başka: %s,Recording. Besides you: %s
+RECORDED_BY,%s sesini kaydediyor,%s is recording your voice
+RECORDED_WITHOUT,%s kaydediyor. Sesin kayıtta yok.,%s is recording. Your voice is not in it.
+RECORDING_ALLOW,İzin ver,Allow
+RECORDING_FORBID,Sesimi çıkar,Leave me out
+ERROR_CAPTIONS_FAILED,Bu tarayıcı altyazı oluşturamadı.,This browser couldn't make captions.
