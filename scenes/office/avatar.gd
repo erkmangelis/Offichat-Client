@@ -24,6 +24,7 @@ const VOICE_ICONS: Dictionary[String, Texture2D] = {
 const _CALL := preload("res://assets/voice/call.png")
 const _ANNOUNCE := preload("res://assets/voice/announce.png")
 const SPEAKING_COLOR := Color("5fcf80")
+const _BUBBLE_COLOR := Color("b58cf2")
 const _IT_COLOR := Color("f0483e")
 
 ## The server sends positions every tenth of a second. Taking slightly longer to get there hides jitter.
@@ -46,6 +47,7 @@ var _is_speaking := false
 @onready var _name: Label = %Name
 @onready var _dot: Panel = %Dot
 @onready var _voice: TextureRect = %Voice
+@onready var _hand: TextureRect = %Hand
 @onready var _bubble: PanelContainer = %Bubble
 @onready var _text: Label = %Text
 @onready var _emote: Sprite2D = %Emote
@@ -69,8 +71,13 @@ func _process(delta: float) -> void:
 		_bubble.visible = _bubble_left > 0.0
 
 
-## A ring on the floor around someone who is talking, and a bigger red one around whoever is "it".
+## Rings on the floor: around someone who is talking, a wide one around people in a talk bubble, and a red one
+## around whoever is "it".
 func _draw() -> void:
+	if person.bubble >= 0:
+		draw_set_transform(Vector2(0, -1), 0.0, Vector2(1.0, 0.5))
+		draw_circle(Vector2.ZERO, 18.0, Color(_BUBBLE_COLOR, 0.25))
+		draw_arc(Vector2.ZERO, 18.0, 0.0, TAU, 32, _BUBBLE_COLOR, 1.5)
 	if person.is_it:
 		draw_set_transform(Vector2(0, -1), 0.0, Vector2(1.0, 0.5))
 		draw_arc(Vector2.ZERO, 14.0, 0.0, TAU, 32, _IT_COLOR, 3.0)
@@ -94,6 +101,7 @@ func refresh() -> void:
 	queue_redraw()
 	_dot.add_theme_stylebox_override("panel", presence_dot(person.presence))
 	_show_voice()
+	_hand.visible = person.hand_up
 
 
 ## Right above the name, and above what we are saying.

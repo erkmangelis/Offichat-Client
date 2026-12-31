@@ -1,6 +1,6 @@
 class_name VoiceBar
 extends VBoxContainer
-## Joining voice, and then the microphone, the sound, the camera, screens, the settings and leaving.
+## Joining voice, and then the microphone, the sound, who hears us, the camera, screens, the settings and leaving.
 ## Hidden where there is no voice.
 
 const _MICROPHONE := preload("res://assets/voice/microphone.png")
@@ -22,6 +22,8 @@ const _OFF_COLOR := Color("f0716b")
 @onready var _announce: Button = %Announce
 @onready var _screens: Control = %Screens
 @onready var _screen_rows: Control = %ScreenRows
+@onready var _show_talk: Button = %ShowTalk
+@onready var _talk: TalkPanel = %Talk
 @onready var _settings: Control = %Settings
 
 
@@ -36,6 +38,8 @@ func _ready() -> void:
 	Office.person_changed.connect(_refresh.unbind(1))
 	(%Leave as Button).pressed.connect(Voice.leave)
 	(%ShowSettings as Button).pressed.connect(_toggle_settings)
+	_show_talk.pressed.connect(_toggle_talk)
+	Talk.changed.connect(_refresh)
 	Voice.changed.connect(_refresh)
 	Voice.screens_changed.connect(_refresh_screens)
 	_refresh()
@@ -50,16 +54,21 @@ func _refresh() -> void:
 	_controls.visible = Voice.connected
 	if not Voice.connected:
 		_settings.hide()
+		_talk.hide()
 	_show_state(
 		_microphone, Voice.microphone_on, _MICROPHONE, _MICROPHONE_OFF,
 		"VOICE_MICROPHONE_CLOSE", "VOICE_HOLD_TO_TALK" if Voice.push_to_talk else "VOICE_MICROPHONE_OPEN")
 	var is_announcing := Office.me != null and Office.me.announcing
 	_announce.visible = Office.me != null and Office.me.admin
 	_announce.tooltip_text = "ANNOUNCE_STOP" if is_announcing else "ANNOUNCE_START"
+	if Office.me != null:
+		_show_talk.tooltip_text = tr("REACH_TITLE") + ": " + TalkPanel.describe_reach()
 	_share.visible = Voice.can_share_screen()
 	_share.tooltip_text = "SCREEN_STOP" if Voice.sharing else "SCREEN_SHARE"
 	for color: String in _ICON_COLORS:
 		_share.add_theme_color_override(color, _ON_COLOR if Voice.sharing else Color.WHITE)
+		_show_talk.add_theme_color_override(
+			color, _ON_COLOR if Office.me != null and not TalkPanel.is_usual() else Color.WHITE)
 		_announce.add_theme_color_override(color, _ON_COLOR if is_announcing else Color.WHITE)
 	_show_state(_camera, Voice.camera_on, _CAMERA, _CAMERA_OFF, "CAMERA_CLOSE", "CAMERA_OPEN")
 	_show_state(_sound, not Voice.deafened, _HEADPHONES, _HEADPHONES_OFF, "VOICE_DEAFEN", "VOICE_UNDEAFEN")
@@ -101,4 +110,10 @@ func _refresh_screens() -> void:
 
 
 func _toggle_settings() -> void:
+	_talk.hide()
 	_settings.visible = not _settings.visible
+
+
+func _toggle_talk() -> void:
+	_settings.hide()
+	_talk.visible = not _talk.visible

@@ -74,6 +74,12 @@ func _create_row(person: Person) -> Control:
 	var details := PackedStringArray()
 	if person.in_call:
 		details.append(tr("ROSTER_IN_CALL"))
+	if person.hand_up:
+		details.append(tr("ROSTER_HAND_UP"))
+	if person.bubble >= 0:
+		details.append(tr("ROSTER_IN_BUBBLE"))
+	if person.channel != "":
+		details.append("#" + person.channel)
 	if person.muted:
 		details.append(tr("ROSTER_MUTED"))
 	for detail: String in [person.job_title, person.status_message]:
@@ -100,8 +106,8 @@ func _open_menu(person: Person) -> void:
 	_menu.clear()
 	_menu.add_item("ROSTER_WHISPER", _Action.WHISPER)
 	if Voice.is_available():
-		_menu.add_item("ROSTER_CALL", _Action.CALL)
-		_menu.set_item_disabled(-1, Office.call_state != "")
+		_menu.add_item("ROSTER_CALL" if Office.call_state == "" else "ROSTER_INVITE", _Action.CALL)
+		_menu.set_item_disabled(-1, not Office.can_call() or person.in_call)
 	if Office.me.admin and not person.admin:
 		_menu.add_separator()
 		if person.muted:

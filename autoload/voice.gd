@@ -61,6 +61,7 @@ var _sent := "off"
 var _talked_at := 0
 ## How it was before a call or an announcement, which turn the microphone on. Null in between.
 var _before: Variant = null
+var _was_in_call := false
 
 
 func _ready() -> void:
@@ -349,10 +350,13 @@ func handle_report(json: String) -> void:
 func _on_call_changed() -> void:
 	if page == null:
 		return
-	if Office.call_state == "active":
+	# More people may come into the call, which must not open a closed microphone.
+	var is_in_call := Office.call_state == "active"
+	if is_in_call and not _was_in_call:
 		_open_for_talking()
 	elif Office.call_state == "":
 		_go_back()
+	_was_in_call = is_in_call
 
 
 func _open_for_talking() -> void:

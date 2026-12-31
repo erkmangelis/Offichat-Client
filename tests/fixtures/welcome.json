@@ -74,6 +74,16 @@
     "private": false
    },
    {
+    "id": "stage",
+    "name": "Sahne",
+    "x": 36,
+    "y": 25,
+    "width": 4,
+    "height": 2,
+    "private": false,
+    "stageOf": "lounge"
+   },
+   {
     "id": "lounge",
     "name": "Dinlenme Alanı",
     "x": 31,
@@ -198,6 +208,12 @@
    "rug": {
     "width": 6,
     "height": 5,
+    "solid": false,
+    "seat": false
+   },
+   "stage": {
+    "width": 4,
+    "height": 2,
     "solid": false,
     "seat": false
    },
@@ -687,6 +703,12 @@
     "type": "rug",
     "x": 34,
     "y": 21,
+    "facing": "down"
+   },
+   {
+    "type": "stage",
+    "x": 36,
+    "y": 25,
     "facing": "down"
    },
    {

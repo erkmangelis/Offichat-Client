@@ -25,6 +25,9 @@ var me: Person
 ## "" when there is no call, or "calling", "ringing" (they call us) or "active", and with whom.
 var call_state := ""
 var call_with: Person
+## Everyone else in our call, and whom we are calling into it.
+var call_people: Array[Person] = []
+var call_inviting: Person
 
 var _declined := false
 
@@ -42,9 +45,14 @@ func leave() -> void:
 	map = null
 
 
-## Talking with one person, wherever they are. The two hear nobody else, and nobody else hears them.
+## Talking with others, wherever they are. They hear only each other, and nobody else hears them. During a
+## call this brings one more person into it.
 func start_call(person: Person) -> void:
 	Net.send("call", {"to": person.id})
+
+
+func can_call() -> bool:
+	return call_state == "" or (call_state == "active" and call_inviting == null and Talk.has("groupCalls"))
 
 
 func answer_call(accept: bool) -> void:
@@ -150,14 +158,20 @@ func _handle_call(message: Dictionary) -> void:
 		if was_ringing and person != null:
 			call_missed.emit(person)
 	else:
-		_set_call(message["state"], person)
+		var others: Array[Person] = []
+		for id: float in message.get("people", [message["with"]]):
+			if people.has(int(id)):
+				others.append(people[int(id)])
+		_set_call(message["state"], person, others, people.get(int(message.get("inviting", -1))))
 
 
-func _set_call(state: String, person: Person) -> void:
-	if state == call_state:
+func _set_call(state: String, person: Person, others: Array[Person] = [], inviting: Person = null) -> void:
+	if state == call_state and others == call_people and inviting == call_inviting:
 		return
 	call_state = state
 	call_with = person
+	call_people = others
+	call_inviting = inviting
 	call_changed.emit()
 
 
