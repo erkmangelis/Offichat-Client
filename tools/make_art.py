@@ -277,6 +277,13 @@ def draw_furniture():
         c.round(1, 1, 94, 78, (214, 176, 132, 255), 4)
         c.draw.rounded_rectangle((6, 6, 89, 73), 3, outline=(186, 128, 104, 255), width=2)
 
+    def stage(c):
+        c.outlined(0, 0, 64, 32, (166, 112, 78, 255)).box(1, 26, 62, 5, (118, 76, 60, 255))
+        for y in (6, 13, 20):
+            c.box(1, y, 62, 1, (140, 92, 68, 255))
+        for x in (8, 24, 40, 56):
+            c.box(x - 1, 28, 3, 1, (255, 226, 140, 255))
+
     def sofa(c):
         c.round(0, 0, 48, 14, CLOTH, 3).round(0, 6, 6, 14, CLOTH_DARK, 2).round(42, 6, 6, 14, CLOTH_DARK, 2)
         c.outlined(5, 9, 38, 10, CLOTH).box(17, 10, 1, 8, CLOTH_DARK).box(30, 10, 1, 8, CLOTH_DARK)
@@ -317,6 +324,7 @@ def draw_furniture():
     new("fridge", 16, 32, fridge)
     new("waterCooler", 16, 26, water_cooler)
     new("rug", 96, 80, rug)
+    new("stage", 64, 32, stage)
     new("sofa", 48, 20, sofa)
     for facing in ("down", "up", "left", "right"):
         new(f"chair_{facing}", 16, 18, chair(facing, (98, 112, 146, 255), (74, 86, 118, 255)))
@@ -399,7 +407,19 @@ def draw_voice():
         c.box(1, 6, 4, 4, WHITE).box(5, 5, 2, 6, WHITE).box(7, 4, 2, 8, WHITE).box(9, 3, 2, 10, WHITE)
         c.box(3, 10, 2, 4, WHITE).box(13, 7, 2, 2, WHITE).box(12, 4, 2, 1, WHITE).box(12, 11, 2, 1, WHITE)
 
+    def reach(c):
+        c.box(1, 6, 4, 4, WHITE).box(6, 6, 2, 4, WHITE).box(5, 4, 2, 2, WHITE).box(5, 10, 2, 2, WHITE)
+        c.box(9, 4, 2, 8, WHITE).box(8, 2, 2, 2, WHITE).box(8, 12, 2, 2, WHITE)
+        c.box(12, 3, 2, 10, WHITE).box(11, 1, 2, 2, WHITE).box(11, 13, 2, 2, WHITE)
+
+    def hand(c):
+        for x, top in ((4, 3), (7, 1), (10, 2)):
+            c.box(x, top, 2, 9 - top, WHITE)
+        c.box(13, 5, 2, 5, WHITE).box(4, 8, 11, 5, WHITE).box(1, 8, 2, 3, WHITE).box(2, 10, 3, 2, WHITE).box(5, 13, 8, 2, WHITE)
+
     icon("microphone", microphone)
+    icon("reach", reach)
+    icon("hand", hand)
     icon("microphone_off", microphone, crossed=True)
     icon("headphones", headphones)
     icon("headphones_off", headphones, crossed=True)

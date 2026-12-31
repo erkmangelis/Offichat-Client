@@ -16,6 +16,8 @@ class Zone:
 	var name: String
 	var tiles: Rect2i
 	var is_private: bool
+	## The zone that hears everyone who stands here, or "".
+	var stage_of: String
 
 	## The translated name, or the server's own name for rooms this client doesn't know.
 	func title() -> String:
@@ -45,6 +47,8 @@ var zones: Array[Zone] = []
 var items: Array[Item] = []
 
 var _paths := AStarGrid2D.new()
+## The free tiles of locked rooms.
+var _closed: Dictionary[Vector2i, bool] = {}
 
 
 static func from_message(data: Dictionary) -> OfficeMap:
@@ -58,6 +62,7 @@ static func from_message(data: Dictionary) -> OfficeMap:
 		zone.name = zone_data["name"]
 		zone.tiles = _rect_from(zone_data, zone_data)
 		zone.is_private = zone_data["private"]
+		zone.stage_of = zone_data.get("stageOf", "")
 		map.zones.append(zone)
 	for item_data: Dictionary in data["objects"]:
 		var type: Dictionary = data["objectTypes"][item_data["type"]]
@@ -98,6 +103,32 @@ func private_room_at(position: Vector2) -> Zone:
 	return zone if zone != null and zone.is_private else null
 
 
+## The zone around a position. On a stage, that is the zone which the stage is in.
+func area_at(position: Vector2) -> Zone:
+	var zone := zone_at(position)
+	if zone != null and zone.stage_of != "":
+		for other in zones:
+			if other.id == zone.stage_of:
+				return other
+	return zone
+
+
+## Nobody walks into these zones, until the next call. Whoever is inside must not close it.
+func close_zones(ids: Array[String]) -> void:
+	for tile in _closed:
+		_paths.set_point_solid(tile, false)
+	_closed.clear()
+	for zone in zones:
+		if not ids.has(zone.id):
+			continue
+		for y in range(zone.tiles.position.y, zone.tiles.end.y):
+			for x in range(zone.tiles.position.x, zone.tiles.end.x):
+				var tile := Vector2i(x, y)
+				if not is_solid(tile):
+					_closed[tile] = true
+					_paths.set_point_solid(tile)
+
+
 func seat_at(tile: Vector2i) -> Item:
 	for item in items:
 		if item.is_seat and item.tiles.has_point(tile):
@@ -127,8 +158,12 @@ func find_path(from: Vector2, to_tile: Vector2i) -> PackedVector2Array:
 
 
 func _is_free(position: Vector2) -> bool:
+	# Our feet may already stick into a room when it gets locked, so only the middle counts.
+	if _closed.has(tile_at(position)):
+		return false
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		if is_solid(tile_at(position + corner * _FEET)):
+		var tile := tile_at(position + corner * _FEET)
+		if is_solid(tile) and not _closed.has(tile):
 			return false
 	return true
 

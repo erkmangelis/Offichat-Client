@@ -7,7 +7,7 @@ const _FURNITURE_PATH := "res://assets/furniture/%s.png"
 const _TILE_COLUMNS: Dictionary[String, int] = {".": 0, ",": 1, ":": 2, ";": 3}
 const _WALL_TOP := 4
 const _WALL_FRONT := 5
-const _FLAT_ITEMS: Array[String] = ["rug"]
+const _FLAT_ITEMS: Array[String] = ["rug", "stage"]
 const _MISSING_COLOR := Color("8a6a9a")
 
 var things := Node2D.new()
@@ -18,6 +18,9 @@ var _map: OfficeMap
 func _ready() -> void:
 	things.name = "Things"
 	things.y_sort_enabled = true
+	# The floor is one step below everything, and flat things lie on it.
+	z_index = -1
+	things.z_index = 1
 	add_child(things)
 
 

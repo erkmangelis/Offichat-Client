@@ -40,7 +40,7 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 
 | Klasör | İçinde |
 | --- | --- |
-| `autoload` | `Settings` (sunucu adresi, oturum), `Session` (giriş), `Net` (WebSocket), `Office` (ofisin durumu), `Voice` (ses), `Hands` (taş kağıt makas), `PhoneKeyboard` (telefon klavyesi) |
+| `autoload` | `Settings` (sunucu adresi, oturum), `Session` (giriş), `Net` (WebSocket), `Office` (ofisin durumu), `Voice` (ses), `Talk` (denenen konuşma biçimleri), `Hands` (taş kağıt makas), `PhoneKeyboard` (telefon klavyesi) |
 | `model` | Kişi, görünüm, sohbet mesajı, harita ve bağlantı ölçümleri |
 | `scenes` | Giriş ekranı, ofis ve paneller |
 | `web/shell.html` | Tarayıcı sayfası ve telefon klavyesi desteği |
@@ -61,6 +61,10 @@ Ses, sunucuda açıksa tarayıcıda ve aşağıdaki masaüstü uygulamasında va
 değil, sayfadaki `web/voice.js` içinde çalışır; böylece başka sekmedeyken de konuşabilirsin. Mikrofon için
 sayfa `https` ya da `localhost` olmalıdır. Ekran paylaşımı ve kamera da aynı yoldan gider; telefon tarayıcıları ekran
 paylaşamaz ama izleyebilir. Sürüm numarası değişince `web/shell.html` içindeki `?v=` de değişir.
+
+*Seni kim duyar?* düğmesi denenen konuşma biçimlerini açar: fısıltı, bağırma, bütün alan, herkes, kanallar, konuşma
+balonu, el kaldırma, oda kilidi. Yöneticiler aynı panelde her birini herkes için açıp kapatır. Kod `autoload/talk.gd`,
+`scenes/ui/talk_panel.gd`, `scenes/ui/door_panel.gd` ve `scenes/office/reach_view.gd` içindedir.
 
 ## Masaüstü uygulaması
 

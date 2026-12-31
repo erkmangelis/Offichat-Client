@@ -16,6 +16,13 @@ var recording := false
 ## By an admin.
 var muted := false
 var admin := false
+## How far their voice goes, see talk.gd.
+var reach := "nearby"
+## "" for none.
+var channel := ""
+## -1 for none.
+var bubble := -1
+var hand_up := false
 ## In a game of tag.
 var is_it := false
 var look: Look
@@ -44,6 +51,10 @@ func apply_profile(data: Dictionary) -> void:
 	muted = data.get("muted", false)
 	admin = data.get("admin", false)
 	is_it = data.get("it", false)
+	reach = data.get("reach", "nearby")
+	channel = data.get("channel", "")
+	bubble = int(data.get("bubble", -1))
+	hand_up = data.get("hand", false)
 	look = Look.from_message(data["appearance"])
 
 

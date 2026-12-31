@@ -292,9 +292,13 @@ func test_a_call_opens_the_microphone_and_leaves_voice_as_it_was() -> void:
 	_page.calls.clear()
 	_call("active")
 	Voice.handle_report('{"microphone":true}')
+	Voice.handle_report('{"microphone":false}')
+	_page.calls.clear()
+	Office.handle_message({"t": "call", "state": "active", "with": 2.0, "people": [2.0, 3.0]})
+	check_equal(_page.calls, [] as Array[String], "one more person leaves our microphone alone")
 	_call("ended")
 	check(Voice.joined, "still in voice")
-	check_equal(_page.calls, ["microphone true", "microphone false"] as Array[String])
+	check_equal(_page.calls, ["microphone false"] as Array[String])
 
 
 func test_only_calls_that_we_did_not_decline_are_missed() -> void:
