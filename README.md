@@ -44,7 +44,9 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 | `scenes` | Giriş ekranı, ofis ve paneller |
 | `web/shell.html` | Tarayıcı sayfası ve telefon klavyesi desteği |
 | `web/voice.js`, `web/screen_view.js`, `web/camera_view.js`, `web/vendor` | Tarayıcıda ses, ekran paylaşımı, kamera ve kullandığı LiveKit kütüphanesi (Apache 2.0) |
-| `addons/web_page_files` | Web çıktısına `voice.js` ve `vendor` dosyalarını kopyalayan eklenti |
+| `scenes/games`, `autoload/games.gd` | Oyun masaları; kuralları sunucu uygular |
+| `web/web_game.js`, `web/games/2048` | Oyun salonundaki hazır oyun: Gabriele Cirulli'nin 2048'i (MIT) |
+| `addons/web_page_files` | Web çıktısına `voice.js`, `vendor` ve `games` dosyalarını kopyalayan eklenti |
 | `locale/strings.csv` | Türkçe ve İngilizce metinler |
 | `assets`, `tools/make_art.py` | Görseller ve onları çizen betik (Pillow gerekir) |
 
@@ -61,4 +63,4 @@ paylaşamaz ama izleyebilir. Sürüm numarası değişince `web/shell.html` içi
 ## Dışa aktarma
 
 `export_presets.cfg` içinde Web, Windows ve Linux hazırdır. Web çıktısının tamamını (`build/web`,
-`vendor` klasörü dahil) sunucunun `Offichat.Api/wwwroot` klasörüne kopyalarsan Offichat tarayıcıdan da açılır.
+`vendor` ve `games` klasörleri dahil) sunucunun `Offichat.Api/wwwroot` klasörüne kopyalarsan Offichat tarayıcıdan da açılır.

@@ -34,6 +34,7 @@ theme_type_variation = &"MutedLabel"
 horizontal_alignment = 1
 
 [node name="Status" type="Label" parent="Column"]
+autowrap_mode = 3
 unique_name_in_owner = true
 auto_translate_mode = 2
 layout_mode = 2

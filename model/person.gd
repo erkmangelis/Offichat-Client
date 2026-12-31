@@ -16,6 +16,8 @@ var recording := false
 ## By an admin.
 var muted := false
 var admin := false
+## In a game of tag.
+var is_it := false
 var look: Look
 var position: Vector2
 var facing := "down"
@@ -41,6 +43,7 @@ func apply_profile(data: Dictionary) -> void:
 	recording = data.get("recording", false)
 	muted = data.get("muted", false)
 	admin = data.get("admin", false)
+	is_it = data.get("it", false)
 	look = Look.from_message(data["appearance"])
 
 

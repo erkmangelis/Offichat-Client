@@ -3,6 +3,8 @@ extends Node
 ## Moves us around: keyboard, clicks on the floor, and sitting down. Tells the server where we are.
 
 const _SEND_SECONDS := 0.1
+## In a game of tag. The server allows whoever is "it" the same, see OfficeWorld.Games.cs.
+const _IT_SPEED := 1.2
 ## How far a chair may be from our feet, in tiles, to sit on it with a key press.
 const _SEAT_REACH := 1.6
 
@@ -18,13 +20,13 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var direction := Vector2.ZERO
-	if not _is_typing():
+	if not _is_typing() and not Games.needs_walking_keys():
 		direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if direction != Vector2.ZERO:
 		_path.clear()
-		_walk(me, direction * Office.walk_speed * delta)
+		_walk(me, direction * _speed(me) * delta)
 	elif not _path.is_empty():
-		_follow_path(me, Office.walk_speed * delta)
+		_follow_path(me, _speed(me) * delta)
 	elif me.pose == "walk":
 		me.pose = "idle"
 
@@ -126,6 +128,10 @@ func _send(me: Person) -> void:
 	_last_sent = signature
 	_send_wait = _SEND_SECONDS
 	Net.send("move", move)
+
+
+static func _speed(me: Person) -> float:
+	return Office.walk_speed * (_IT_SPEED if me.is_it else 1.0)
 
 
 func _is_typing() -> bool:

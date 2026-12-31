@@ -3,6 +3,11 @@ extends Node
 
 ## Another table, or the same one with something new. Look at table and state.
 signal changed
+## Something that is not in state, like a line in a picture. See GameEvent in the server's ServerMessages.cs.
+signal happened(event: Dictionary)
+
+## Runs in the page and not on the server.
+const _WEB_GAMES: Dictionary[String, String] = {"web2048": "games/2048/index.html"}
 
 ## The index of the table among the objects on the map, or -1 when none is open.
 var table := -1
@@ -17,7 +22,14 @@ func _ready() -> void:
 
 
 func open(id: int) -> void:
-	Net.send("openTable", {"table": id})
+	var kind: String = Office.map.items[id].game
+	if not _WEB_GAMES.has(kind):
+		Net.send("openTable", {"table": id})
+	elif OS.has_feature("web"):
+		var page := JavaScriptBridge.get_interface("offichatWebGame")
+		page.open(_WEB_GAMES[kind], tr(title(kind)), tr("GAME_CLOSE"))
+	else:
+		OS.shell_open("%s/%s" % [Settings.server_url, _WEB_GAMES[kind]])
 
 
 func close() -> void:
@@ -33,6 +45,11 @@ func play(action: String, fields: Dictionary = {}) -> void:
 
 func is_playing() -> bool:
 	return state.get("phase") == "playing"
+
+
+## Whether the keys for walking move something in the game now.
+func needs_walking_keys() -> bool:
+	return state.get("kind") == "pong" and is_playing() and not my_seat().is_empty()
 
 
 ## Our own player, or an empty dictionary while we only watch.
@@ -57,6 +74,9 @@ func _on_message(message: Dictionary) -> void:
 			table = int(message["table"])
 			state = message["game"]
 			changed.emit()
+		"gameEvent":
+			if int(message["table"]) == table:
+				happened.emit(message["event"])
 		"gameClosed":
 			if int(message["table"]) == table:
 				_forget()

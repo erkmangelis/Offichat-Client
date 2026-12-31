@@ -42,6 +42,9 @@ jobs:
           test -s build/web/camera_view.js
           test -s build/web/recorder.js
           test -s build/web/captions.js
+          test -s build/web/web_game.js
+          test -s build/web/games/2048/index.html
+          test -s build/web/games/2048/js/game_manager.js
           test -s build/web/vendor/livekit-client-2.26.3.js
           test -s build/web/vendor/livekit-client-2.26.3.e2ee.worker.js
           test -s build/web/vendor/background-blur-0.9.1/vision_wasm_internal.wasm

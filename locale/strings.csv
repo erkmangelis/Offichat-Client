@@ -191,3 +191,20 @@ GAME_TURN,Sıra: %s,%s's turn
 GAME_WE_WON,Kazandın!,You won!
 GAME_WON,%s kazandı,%s won
 GAME_DRAW,Berabere,It's a draw
+GAME_DRAWING,Çiz ve tahmin et,Draw and guess
+GAME_DRAWING_HINT,Sırayla biri çizer; diğerleri tahmin eder. 2-8 kişi.,Take turns drawing a word that the others guess. 2 to 8 people.
+GAME_TAG,Elim sende,Tag
+GAME_TAG_HINT,Ebe bütün ofiste kovalar. En az süre ebe olan kazanır. 2-20 kişi.,Whoever is it chases the others through the office. The one who was it the least wins. 2 to 20 people.
+GAME_TAG_ROW,%s: %d sn,%s: %d s
+GAME_PONG,Pong,Pong
+GAME_PONG_HINT,Raketini W ve S ya da fare ile oynat. 5 sayı kazanır.,Move your bat with W and S or the mouse. 5 points win.
+GAME_WEB_2048,2048,2048
+GAME_TIME_LEFT,Kalan süre: %d sn,Time left: %d s
+GAME_WE_DRAW,Sıra sende: çiz!,Your turn: draw!
+GAME_DRAWS,%s çiziyor. Tahmin et!,%s is drawing. Guess it!
+GAME_WE_ARE_IT,Ebe sensin! Birine dokun.,You are it! Touch somebody.
+GAME_IS_IT,Ebe: %s,%s is it
+GAME_GUESS,Tahminin… (Enter),Your guess… (Enter)
+GAME_GUESSED,%s bildi!,%s got it!
+GAME_CLEAR,Temizle,Clear
+GAME_ERASER,Silgi,Eraser

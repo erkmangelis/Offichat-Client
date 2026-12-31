@@ -256,7 +256,7 @@ func test_every_report_has_a_translation() -> void:
 func test_browsers_fetch_the_voice_script_again_after_an_update() -> void:
 	var version: String = ProjectSettings.get_setting("application/config/version")
 	var shell := FileAccess.get_file_as_string("res://web/shell.html")
-	for script: String in ["voice.js", "screen_view.js", "camera_view.js", "recorder.js", "captions.js"]:
+	for script: String in ["voice.js", "screen_view.js", "camera_view.js", "recorder.js", "captions.js", "web_game.js"]:
 		check(
 			shell.contains('src="%s?v=%s"' % [script, version]),
 			"web/shell.html names another version of %s than the project" % script)

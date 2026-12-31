@@ -215,6 +215,27 @@ def draw_furniture():
             color = [(226, 184, 92, 255), (214, 92, 92, 255), (40, 50, 80, 255)][(i * 5 + i // 4) % 3]
             c.box(8 + i % 4 * 5, 2 + i // 4 * 4, 2, 2, color)
 
+    def pong_table(c):
+        table(c, 32, 16, (70, 140, 110, 255))
+        c.box(15, 2, 2, 9, WHITE).box(4, 4, 1, 4, WHITE).box(27, 5, 1, 4, WHITE).box(20, 6, 2, 2, WHITE)
+
+    def drawing_board(c):
+        c.box(6, 20, 2, 9, WOOD_DARK).box(40, 20, 2, 9, WOOD_DARK)
+        c.outlined(0, 0, 48, 22, WOOD).box(3, 3, 42, 16, WHITE)
+        c.round(9, 7, 9, 9, (226, 184, 92, 255), 3).box(24, 12, 14, 2, (92, 160, 92, 255)).box(29, 6, 5, 6, (206, 92, 92, 255))
+        for x, color in ((8, (206, 92, 92, 255)), (13, SCREEN), (18, (92, 160, 92, 255))):
+            c.box(x, 20, 3, 2, color)
+
+    def tag_flag(c):
+        c.round(2, 27, 12, 5, GREY_DARK, 2).box(7, 2, 2, 26, WOOD_DARK)
+        c.outlined(8, 2, 8, 8, (224, 82, 77, 255))
+
+    def arcade(c):
+        c.outlined(0, 0, 16, 34, (96, 74, 150, 255)).box(2, 2, 12, 4, (242, 206, 62, 255))
+        c.box(2, 8, 12, 9, (30, 34, 50, 255)).box(4, 10, 3, 3, (240, 145, 59, 255)).box(8, 10, 3, 3, (242, 206, 62, 255))
+        c.box(1, 19, 14, 4, GREY_DARK).box(4, 18, 2, 3, (224, 82, 77, 255)).box(9, 20, 2, 1, SCREEN).box(12, 20, 2, 1, (92, 160, 92, 255))
+        c.box(5, 26, 6, 5, (70, 54, 112, 255))
+
     def whiteboard(c):
         c.outlined(0, 0, 48, 20, GREY).box(2, 2, 44, 16, WHITE)
         for x, y, w, color in ((5, 5, 12, SCREEN), (5, 9, 18, GREY_DARK), (5, 13, 9, GREY_DARK), (29, 5, 3, CLOTH), (33, 8, 3, SCREEN), (37, 6, 3, (214, 120, 92, 255))):
@@ -284,6 +305,10 @@ def draw_furniture():
     new("coffeeTable", 32, 14, coffee_table)
     new("ticTacToeTable", 32, 16, tic_tac_toe_table)
     new("connectFourTable", 32, 24, connect_four_table)
+    new("pongTable", 32, 16, pong_table)
+    new("drawingBoard", 48, 29, drawing_board)
+    new("tagFlag", 16, 32, tag_flag)
+    new("arcade", 16, 34, arcade)
     new("whiteboard", 48, 25, whiteboard)
     new("plant", 16, 24, plant)
     new("bookshelf", 32, 32, bookshelf)
