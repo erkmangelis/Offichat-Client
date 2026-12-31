@@ -19,7 +19,8 @@ class _Exporter:
 
 	const _FILES: Array[String] = [
 		"voice.js", "screen_view.js", "camera_view.js",
-		"vendor/livekit-client-2.26.3.js", "vendor/livekit-client-LICENSE.txt",
+		"vendor/livekit-client-2.26.3.js", "vendor/livekit-client-2.26.3.e2ee.worker.js",
+		"vendor/livekit-client-LICENSE.txt",
 		"vendor/background-blur-0.9.1/background-blur.js", "vendor/background-blur-0.9.1/vision_wasm_internal.js",
 		"vendor/background-blur-0.9.1/vision_wasm_internal.wasm",
 		"vendor/background-blur-0.9.1/selfie_segmenter.bin", "vendor/background-blur-0.9.1/README.txt",

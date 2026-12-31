@@ -10,6 +10,7 @@ window.offichatVoice = (function () {
 	'use strict';
 
 	const LIVEKIT = 'vendor/livekit-client-2.26.3.js';
+	const ENCRYPTION = 'vendor/livekit-client-2.26.3.e2ee.worker.js';
 	const BLUR = 'vendor/background-blur-0.9.1/';
 	// More would be a lot of traffic, and nobody can follow them.
 	const MOST_SCREENS = 3;
@@ -31,6 +32,8 @@ window.offichatVoice = (function () {
 	let endedCamera = null;
 	// Only while the sound goes through a mixer, see needsMixer.
 	let mixer = null;
+	// Encrypts and decrypts beside the page.
+	let encrypter = null;
 	// Raised whenever we join or leave, so that a slow join notices that it is no longer wanted.
 	let visit = 0;
 	// Our microphone and camera: whether we want them on, and the change that is still going on.
@@ -156,10 +159,24 @@ window.offichatVoice = (function () {
 			if (thisVisit !== visit) {
 				return;
 			}
-			mine = createRoom();
+			if (!window.LivekitClient.isE2EESupported()) {
+				// The media server must never get anything that it could listen to.
+				report({ connected: false, error: 'voice_unsupported' });
+				return;
+			}
+			const keyProvider = new window.LivekitClient.ExternalE2EEKeyProvider();
+			await keyProvider.setKey(pass.key);
+			if (thisVisit !== visit) {
+				return;
+			}
+			mine = createRoom(keyProvider);
 			room = mine;
 			// Before connecting, so that there is no moment at which everyone could hear us.
 			applyHearing();
+			await mine.setE2EEEnabled(true);
+			if (thisVisit !== visit) {
+				return;
+			}
 			// See fetchTrack.
 			await mine.connect(pass.url, pass.token, { autoSubscribe: false });
 			if (thisVisit !== visit) {
@@ -197,10 +214,12 @@ window.offichatVoice = (function () {
 		}
 	}
 
-	function createRoom() {
+	function createRoom(keyProvider) {
 		const { Room, RoomEvent, AudioPresets, VideoPresets } = window.LivekitClient;
 		mixer = needsMixer() ? new AudioContext() : null;
+		encrypter = new Worker(ENCRYPTION);
 		const created = new Room({
+			encryption: { keyProvider, worker: encrypter },
 			webAudioMix: mixer ? { audioContext: mixer } : false,
 			// Send and fetch pictures only as large as they are shown, and none at all if nobody looks.
 			adaptiveStream: true,
@@ -293,6 +312,8 @@ window.offichatVoice = (function () {
 			old.disconnect();
 			mixer?.close();
 			mixer = null;
+			encrypter.terminate();
+			encrypter = null;
 			report({ connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0, cameras: [] });
 		}
 	}
