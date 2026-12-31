@@ -21,6 +21,7 @@ godot --path . -- --server=https://ofis.example.com
 | E veya koltuğa tıklama | Otur / kalk |
 | Enter / Esc | Sohbete yaz / bırak |
 | 1-6 | Tepki ver |
+| M | Seste mikrofonu aç / kapat |
 | F3 veya sol üstteki ping | Bağlantı istatistiklerini aç / kapat |
 | `/w isim mesaj` veya listede birine tıklama | Fısılda |
 
@@ -29,6 +30,7 @@ godot --path . -- --server=https://ofis.example.com
 ```bash
 godot --headless --import
 godot --headless --script res://tests/run_tests.gd
+node --test tests/voice.test.js
 ```
 
 Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığı için bir kez hata yazar; sorun değildir.
@@ -37,16 +39,25 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 
 | Klasör | İçinde |
 | --- | --- |
-| `autoload` | `Settings` (sunucu adresi, oturum), `Session` (giriş), `Net` (WebSocket), `Office` (ofisin durumu), `PhoneKeyboard` (telefon klavyesi) |
+| `autoload` | `Settings` (sunucu adresi, oturum), `Session` (giriş), `Net` (WebSocket), `Office` (ofisin durumu), `Voice` (ses), `PhoneKeyboard` (telefon klavyesi) |
 | `model` | Kişi, görünüm, sohbet mesajı, harita ve bağlantı ölçümleri |
 | `scenes` | Giriş ekranı, ofis ve paneller |
 | `web/shell.html` | Tarayıcı sayfası ve telefon klavyesi desteği |
+| `web/voice.js`, `web/vendor` | Tarayıcıda ses ve kullandığı LiveKit kütüphanesi (Apache 2.0) |
+| `addons/web_page_files` | Web çıktısına `voice.js` ve `vendor` dosyalarını kopyalayan eklenti |
 | `locale/strings.csv` | Türkçe ve İngilizce metinler |
 | `assets`, `tools/make_art.py` | Görseller ve onları çizen betik (Pillow gerekir) |
 
 Sahneler sunucuyla doğrudan konuşmaz: `Net` mesajları alır, `Office` durumu günceller ve sinyal gönderir.
 
+## Ses
+
+Ses şimdilik yalnızca tarayıcıda ve sunucuda açıksa vardır; nasıl açıldığı ve çalıştığı sunucu deposundaki
+`docs/voice.md` dosyasında. Tarayıcılar gizli sekmede oyunun döngüsünü durdurduğu için ses Godot'un içinde
+değil, sayfadaki `web/voice.js` içinde çalışır; böylece başka sekmedeyken de konuşabilirsin. Mikrofon için
+sayfa `https` ya da `localhost` olmalıdır. Sürüm numarası değişince `web/shell.html` içindeki `?v=` de değişir.
+
 ## Dışa aktarma
 
-`export_presets.cfg` içinde Web, Windows ve Linux hazırdır. Web çıktısını (`build/web`) sunucunun
-`Offichat.Api/wwwroot` klasörüne kopyalarsan Offichat tarayıcıdan da açılır.
+`export_presets.cfg` içinde Web, Windows ve Linux hazırdır. Web çıktısının tamamını (`build/web`,
+`vendor` klasörü dahil) sunucunun `Offichat.Api/wwwroot` klasörüne kopyalarsan Offichat tarayıcıdan da açılır.

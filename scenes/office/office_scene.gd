@@ -61,6 +61,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("connection_stats"):
 		_connection.toggle()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("toggle_microphone"):
+		Voice.toggle_microphone()
 	else:
 		_emotes.handle_key(event)
 
@@ -116,5 +118,6 @@ func _leave(reason: String) -> void:
 	if reason == "ENDED_SIGNED_OUT":
 		Settings.token = ""
 	_AUTH_SCREEN.farewell = reason
+	Voice.leave()
 	Office.leave()
 	get_tree().change_scene_to_file(_AUTH_SCENE)

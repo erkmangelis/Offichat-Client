@@ -303,6 +303,42 @@ def draw_emotes():
     pattern("coffee", ["     #   #", "    #   #", "     #   #", "", " ###########", " #bbbbbbbbb###", " #wwwwwwwww#ww#", " #wwwwwwwww# #w#", " #wwwwwwwww# #w#", " #wwwwwwwww#ww#", " #wwwwwwwww###", "  #wwwwwww#", "   #######", " ###########"], colors)
 
 
+def draw_voice():
+    """White, so that the game can tint them. The crossed-out ones are drawn over the plain ones."""
+    def icon(name, paint, crossed=False):
+        c = Canvas(16, 16)
+        paint(c)
+        if crossed:
+            for i in range(1, 15):
+                c.box(i, 15 - i, 2, 1, WHITE).box(i + 1, 16 - i, 2, 1, (0, 0, 0, 0))
+        c.save(f"voice/{name}.png")
+
+    def microphone(c):
+        c.box(6, 1, 4, 8, WHITE).box(5, 2, 6, 6, WHITE)
+        c.box(3, 6, 1, 3, WHITE).box(12, 6, 1, 3, WHITE).box(4, 9, 1, 2, WHITE).box(11, 9, 1, 2, WHITE)
+        c.box(5, 11, 6, 1, WHITE).box(7, 12, 2, 2, WHITE).box(5, 14, 6, 1, WHITE)
+
+    def headphones(c):
+        c.box(5, 2, 6, 1, WHITE).box(3, 3, 2, 1, WHITE).box(11, 3, 2, 1, WHITE)
+        c.box(2, 4, 2, 5, WHITE).box(12, 4, 2, 5, WHITE)
+        c.box(1, 8, 4, 6, WHITE).box(11, 8, 4, 6, WHITE)
+
+    def settings(c):
+        for y, knob in ((3, 10), (7, 4), (11, 8)):
+            c.box(1, y, 14, 2, WHITE).box(knob, y - 1, 3, 4, WHITE)
+
+    def leave(c):
+        for i in range(10):
+            c.box(3 + i, 3 + i, 2, 1, WHITE).box(12 - i, 3 + i, 2, 1, WHITE)
+
+    icon("microphone", microphone)
+    icon("microphone_off", microphone, crossed=True)
+    icon("headphones", headphones)
+    icon("headphones_off", headphones, crossed=True)
+    icon("settings", settings)
+    icon("leave", leave)
+
+
 def draw_icon():
     c = Canvas(32, 32)
     c.round(1, 2, 30, 22, (91, 141, 239, 255), 6)
@@ -319,4 +355,5 @@ if __name__ == "__main__":
     draw_tiles()
     draw_furniture()
     draw_emotes()
+    draw_voice()
     draw_icon()
