@@ -24,6 +24,7 @@ const VOICE_ICONS: Dictionary[String, Texture2D] = {
 const _CALL := preload("res://assets/voice/call.png")
 const _ANNOUNCE := preload("res://assets/voice/announce.png")
 const SPEAKING_COLOR := Color("5fcf80")
+const _IT_COLOR := Color("f0483e")
 
 ## The server sends positions every tenth of a second. Taking slightly longer to get there hides jitter.
 const _GLIDE_SECONDS := 0.12
@@ -68,8 +69,11 @@ func _process(delta: float) -> void:
 		_bubble.visible = _bubble_left > 0.0
 
 
-## A ring on the floor around someone who is talking.
+## A ring on the floor around someone who is talking, and a bigger red one around whoever is "it".
 func _draw() -> void:
+	if person.is_it:
+		draw_set_transform(Vector2(0, -1), 0.0, Vector2(1.0, 0.5))
+		draw_arc(Vector2.ZERO, 14.0, 0.0, TAU, 32, _IT_COLOR, 3.0)
 	if _is_speaking:
 		draw_set_transform(Vector2(0, -1), 0.0, Vector2(1.0, 0.5))
 		draw_arc(Vector2.ZERO, 11.0, 0.0, TAU, 32, SPEAKING_COLOR, 2.0)
@@ -86,6 +90,8 @@ func _on_speaking_changed() -> void:
 func refresh() -> void:
 	_sprite.look = person.look
 	_name.text = person.display_name
+	_name.self_modulate = Color("ff9a94") if person.is_it else Color.WHITE
+	queue_redraw()
 	_dot.add_theme_stylebox_override("panel", presence_dot(person.presence))
 	_show_voice()
 

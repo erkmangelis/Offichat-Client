@@ -176,6 +176,46 @@ input, textarea {
 	height: 100%;
 }
 
+/* Offichat: a ready-made game over ours, see web_game.js. */
+#web-game {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	/* Below 520 pixels 2048 uses its small layout, which fits on every screen. */
+	width: min(420px, calc(100vw - 16px));
+	height: min(640px, calc(100% - 16px));
+	margin: auto;
+	border-radius: 8px;
+	overflow: hidden;
+	background-color: #262b3d;
+	box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+	font: 14px 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+}
+
+#web-game > div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 6px 6px 6px 14px;
+}
+
+#web-game button {
+	padding: 6px 14px;
+	border: 0;
+	border-radius: 6px;
+	color: white;
+	background-color: #3a4260;
+	font: inherit;
+	cursor: pointer;
+}
+
+#web-game iframe {
+	flex: 1;
+	border: 0;
+	background-color: #faf8ef;
+}
+
 /* Offichat: the cameras of the people around us, see camera_view.js. */
 #camera-view {
 	position: absolute;
@@ -308,6 +348,7 @@ input, textarea {
 		<script src="camera_view.js?v=1.4.0"></script>
 		<script src="recorder.js?v=1.4.0"></script>
 		<script src="captions.js?v=1.4.0"></script>
+		<script src="web_game.js?v=1.4.0"></script>
 		<script src="voice.js?v=1.4.0"></script>
 		<script src="$GODOT_URL"></script>
 		<script>
