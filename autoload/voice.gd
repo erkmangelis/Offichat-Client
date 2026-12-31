@@ -289,6 +289,11 @@ func handle_report(json: String) -> void:
 	if report.has("speaking"):
 		speaking.assign(report["speaking"])
 		speaking_changed.emit()
+	if report.has("talkKey") and connected:
+		if report["talkKey"]:
+			press_microphone()
+		else:
+			release_microphone()
 	if report.has("caption"):
 		captioned.emit(Office.me, report["caption"]["text"], report["caption"]["final"])
 	if report.has("captions"):

@@ -438,7 +438,11 @@ window.offichatVoice = (function () {
 			// The browser asks which screen or window it should be, and offers its sound where it can.
 			await current.localParticipant.setScreenShareEnabled(on, {
 				contentHint: 'detail',
-				audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+				audio: {
+					echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+					// Or people would hear themselves, when the sound of the whole computer is shared.
+					restrictOwnAudio: true,
+				},
 				systemAudio: 'include',
 				// Sharing this very page would play everyone's voices back to them.
 				selfBrowserSurface: 'exclude',
@@ -567,9 +571,16 @@ window.offichatVoice = (function () {
 		}
 	}
 
+	// The desktop app has a key that works in front of other programs too, see desktop/preload.js.
+	let isTalkKeyDown = false;
+	window.offichatDesktop?.onTalkKey((isDown) => {
+		isTalkKeyDown = isDown;
+		report({ talkKey: isDown });
+	});
+
 	// While another window is in front we don't see the key being let go.
 	window.addEventListener('blur', () => {
-		if (preferences.pushToTalk && wanted.microphone) {
+		if (!isTalkKeyDown && preferences.pushToTalk && wanted.microphone) {
 			wanted.microphone = false;
 			updateDevice('microphone');
 		}
@@ -787,7 +798,8 @@ window.offichatVoice = (function () {
 		// Phones can't share their screen from a web page.
 		canShareScreen: () => Boolean(navigator.mediaDevices?.getDisplayMedia),
 		shareScreen,
-		canCaption: () => window.offichatCaptions.isSupported(),
+		// The desktop app has the names for it, but no service behind them.
+		canCaption: () => !window.offichatDesktop && window.offichatCaptions.isSupported(),
 		/** Like "tr-TR": what we speak. */
 		setLanguage(code) {
 			language = code;

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:">
+	<link rel="stylesheet" href="style.css">
+	<title>Offichat</title>
+</head>
+<body>
+	<form id="form">
+		<label for="address" data-text="address"></label>
+		<input id="address" placeholder="offichat.example.com" spellcheck="false" required>
+		<p id="error"></p>
+		<span class="label" data-text="key"></span>
+		<div class="row">
+			<button type="button" id="key"></button>
+			<button type="button" id="clear" data-text="clear"></button>
+		</div>
+		<p data-text="keyHelp"></p>
+		<button class="main" data-text="save"></button>
+	</form>
+	<script src="settings.js"></script>
+</body>
+</html>

@@ -188,6 +188,18 @@ func test_push_to_talk() -> void:
 	Voice.set_push_to_talk(false)
 
 
+func test_the_key_of_the_desktop_app() -> void:
+	Voice.handle_report('{"talkKey":true}')
+	check(not Voice.joined, "does not bring anybody into voice")
+	_join()
+	Voice.set_push_to_talk(true)
+	_page.calls.clear()
+	Voice.handle_report('{"talkKey":true}')
+	Voice.handle_report('{"talkKey":false}')
+	check_equal(_page.calls, ["microphone true", "microphone false"] as Array[String])
+	Voice.set_push_to_talk(false)
+
+
 func test_the_settings_show_people_in_voice() -> void:
 	_join()
 	var player: Dictionary = load_json("res://tests/fixtures/welcome.json")["players"][1]

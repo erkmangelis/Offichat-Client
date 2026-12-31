@@ -54,11 +54,33 @@ Sahneler sunucuyla doğrudan konuşmaz: `Net` mesajları alır, `Office` durumu 
 
 ## Ses
 
-Ses şimdilik yalnızca tarayıcıda ve sunucuda açıksa vardır; nasıl açıldığı ve çalıştığı sunucu deposundaki
+Ses, sunucuda açıksa tarayıcıda ve aşağıdaki masaüstü uygulamasında vardır (Godot'nun Windows ve Linux
+çıktılarında yoktur); nasıl açıldığı ve çalıştığı sunucu deposundaki
 `docs/voice.md` dosyasında. Tarayıcılar gizli sekmede oyunun döngüsünü durdurduğu için ses Godot'un içinde
 değil, sayfadaki `web/voice.js` içinde çalışır; böylece başka sekmedeyken de konuşabilirsin. Mikrofon için
 sayfa `https` ya da `localhost` olmalıdır. Ekran paylaşımı ve kamera da aynı yoldan gider; telefon tarayıcıları ekran
 paylaşamaz ama izleyebilir. Sürüm numarası değişince `web/shell.html` içindeki `?v=` de değişir.
+
+## Masaüstü uygulaması
+
+`desktop` klasörü, tarayıcıdaki sayfayı kendi penceresinde açan küçük bir Electron uygulamasıdır. Farkı, başka bir
+program öndeyken de çalışan bas-konuş tuşudur: tuş ilk açılıştaki pencerede ya da *Offichat > Ayarlar* menüsünde
+seçilir, *Bas-konuş* ses ayarlarından açılır. Tuş seçilmediyse uygulama klavyeyi hiç dinlemez.
+
+```
+cd desktop
+npm install
+npm start          # dener
+npm test
+npm run build      # bu bilgisayar için kurulum dosyası, desktop/dist içine
+```
+
+GitHub'da *Actions > Desktop app > Run workflow* Windows, macOS ve Linux dosyalarını birlikte üretir. Bilinmesi gerekenler:
+
+- Uygulama imzalı değildir; Windows ve macOS ilk açılışta uyarır.
+- macOS, bas-konuş tuşu için *Erişilebilirlik* izni ister. Linux'ta tuş yalnızca X11'de çalışır, Wayland'de çalışmaz.
+- Ekran paylaşırken bilgisayarın sesi gitmez ve alt yazı yoktur; ikisi için tarayıcıyı kullan.
+- Sayfa sunucudan geldiği için uygulamayı yalnızca `desktop` değişince yeniden dağıtman gerekir.
 
 ## Dışa aktarma
 
