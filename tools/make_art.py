@@ -331,12 +331,24 @@ def draw_voice():
         for i in range(10):
             c.box(3 + i, 3 + i, 2, 1, WHITE).box(12 - i, 3 + i, 2, 1, WHITE)
 
+    def camera(c):
+        c.box(1, 4, 9, 8, WHITE)
+        c.box(11, 7, 1, 2, WHITE).box(12, 6, 1, 4, WHITE).box(13, 5, 2, 6, WHITE)
+
+    def screen(c):
+        c.box(1, 2, 14, 10, WHITE).box(2, 3, 12, 8, (0, 0, 0, 0))
+        c.box(7, 4, 2, 6, WHITE).box(6, 5, 4, 1, WHITE).box(5, 6, 6, 1, WHITE)
+        c.box(7, 12, 2, 1, WHITE).box(4, 13, 8, 1, WHITE)
+
     icon("microphone", microphone)
     icon("microphone_off", microphone, crossed=True)
     icon("headphones", headphones)
     icon("headphones_off", headphones, crossed=True)
     icon("settings", settings)
     icon("leave", leave)
+    icon("screen", screen)
+    icon("camera", camera)
+    icon("camera_off", camera, crossed=True)
 
 
 def draw_icon():

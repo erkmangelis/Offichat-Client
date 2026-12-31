@@ -5,12 +5,28 @@ extends TestCase
 class FakePage:
 	extends RefCounted
 	var calls: Array[String] = []
+	var names := {}
 
 	func leave() -> void:
 		calls.append("leave")
 
 	func setMicrophone(on: bool) -> void:
 		calls.append("microphone %s" % on)
+
+	func setCamera(on: bool) -> void:
+		calls.append("camera %s" % on)
+
+	func setNames(json: String) -> void:
+		names = JSON.parse_string(json)
+
+	func canShareScreen() -> bool:
+		return true
+
+	func shareScreen(on: bool) -> void:
+		calls.append("share %s" % on)
+
+	func watch(id: int, title: String, _enlarge: String, _close: String) -> void:
+		calls.append("watch %s %s" % [id, title])
 
 	func setDeafened(on: bool) -> void:
 		calls.append("deafened %s" % on)
@@ -78,8 +94,57 @@ func test_a_reconnect_joins_again() -> void:
 	_join()
 	Voice.handle_report('{"connected":false,"microphone":false,"speaking":[]}')
 	_enter(true)
+	Voice.handle_report('{"error":"screen_lost"}')
 	check(Voice.joined, "still wanted")
 	check_equal(Voice._sent, "muted")
+
+
+func test_a_shared_screen_can_be_watched_and_closed() -> void:
+	_join()
+	var bar: Control = load("res://scenes/ui/voice_bar.tscn").instantiate()
+	tree.root.add_child(bar)
+	check(not (bar.get_node("%Screens") as Control).visible, "nobody shares")
+	Voice.handle_report('{"screens":[2]}')
+	check((bar.get_node("%Screens") as Control).visible, "Ayşe shares")
+	var rows := bar.get_node("%ScreenRows")
+	(rows.find_children("*", "Button", true, false)[0] as Button).pressed.emit()
+	await frames(2)
+	check_equal(_page.calls, ["watch 2 " + tr("SCREEN_OF") % "Ayşe"] as Array[String])
+	Voice.handle_report('{"watching":2}')
+	(rows.find_children("*", "Button", true, false)[0] as Button).pressed.emit()
+	await frames(2)
+	check_equal(_page.calls[1], "watch 0 ")
+	Voice.handle_report('{"watching":0,"screens":[]}')
+	check(not (bar.get_node("%Screens") as Control).visible, "over")
+	bar.free()
+
+
+func test_the_camera_and_the_names_under_the_pictures() -> void:
+	check_equal(_page.names["2"], "Ayşe")
+	Voice.toggle_camera()
+	check_equal(_page.calls.size(), 0, "not before we are in voice")
+	_join()
+	Voice.toggle_camera()
+	Voice.handle_report('{"camera":true}')
+	Voice.toggle_camera()
+	check_equal(_page.calls, ["camera true", "camera false"] as Array[String])
+
+
+func test_every_device_has_a_text() -> void:
+	for device: String in ["MICROPHONE", "CAMERA"]:
+		for problem: String in ["BLOCKED", "MISSING", "FAILED"]:
+			var key := "ERROR_%s_%s" % [device, problem]
+			check(tr(key) != key, "no text for %s" % key)
+
+
+func test_sharing_our_screen() -> void:
+	Voice.toggle_sharing()
+	check_equal(_page.calls.size(), 0, "not before we are in voice")
+	_join()
+	Voice.toggle_sharing()
+	Voice.handle_report('{"sharing":true}')
+	Voice.toggle_sharing()
+	check_equal(_page.calls, ["share true", "share false"] as Array[String])
 
 
 func test_a_server_without_voice_has_no_voice_bar() -> void:
@@ -105,15 +170,18 @@ func test_the_person_in_the_office_shows_their_voice() -> void:
 
 func test_every_report_has_a_translation() -> void:
 	var source := FileAccess.get_file_as_string("res://web/voice.js")
-	var codes := RegEx.create_from_string("'((voice|microphone|device)_[a-z]+)'").search_all(source)
-	check(codes.size() > 5, "found the codes")
+	var codes := RegEx.create_from_string("'((voice|microphone|camera|device|screen)_[a-z]+)'").search_all(source)
+	check(codes.size() > 3, "found the codes")
 	for code in codes:
 		var key := "ERROR_" + code.get_string(1).to_upper()
-		check(tr(key) != key, "no text for %s" % key)
+		if key != "ERROR_SCREEN_SHARE":  # LiveKit's name for the picture itself
+			check(tr(key) != key, "no text for %s" % key)
 
 
 func test_browsers_fetch_the_voice_script_again_after_an_update() -> void:
 	var version: String = ProjectSettings.get_setting("application/config/version")
-	check(
-		FileAccess.get_file_as_string("res://web/shell.html").contains('src="voice.js?v=%s"' % version),
-		"web/shell.html names another version than the project")
+	var shell := FileAccess.get_file_as_string("res://web/shell.html")
+	for script: String in ["voice.js", "screen_view.js", "camera_view.js"]:
+		check(
+			shell.contains('src="%s?v=%s"' % [script, version]),
+			"web/shell.html names another version of %s than the project" % script)

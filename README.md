@@ -43,7 +43,7 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 | `model` | Kişi, görünüm, sohbet mesajı, harita ve bağlantı ölçümleri |
 | `scenes` | Giriş ekranı, ofis ve paneller |
 | `web/shell.html` | Tarayıcı sayfası ve telefon klavyesi desteği |
-| `web/voice.js`, `web/vendor` | Tarayıcıda ses ve kullandığı LiveKit kütüphanesi (Apache 2.0) |
+| `web/voice.js`, `web/screen_view.js`, `web/camera_view.js`, `web/vendor` | Tarayıcıda ses, ekran paylaşımı, kamera ve kullandığı LiveKit kütüphanesi (Apache 2.0) |
 | `addons/web_page_files` | Web çıktısına `voice.js` ve `vendor` dosyalarını kopyalayan eklenti |
 | `locale/strings.csv` | Türkçe ve İngilizce metinler |
 | `assets`, `tools/make_art.py` | Görseller ve onları çizen betik (Pillow gerekir) |
@@ -55,7 +55,8 @@ Sahneler sunucuyla doğrudan konuşmaz: `Net` mesajları alır, `Office` durumu 
 Ses şimdilik yalnızca tarayıcıda ve sunucuda açıksa vardır; nasıl açıldığı ve çalıştığı sunucu deposundaki
 `docs/voice.md` dosyasında. Tarayıcılar gizli sekmede oyunun döngüsünü durdurduğu için ses Godot'un içinde
 değil, sayfadaki `web/voice.js` içinde çalışır; böylece başka sekmedeyken de konuşabilirsin. Mikrofon için
-sayfa `https` ya da `localhost` olmalıdır. Sürüm numarası değişince `web/shell.html` içindeki `?v=` de değişir.
+sayfa `https` ya da `localhost` olmalıdır. Ekran paylaşımı ve kamera da aynı yoldan gider; telefon tarayıcıları ekran
+paylaşamaz ama izleyebilir. Sürüm numarası değişince `web/shell.html` içindeki `?v=` de değişir.
 
 ## Dışa aktarma
 

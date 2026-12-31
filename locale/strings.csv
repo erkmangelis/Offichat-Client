@@ -96,6 +96,12 @@ STATS_SERVER_OUT,Giden,Sent
 STATS_QUEUED,Sana gönderilmeyi bekleyen,Waiting to be sent to you
 STATS_UPTIME,Çalışma süresi,Uptime
 STATS_RATE,%.1f mesaj/sn · %s/sn,%.1f msg/s · %s/s
+ERROR_CAMERA_BLOCKED,Kameraya izin verilmedi. Tarayıcının adres çubuğundan izin verebilirsin.,The camera isn't allowed. You can allow it from the browser's address bar.
+ERROR_CAMERA_MISSING,Kamera bulunamadı.,No camera was found.
+ERROR_CAMERA_FAILED,Kamera açılamadı veya kapandı. Başka bir uygulama kullanıyor olabilir.,The camera didn't open or stopped. Another app may be using it.
+ERROR_SCREEN_BLOCKED,Bilgisayarın ekranı paylaşmaya izin vermiyor. Sistem ayarlarından tarayıcıya izin ver.,Your computer doesn't allow sharing the screen. Allow it for the browser in the system settings.
+ERROR_SCREEN_FAILED,Ekran paylaşılamadı.,Couldn't share the screen.
+ERROR_SCREEN_LOST,Bağlantı koptuğu için ekran paylaşımın durdu.,Your screen sharing stopped because the connection was lost.
 VOICE_JOIN,Sesli sohbete katıl,Join voice
 VOICE_JOIN_HINT,Mikrofonun kapalı başlar. Yakınındakileri duyarsın.,Your microphone starts off. You hear the people around you.
 VOICE_CONNECTING,Bağlanılıyor…,Connecting…
@@ -108,4 +114,13 @@ VOICE_LEAVE,Sesli sohbetten ayrıl,Leave voice
 VOICE_INPUT,Mikrofon,Microphone
 VOICE_OUTPUT,Hoparlör,Speaker
 VOICE_DEFAULT_DEVICE,Varsayılan,Default
+CAMERA_OPEN,Kamerayı aç: yakınındakiler görebilir,Turn the camera on: people around you can see it
+CAMERA_CLOSE,Kamerayı kapat,Turn the camera off
+CAMERA_INPUT,Kamera,Camera
+SCREEN_SHARE,Ekranını paylaş: yakınındakiler görebilir,Share your screen: people around you can see it
+SCREEN_STOP,Ekran paylaşımını durdur,Stop sharing your screen
+SCREEN_OF,%s ekranını paylaşıyor,%s is sharing their screen
+SCREEN_WATCH,İzle,Watch
+SCREEN_CLOSE,Kapat,Close
+SCREEN_ENLARGE,Tam ekran,Full screen
 VOICE_NO_NAMES,Aygıtları görmek için önce mikrofonu bir kez aç.,Turn the microphone on once to see your devices.
