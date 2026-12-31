@@ -1,7 +1,7 @@
 {
   "name": "offichat-desktop",
   "productName": "Offichat",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Offichat in its own window, with a push-to-talk key that works everywhere",
   "author": "Offichat",
   "private": true,
@@ -21,12 +21,20 @@
   "build": {
     "icon": "icon.png",
     "appId": "com.erkmangelis.offichat",
-    "files": ["*.js", "windows/**"],
+    "files": [
+      "*.js",
+      "windows/**"
+    ],
     "npmRebuild": false,
     "publish": null,
     "artifactName": "Offichat-${version}-${os}-${arch}.${ext}",
-    "win": { "target": "nsis" },
-    "linux": { "target": "AppImage", "category": "Office" },
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Office"
+    },
     "mac": {
       "target": "dmg",
       "category": "public.app-category.business",
