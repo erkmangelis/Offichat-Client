@@ -26,6 +26,7 @@ func _ready() -> void:
 	_input.text_submitted.connect(_on_submitted)
 	Office.entered.connect(_show_history)
 	Office.chat_received.connect(_add_message)
+	Hands.shown.connect(_on_hands_shown)
 	Office.error_received.connect(func(key: String) -> void: _add_note(tr(key), _ERROR_COLOR))
 	Office.person_joined.connect(
 		func(person: Person) -> void: _add_note(tr("CHAT_JOINED") % person.display_name))
@@ -128,6 +129,14 @@ func _on_person_left(person: Person) -> void:
 	_add_note(tr("CHAT_LEFT") % person.display_name)
 	if _whisper_to == person:
 		_set_scope(ChatMessage.NEARBY)
+
+
+func _on_hands_shown(hands: Array) -> void:
+	var winners: PackedStringArray = []
+	for hand: Dictionary in hands:
+		if hand["outcome"] == "win" and Office.people.has(int(hand["id"])):
+			winners.append(Office.people[int(hand["id"])].display_name)
+	_add_note(tr("CHAT_HANDS_DRAW") if winners.is_empty() else tr("CHAT_HANDS_WON") % ", ".join(winners))
 
 
 func _show_history() -> void:

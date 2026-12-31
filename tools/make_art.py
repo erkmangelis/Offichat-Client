@@ -326,13 +326,13 @@ def draw_furniture():
 
 # --- Emotes and icon -----------------------------------------------------------------------------
 
-def pattern(name, rows, palette):
+def pattern(name, rows, palette, folder="emotes"):
     c = Canvas(16, 16)
     for y, row in enumerate(rows):
         for x, key in enumerate(row):
             if key in palette:
                 c.box(x, y, 1, 1, palette[key])
-    c.save(f"emotes/{name}.png")
+    c.save(f"{folder}/{name}.png")
 
 
 def draw_emotes():
@@ -344,6 +344,14 @@ def draw_emotes():
     pattern("thumbsUp", ["", "       ##", "      #yy#", "      #yy#", "     #yyy#", "    #yyyy#", " ####yyyy#####", "#cc##yyyyyyyyy#", "#cc#yyyyyyyyyy#", "#cc#yyyyyyyyyy#", "#cc#yyyyyyyyyy#", "#cc#yyyyyyyyy#", "#cc##yyyyyyyy#", " ############"], colors)
     pattern("question", ["", "    ######", "   #cccccc#", "  #ccc##ccc#", "  #cc#  #cc#", "   ##   #cc#", "       #ccc#", "      #ccc#", "     #ccc#", "     #cc#", "      ##", "      ##", "     #cc#", "     #cc#", "      ##"], colors)
     pattern("coffee", ["     #   #", "    #   #", "     #   #", "", " ###########", " #bbbbbbbbb###", " #wwwwwwwww#ww#", " #wwwwwwwww# #w#", " #wwwwwwwww# #w#", " #wwwwwwwww#ww#", " #wwwwwwwww###", "  #wwwwwww#", "   #######", " ###########"], colors)
+
+
+def draw_hands():
+    """Rock, paper, scissors."""
+    colors = {"#": OUTLINE, "y": (250, 206, 92, 255), "d": (214, 164, 62, 255)}
+    pattern("rock", ["", "", "", "   ##########", "  #yy#yy#yy#y#", " #yyy#yy#yy#yy#", " #yyy#yy#yy#yy#", "#yyyy#yy#yy#yy#", "#yyyydddddddyy#", "#yyyyyyyyyyyyy#", "#yyyyyyyyyyyyy#", " #yyyyyyyyyyyy#", "  #yyyyyyyyyy#", "   ##########"], colors, "hands")
+    pattern("paper", ["      ##", "   ###yy###", "  #yy#yy#yy#", "  #yy#yy#yy###", "  #yy#yy#yy#yy#", "  #yy#yy#yy#yy#", "  #yy#yy#yy#yy#", "###yyyyyyyyyyy#", "#yy#yyyyyyyyyy#", "#yyyyyyyyyyyyy#", " #yyyyydddyyyy#", "  #yyyyyyyyyy#", "   #yyyyyyyy#", "    #yyyyyy#", "     ######"], colors, "hands")
+    pattern("scissors", ["  ##      ##", " #yy#    #yy#", " #yyy#  #yyy#", "  #yy#  #yy#", "  #yyy##yyy#", "   #yy##yy#", "   #yyyyyy###", "  ##yyyyy#yy##", " #yy#yyyy#yy#y#", " #yyyyddddyy#y#", " #yyyyyyyydddy#", "  #yyyyyyyyyy#", "   #yyyyyyyy#", "    #yyyyyy#", "     ######"], colors, "hands")
 
 
 def draw_voice():
@@ -420,5 +428,6 @@ if __name__ == "__main__":
     draw_tiles()
     draw_furniture()
     draw_emotes()
+    draw_hands()
     draw_voice()
     draw_icon()
