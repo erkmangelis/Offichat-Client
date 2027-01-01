@@ -283,6 +283,12 @@
     "solid": true,
     "seat": false,
     "game": "web2048"
+   },
+   "lamp": {
+    "width": 1,
+    "height": 1,
+    "solid": true,
+    "seat": false
    }
   },
   "objects": [
@@ -884,6 +890,66 @@
     "type": "plant",
     "x": 24,
     "y": 29,
+    "facing": "down"
+   },
+   {
+    "type": "lamp",
+    "x": 12,
+    "y": 10,
+    "facing": "down"
+   },
+   {
+    "type": "lamp",
+    "x": 22,
+    "y": 10,
+    "facing": "down"
+   },
+   {
+    "type": "lamp",
+    "x": 32,
+    "y": 10,
+    "facing": "down"
+   },
+   {
+    "type": "lamp",
+    "x": 15,
+    "y": 16,
+    "facing": "down"
+   },
+   {
+    "type": "lamp",
+    "x": 1,
+    "y": 20,
+    "facing": "down"
+   },
+   {
+    "type": "lamp",
+    "x": 1,
+    "y": 26,
+    "facing": "down"
+   },
+   {
+    "type": "lamp",
+    "x": 28,
+    "y": 26,
+    "facing": "down"
+   },
+   {
+    "type": "lamp",
+    "x": 42,
+    "y": 20,
+    "facing": "down"
+   },
+   {
+    "type": "lamp",
+    "x": 32,
+    "y": 26,
+    "facing": "down"
+   },
+   {
+    "type": "lamp",
+    "x": 31,
+    "y": 8,
     "facing": "down"
    }
   ],

@@ -15,6 +15,14 @@ const HANDS: Dictionary[String, Texture2D] = {
 	"paper": preload("res://assets/hands/paper.png"),
 	"scissors": preload("res://assets/hands/scissors.png"),
 }
+## What the body does along with it.
+const _ACTS: Dictionary[String, String] = {
+	"wave": "wave", "heart": "heart", "laugh": "laugh", "thumbsUp": "thumb", "question": "think", "coffee": "sip",
+}
+## Whoever sits in front of one of these works on a computer.
+const _WORKPLACES: Array[String] = ["desk", "meetingTable"]
+const _AHEAD: Dictionary[String, Vector2i] = {
+	"up": Vector2i.UP, "down": Vector2i.DOWN, "left": Vector2i.LEFT, "right": Vector2i.RIGHT}
 const PRESENCE_COLORS: Dictionary[String, Color] = {
 	"available": Color("5fcf80"),
 	"busy": Color("f0716b"),
@@ -54,6 +62,8 @@ const _LOST_COLOR := Color(0.55, 0.58, 0.66, 0.75)
 signal went_out
 
 var person: Person
+## The lamps that may shine on them.
+var lights: Array[IndoorLight] = []
 
 var _glide_from: Vector2
 var _glide_time := _GLIDE_SECONDS
@@ -64,6 +74,7 @@ var _way_out := PackedVector2Array()
 var _is_leaving := false
 var _leaves_in := 0.0
 var _pose := ""
+var _tile := Vector2i(-1, -1)
 
 @onready var _sprite: AvatarSprite = %Sprite
 @onready var _overhead: Node2D = %Overhead
@@ -83,6 +94,8 @@ func _ready() -> void:
 	position = person.position
 	_glide_from = position
 	_pose = person.pose
+	_sprite.has_shadow = true
+	_sprite.lights = lights
 	_sprite.stepped.connect(func() -> void: Sounds.play_at("step", person.position))
 	Voice.speaking_changed.connect(_on_speaking_changed)
 	refresh()
@@ -93,6 +106,11 @@ func _process(delta: float) -> void:
 		_walk_out(delta)
 	_glide_time += delta
 	position = _glide_from.lerp(person.position, minf(_glide_time / _GLIDE_SECONDS, 1.0))
+	var tile := Office.map.tile_at(position)
+	if tile != _tile:
+		_tile = tile
+		_sprite.room = Office.map.room_around(tile.clamp(Vector2i.ZERO, Office.map.size - Vector2i.ONE))
+	_sprite.on_map = position
 	_sprite.facing = person.facing
 	_sprite.pose = person.pose
 	if person.pose != _pose:
@@ -101,6 +119,7 @@ func _process(delta: float) -> void:
 		elif _pose == "sit":
 			Sounds.play_at("stand", person.position)
 		_pose = person.pose
+		_sprite.is_typing = _is_at_work()
 
 	if _bubble_left > 0.0:
 		_bubble_left -= delta
@@ -132,6 +151,9 @@ func _on_speaking_changed() -> void:
 ## Call after the profile, presence or voice changed.
 func refresh() -> void:
 	_sprite.look = person.look
+	_sprite.hand_up = person.hand_up
+	_sprite.is_sleepy = person.presence == "away"
+	_sprite.is_typing = _is_at_work()
 	_name.text = person.display_name
 	_name.self_modulate = Color("ff9a94") if person.is_it else Color.WHITE
 	queue_redraw()
@@ -208,6 +230,7 @@ func show_emote(emote: String) -> void:
 	if _emote_tween != null:
 		_emote_tween.kill()
 	Sounds.play_at("emote_" + emote, person.position)
+	_sprite.act(_ACTS[emote], _EMOTE_SECONDS)
 	_emote.texture = EMOTES[emote]
 	_emote.visible = true
 	_emote.modulate.a = 1.0
@@ -256,6 +279,16 @@ func _walk_out(delta: float) -> void:
 		_way_out.remove_at(0)
 	else:
 		person.position += to_next.normalized() * distance
+
+
+func _is_at_work() -> bool:
+	if person.pose != "sit" or Office.map == null:
+		return false
+	var ahead := Office.map.tile_at(person.position) + _AHEAD[person.facing]
+	for item in Office.map.items:
+		if item.tiles.has_point(ahead) and item.type in _WORKPLACES:
+			return true
+	return false
 
 
 static func presence_dot(presence: String) -> StyleBoxFlat:

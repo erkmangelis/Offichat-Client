@@ -23,6 +23,7 @@ func _ready() -> void:
 	_view.disable_3d = true
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	_map_view.has_shadows = false
 	_view.add_child(_map_view)
 	add_child(_view)
 	Office.entered.connect(_show_map)
