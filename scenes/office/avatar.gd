@@ -43,6 +43,15 @@ const _BUBBLE_MAX_WIDTH := 240.0
 const _EMOTE_SECONDS := 2.2
 const _HAND_SECONDS := 5.0
 
+## How long someone who lost the connection stands there before walking out, and how fast people leave.
+const _LOST_SECONDS := 4.0
+const _LEAVING_SPEED := 1.7
+const _FADE_SECONDS := 0.5
+const _LOST_COLOR := Color(0.55, 0.58, 0.66, 0.75)
+
+## They went through the door and are gone.
+signal went_out
+
 var person: Person
 
 var _glide_from: Vector2
@@ -50,6 +59,9 @@ var _glide_time := _GLIDE_SECONDS
 var _bubble_left := 0.0
 var _emote_tween: Tween
 var _is_speaking := false
+var _way_out := PackedVector2Array()
+var _is_leaving := false
+var _leaves_in := 0.0
 
 @onready var _sprite: AvatarSprite = %Sprite
 @onready var _overhead: Node2D = %Overhead
@@ -72,6 +84,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _is_leaving:
+		_walk_out(delta)
 	_glide_time += delta
 	position = _glide_from.lerp(person.position, minf(_glide_time / _GLIDE_SECONDS, 1.0))
 	_sprite.facing = person.facing
@@ -189,6 +203,44 @@ func show_emote(emote: String) -> void:
 	_emote_tween.tween_interval(_EMOTE_SECONDS)
 	_emote_tween.tween_property(_emote, "modulate:a", 0.0, 0.3)
 	_emote_tween.tween_callback(_emote.hide)
+
+
+## Walks out through the door and disappears. Someone who lost the connection first stands there for a moment.
+## The server has forgotten this person, so from here on they are ours to move.
+func leave() -> void:
+	_is_leaving = true
+	_way_out = Office.map.find_way_out(person.position)
+	_bubble.hide()
+	_raised_hand.hide()
+	_voice.hide()
+	if person.is_lost:
+		_leaves_in = _LOST_SECONDS
+		_sprite.modulate = _LOST_COLOR
+		_name.text = "%s · %s" % [person.display_name, tr("CONNECTION_LOST")]
+		_dot.add_theme_stylebox_override("panel", presence_dot(""))
+
+
+func _walk_out(delta: float) -> void:
+	_leaves_in -= delta
+	if _leaves_in > 0.0:
+		return
+	if _way_out.is_empty():
+		person.pose = "idle"
+		modulate.a -= delta / _FADE_SECONDS
+		if modulate.a <= 0.0:
+			_is_leaving = false
+			went_out.emit()
+		return
+	var to_next := _way_out[0] - person.position
+	var distance := Office.walk_speed * _LEAVING_SPEED * delta
+	person.pose = "walk"
+	if to_next != Vector2.ZERO:
+		person.facing = Walker.facing_of(to_next)
+	if to_next.length() <= distance:
+		person.position = _way_out[0]
+		_way_out.remove_at(0)
+	else:
+		person.position += to_next.normalized() * distance
 
 
 static func presence_dot(presence: String) -> StyleBoxFlat:

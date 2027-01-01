@@ -45,8 +45,8 @@ CHAT_WELCOME,Yakındakilere yazdığını yalnızca etrafındakiler duyar. Özel
 CHAT_ME,Ben,Me
 CHAT_WHISPER_FROM,%s fısıldıyor,%s whispers
 CHAT_WHISPER_TO,%s kişisine fısıltı,Whisper to %s
-CHAT_JOINED,%s ofise geldi.,%s came in.
-CHAT_LEFT,%s ofisten ayrıldı.,%s left.
+CHAT_JOINED,%s kapıdan girdi.,%s came in through the door.
+CHAT_LEFT,%s ofisten çıktı.,%s left the office.
 CHAT_NOT_FOUND,"""%s"" adında biri ofiste yok.","Nobody called ""%s"" is in the office."
 CHAT_WHISPER_USAGE,Fısıldamak için: /w isim mesaj,To whisper: /w name message
 HEARD_BY_NOBODY,Şu anda seni duyan yok,Nobody can hear you right now
@@ -68,7 +68,7 @@ LOOK_PANTS,Alt,Bottoms
 SAVE,Kaydet,Save
 CANCEL,Vazgeç,Cancel
 SIGN_OUT,Çıkış yap,Sign out
-CONTROLS_HINT,WASD veya fare: yürü · E: otur · Enter: yaz · 1-6: tepki · M: mikrofon · G: oyun · R: taş kağıt makas,WASD or mouse: walk · E: sit · Enter: chat · 1-6: react · M: microphone · G: game · R: rock paper scissors
+CONTROLS_HINT,WASD veya fare: yürü · E: etkileşim (basılı tut: daha fazlası) · Enter: yaz · 1-6: tepki · M: mikrofon,WASD or mouse: walk · E: interact (hold for more) · Enter: chat · 1-6: react · M: microphone
 ZONE_MEETINGA,Toplantı Odası A,Meeting Room A
 ZONE_MEETINGB,Toplantı Odası B,Meeting Room B
 ZONE_FOCUS,Odak Odası,Focus Room
@@ -178,7 +178,6 @@ ERROR_CAPTIONS_FAILED,Bu tarayıcı altyazı oluşturamadı.,This browser couldn
 ZONE_GAMES,Oyun Alanı,Game Corner
 GAME_TIC_TAC_TOE,XOX,Tic-tac-toe
 GAME_CONNECT_FOUR,Dörtle,Connect four
-GAME_OPEN,%s (G),%s (G)
 GAME_CLOSE,Kapat,Close
 GAME_SIT,Oyuna katıl,Join the game
 GAME_STAND_UP,Oyundan çık,Leave the game
@@ -263,7 +262,7 @@ LAB_STAGE,Sahne,Stage
 LAB_RAISEHAND,El kaldırma,Raising a hand
 ERROR_NOBODY_NEAR,Yakınında oynayabilecek kimse yok.,Nobody near you can play right now.
 ERROR_NOBODY_PLAYED,Taş kağıt makas için kimse katılmadı.,Nobody joined your rock paper scissors.
-HANDS_START,Taş kağıt makas (R),Rock paper scissors (R)
+HANDS_START,Taş kağıt makas,Rock paper scissors
 HANDS_CHOOSE,Elini seç,Choose your hand
 HANDS_ASKED,%s taş kağıt makas oynuyor!,%s plays rock paper scissors!
 HANDS_HINT,Yakınındaki herkes katılabilir.,Everyone near you can join.
@@ -273,3 +272,47 @@ HAND_PAPER,Kağıt,Paper
 HAND_SCISSORS,Makas,Scissors
 CHAT_HANDS_WON,Taş kağıt makası kazanan: %s,"Rock paper scissors, won by: %s"
 CHAT_HANDS_DRAW,Taş kağıt makas berabere bitti.,Rock paper scissors ended in a draw.
+CHAT_BACK,%s geri bağlandı.,%s is back.
+CHAT_LOST,%s bağlantısını kaybetti.,%s lost the connection.
+CONNECTION_LOST,Bağlantı koptu…,Connection lost…
+ZONE_OUTSIDE,Dışarısı,Outside
+DO_SIT,Otur,Sit
+DO_STAND,Kalk,Stand up
+DO_COFFEE,Kahve ısmarla,Offer a coffee
+DO_TAKE_COFFEE,Kahve al,Have a coffee
+DO_GREET,%s: selam ver,Greet %s
+DO_LEAVE,Ofisten çık,Leave the office
+DO_WAVE,El salla,Wave
+DO_BUBBLE,Baloncuk aç,Start a bubble
+DO_BUBBLE_LEAVE,Balondan çık,Leave the bubble
+DO_HANDS,Taş kağıt makas,Rock paper scissors
+DO_LIKE,Beğen,Like
+DO_LAUGH,Gül,Laugh
+DO_HEART,Kalp,Heart
+DO_ASK,Soru,Question
+VIEW_TO_QUICK,Hızlı görünüm,Quick view
+VIEW_TO_GAME,Oyuna geç,Go to the game
+VIEW_QUICK,Hızlı kullanım,Quick view
+VIEW_GAME,Oyun içi,In the game
+VIEW_QUICK_HINT,Kanallar ve odalar liste hâlinde; oyun köşede,Channels and rooms in lists with the game in a corner
+VIEW_GAME_HINT,Ofiste kendin yürürsün,You walk through the office yourself
+ENTER_OFFICE,Kapıdan gir,Come in
+QUICK_CHANNELS,YAZI KANALLARI,TEXT CHANNELS
+QUICK_ROOMS,ODALAR,ROOMS
+PLAN_SHOW,Kat planı,Floor plan
+PLAN_SHOW_LIST,Liste,List
+TAB_CHAT,Sohbet,Chat
+TAB_ROOMS,Odalar,Rooms
+TAB_PEOPLE,Kişiler,People
+ROOM_ON_THE_WAY,yoldasın,on your way
+ROOM_GO,Karakterin oraya yürüyüp oturur,Your character walks there and sits down
+ROOM_GO_LOCKED,Kilitli: karakterin gidip kapıyı çalar,Locked: your character goes there and knocks
+ROOM_WALKING,Karakterin yürüyor…,Your character is walking…
+ROOM_WAITING,Kapıyı çaldın. İçeri alınmayı bekliyorsun…,You knocked and wait to be let in…
+ROOM_GO_BACK,Odadan çık,Leave the room
+NEARBY_HINT,Yazdığını yalnızca etrafındakiler görür,Only people around you see what you write
+WHISPER_HINT,Aranızda kalır ve saklanmaz,Stays between you two and is not stored
+CHANNEL_HINT,Ofisteki herkes görür,Everyone in the office sees this
+STATE_IN_VOICE,Ses bağlı · %s,In voice · %s
+STATE_NOT_IN_VOICE,Seste değilsin,Not in voice
+ROSTER_VISIT,Yanına git,Go there

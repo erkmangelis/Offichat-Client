@@ -29,6 +29,10 @@ var look: Look
 var position: Vector2
 var facing := "down"
 var pose := "idle"
+## Set on leaving: whether the connection broke, instead of the person going.
+var is_lost := false
+## Set on joining: whether they go on in place after losing the connection.
+var is_back := false
 
 
 static func from_message(data: Dictionary) -> Person:

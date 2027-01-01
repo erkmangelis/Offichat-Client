@@ -25,6 +25,8 @@ func _log_text() -> String:
 func test_every_map_object_has_a_picture() -> void:
 	var data: Dictionary = load_json("res://tests/fixtures/welcome.json")["map"]
 	for item: Dictionary in data["objects"]:
+		if item["type"] == "door":
+			continue # DoorView draws it.
 		var path := "res://assets/furniture/%s" % item["type"]
 		check(
 			ResourceLoader.exists("%s.png" % path) or ResourceLoader.exists("%s_%s.png" % [path, item["facing"]]),

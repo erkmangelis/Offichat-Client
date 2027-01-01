@@ -43,8 +43,13 @@ window.offichatCameraView = (function () {
 		if (tile.parentElement !== parent) {
 			parent.append(tile);
 		}
-		tile.style.left = place ? `${place[0] * 100}%` : '';
-		tile.style.top = place ? `${place[1] * 100}%` : '';
+		const [left, top, width, height] = (place ?? []).map((part) => `${part * 100}%`);
+		tile.style.left = left ?? '';
+		tile.style.top = top ?? '';
+		// In the quick interface the picture fills a box. In the office it is a circle above the person.
+		tile.classList.toggle('box', width !== undefined);
+		tile.style.width = width ?? '';
+		tile.style.height = height ?? '';
 	}
 
 	function createLayer(id) {
@@ -70,7 +75,7 @@ window.offichatCameraView = (function () {
 			}
 			cameras.filter(({ id }) => !shown.has(id)).forEach(add);
 		},
-		/** Person id to [x, y] in parts of the page. */
+		/** Person id to [x, y] or [x, y, width, height], in parts of the page. */
 		place(newPlaces) {
 			places = newPlaces;
 			[...shown.keys()].forEach(arrange);

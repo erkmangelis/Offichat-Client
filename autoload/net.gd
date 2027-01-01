@@ -25,9 +25,12 @@ const _ASLEEP_SECONDS := 1.0
 var stats := ConnectionStats.new()
 
 var _socket: WebSocketPeer
+## The last connection, until the server knows that we left. Otherwise it would think that the connection broke.
+var _closing: WebSocketPeer
 var _said_hello := false
 var _attempt := 0
 var _retry_in := 0.0
+var _is_open := false
 
 
 func _ready() -> void:
@@ -35,16 +38,18 @@ func _ready() -> void:
 
 
 func open() -> void:
+	_is_open = true
 	_attempt = 0
 	stats = ConnectionStats.new()
 	_connect()
 
 
 func close() -> void:
-	set_process(false)
 	if _socket != null:
 		_socket.close()
+		_closing = _socket
 		_socket = null
+	_is_open = false
 	stats.handle_disconnected()
 
 
@@ -68,6 +73,13 @@ func _connect() -> void:
 
 
 func _process(delta: float) -> void:
+	if _closing != null:
+		_closing.poll()
+		if _closing.get_ready_state() == WebSocketPeer.STATE_CLOSED:
+			_closing = null
+	if not _is_open:
+		set_process(_closing != null)
+		return
 	if _socket == null:
 		_retry_in -= delta
 		if _retry_in <= 0.0:
@@ -119,7 +131,7 @@ func _handle_closed(code: int) -> void:
 	stats.handle_disconnected()
 	if _FINAL_CLOSE_CODES.has(code):
 		_socket = null
-		set_process(false)
+		_is_open = false
 		ended.emit(_FINAL_CLOSE_CODES[code])
 	else:
 		_schedule_retry()

@@ -1,0 +1,194 @@
+extends TestCase
+## The door, the key for everything, and the quick interface. In the fixture we are 1, Ayşe (2) is near and Mehmet
+## Ali (3) sits in meeting room A.
+
+const _SCENE := "res://scenes/office/office.tscn"
+
+var _scene: Node
+
+
+func tear_down() -> void:
+	if _scene != null:
+		_scene.free()
+	Settings.view = "game"
+	Office.leave()
+
+
+func _open(view := "game", changes := {}) -> void:
+	var welcome: Dictionary = load_json("res://tests/fixtures/welcome.json")
+	welcome["lab"] = Talk.FEATURES
+	welcome.merge(changes, true)
+	Office.handle_message(welcome)
+	Talk.handle_message(welcome)
+	Settings.view = view
+	_scene = load(_SCENE).instantiate()
+	tree.root.add_child(_scene)
+	await frames(2)
+
+
+func _key(keycode: Key, pressed := true) -> void:
+	var key := InputEventKey.new()
+	key.physical_keycode = keycode
+	key.pressed = pressed
+	tree.root.push_input(key)
+
+
+func _log_text() -> String:
+	return (_scene.get_node("%Chat").get_node("%Log") as RichTextLabel).get_parsed_text()
+
+
+func _zone(id: String) -> OfficeMap.Zone:
+	return Office.map.zones.filter(func(zone: OfficeMap.Zone) -> bool: return zone.id == id)[0]
+
+
+## Walks without waiting for real time.
+func _walk(seconds: float) -> void:
+	for i in int(seconds * 20):
+		(_scene.get_node("%Walker") as Walker)._physics_process(0.05)
+		(_scene.get_node("%Guide") as Guide)._process(0.05)
+
+
+func test_we_come_in_through_the_door() -> void:
+	var players: Array = load_json("res://tests/fixtures/welcome.json")["players"]
+	players[0].merge({"x": 344.0, "y": 504.0}, true)
+	await _open("game", {"players": players, "walkTo": {"x": 20.0, "y": 24.0}})
+	check((_scene.get_node("%Walker") as Walker).is_walking(), "on the way")
+	_walk(4.0)
+	check_equal(Office.map.tile_at(Office.me.position), Vector2i(20, 24))
+
+
+func test_whoever_leaves_walks_out() -> void:
+	await _open()
+	var avatar: Avatar = _scene._avatars[2]
+	Office.handle_message({"t": "left", "id": 2.0, "lost": false})
+	check(_log_text().contains(tr("CHAT_LEFT") % "Ayşe"), "the chat says it")
+	avatar._process(0.1)
+	check_equal(avatar.person.pose, "walk")
+	for i in 400:
+		if avatar._way_out.is_empty():
+			break
+		avatar._process(0.05)
+	check_equal(Office.map.zone_at(avatar.person.position).id, "outside")
+	avatar._process(1.0)
+	await frames(2)
+	check(not is_instance_valid(avatar) and _scene._leavers.is_empty(), "gone")
+
+
+func test_whoever_loses_the_connection_waits_and_may_come_back() -> void:
+	await _open()
+	var avatar: Avatar = _scene._avatars[3]
+	var pose := avatar.person.pose
+	Talk.handle_message({"t": "rooms", "locked": ["meetingA"]})
+	Office.handle_message({"t": "left", "id": 3.0, "lost": true})
+	check(_log_text().contains(tr("CHAT_LOST") % "Mehmet Ali"), "the chat says it")
+	avatar._process(1.0)
+	check_equal(avatar.person.pose, pose, "still there")
+	check(not avatar._way_out.is_empty(), "a lock keeps nobody in")
+	var player: Dictionary = load_json("res://tests/fixtures/welcome.json")["players"][2]
+	Office.handle_message({"t": "joined", "player": player, "back": true})
+	check(_log_text().contains(tr("CHAT_BACK") % "Mehmet Ali"), "the chat says it")
+	check(_scene._leavers.is_empty() and _scene._avatars.has(3), "one of them, not two")
+
+
+func test_a_tap_sits_down_and_holding_opens_the_wheel() -> void:
+	await _open()
+	var seat := Office.map.items.filter(func(item: OfficeMap.Item) -> bool: return item.type == "sofa")[0] as OfficeMap.Item
+	Office.me.position = Office.map.center_of(seat.tiles.position + Vector2i(0, 1))
+	var interaction: Interaction = _scene.get_node("%Interaction")
+	check_equal(interaction.best().label, tr("DO_SIT"))
+	_key(KEY_E)
+	_key(KEY_E, false)
+	_walk(1.0)
+	check_equal(Office.me.pose, "sit")
+	check_equal(interaction.best().label, tr("DO_STAND"))
+
+	_key(KEY_E)
+	interaction._process(0.5)
+	var wheel: ActionWheel = _scene.get_node("%Wheel")
+	check(wheel.visible, "open")
+	_key(KEY_E, false)
+	check(wheel.visible and Office.me.pose == "sit", "letting go does nothing more")
+	_key(KEY_ESCAPE)
+	check(not wheel.visible and not interaction.is_wheel_open, "closed")
+
+
+func test_the_wheel_knows_who_is_near() -> void:
+	await _open()
+	Office.me.position = Office.people[2].position + Vector2(16, 0)
+	var labels: Array = (_scene.get_node("%Interaction") as Interaction).choices().map(
+		func(action: Interaction.Action) -> String: return action.label)
+	check(labels.has(tr("ROSTER_WHISPER")) and labels.has(tr("DO_HANDS")), "with somebody")
+	Office.me.position = Office.map.center_of(Vector2i(2, 25))
+	labels = (_scene.get_node("%Interaction") as Interaction).choices().map(
+		func(action: Interaction.Action) -> String: return action.label)
+	check(not labels.has(tr("ROSTER_WHISPER")) and labels.size() > 4, "alone")
+
+
+func test_a_click_on_a_room_walks_there_and_sits_down() -> void:
+	await _open("quick")
+	var quick: QuickView = _scene.get_node("%Quick")
+	check(quick.visible and quick.is_ancestor_of(_scene.get_node("%Chat")), "the panels moved")
+	var start := Office.map.tile_at(Office.me.position)
+	quick._choose_room(_zone("meetingA"))
+	_walk(12.0)
+	check_equal(Office.map.zone_at(Office.me.position).id, "meetingA")
+	check_equal(Office.me.pose, "sit")
+	quick._process(1.0)
+	check_equal(quick._tiles_by_id.size(), 2, "Mehmet Ali and we")
+	(_scene.get_node("%Guide") as Guide).go_back()
+	_walk(12.0)
+	check_equal(Office.map.tile_at(Office.me.position), start)
+
+
+func test_a_locked_room_makes_us_knock() -> void:
+	await _open("quick", {"lockedRooms": ["meetingA"]})
+	var guide: Guide = _scene.get_node("%Guide")
+	guide.go_to_zone(_zone("meetingA"))
+	_walk(12.0)
+	check(Talk.is_waiting and guide.target != null, "knocked")
+	Talk.handle_message({"t": "knockEnded", "id": 1.0, "allowed": true, "room": "meetingA"})
+	_walk(6.0)
+	check_equal(Office.map.zone_at(Office.me.position).id, "meetingA")
+	check_equal(Office.me.pose, "sit")
+
+
+func test_the_way_ends_when_nobody_lets_us_in() -> void:
+	await _open("quick", {"lockedRooms": ["meetingA"]})
+	var guide: Guide = _scene.get_node("%Guide")
+	guide.go_to_zone(_zone("meetingA"))
+	_walk(12.0)
+	Talk.handle_message({"t": "knockEnded", "id": 1.0, "allowed": false, "room": "meetingA"})
+	_walk(1.0)
+	check(guide.target == null and not Talk.is_waiting, "gave up")
+
+
+func test_each_channel_has_its_own_log() -> void:
+	await _open("quick")
+	var quick: QuickView = _scene.get_node("%Quick")
+	check(_log_text().contains("Günaydın"), "old messages are in the first channel")
+	Office.handle_message({
+		"t": "chat", "from": 2.0, "name": "Ayşe", "scope": "office", "text": "yeni taslak", "channel": "tasarım",
+		"at": "2026-12-31T09:41:00Z"})
+	Office.handle_message({"t": "chat", "from": 2.0, "name": "Ayşe", "scope": "whisper", "text": "psst", "to": 1.0, "at": ""})
+	check(not _log_text().contains("yeni taslak") and not _log_text().contains("psst"), "not here")
+	check_equal(quick._unread.get("#tasarım"), 1)
+	quick._show_conversation("#tasarım")
+	check(_log_text().contains("yeni taslak") and not _log_text().contains("Günaydın"), "here")
+	quick.open_whisper(Office.people[2])
+	check(_log_text().contains("psst") and quick._unread.is_empty(), "whispers too")
+	_scene.show_view("game")
+	check(_log_text().contains("yeni taslak") and _log_text().contains("#tasarım"), "the game has everything in one log")
+
+
+func test_the_panels_go_back_to_where_they_were() -> void:
+	await _open()
+	var chat: Control = _scene.get_node("%Chat")
+	var before := chat.get_global_rect()
+	_scene.show_view("quick")
+	await frames(2)
+	check(not before.is_equal_approx(chat.get_global_rect()), "moved")
+	check_equal(Settings.view, "quick")
+	_scene.show_view("game")
+	await frames(2)
+	check_equal(chat.get_global_rect(), before)
+	check_equal((_scene.get_node("%VoiceBar") as Control).get_parent().name, &"Dock")

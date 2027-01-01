@@ -4,6 +4,9 @@ extends VBoxContainer
 
 const _HAND_SIZE := Vector2(92, 84)
 
+## Off where the wheel of the E key has it.
+var offers_start := true
+
 var _is_open := false
 var _shown_by := 0
 var _buttons: Dictionary[String, Button] = {}
@@ -40,7 +43,7 @@ func _process(_delta: float) -> void:
 	if not can_play:
 		_is_open = false
 	_panel.visible = _is_open
-	_start.visible = can_play and not _is_open
+	_start.visible = can_play and not _is_open and (offers_start or Hands.by != 0)
 	if _is_open:
 		_refresh()
 
@@ -52,9 +55,6 @@ func toggle() -> void:
 
 ## Whether the key was for us. The numbers choose a hand while the panel waits for one.
 func handle_key(event: InputEvent) -> bool:
-	if event.is_action_pressed("play_hands"):
-		toggle()
-		return true
 	if not _is_open or Hands.has_chosen():
 		return false
 	var hands := Avatar.HANDS.keys()

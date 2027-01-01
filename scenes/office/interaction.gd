@@ -1,0 +1,214 @@
+class_name Interaction
+extends Node2D
+## What the one key for everything does. A tap does what is most likely here, and a button above the thing says
+## what that is. Holding the key opens a wheel with the other choices.
+
+signal wheel_requested(actions: Array[Action])
+signal wheel_closed
+signal whisper_requested(person: Person)
+signal hands_requested
+signal reach_requested
+signal leave_requested
+
+## In tiles. A little less than what the server accepts for games.
+const _GAME_REACH := 3.0
+const _PERSON_REACH := 2.2
+const _COFFEE_REACH := 2.0
+const _DOOR_REACH := 2.0
+const _HOLD_SECONDS := 0.38
+## People stand close to chairs and tables all the time, so things come first.
+const _PERSON_HANDICAP := 1.5
+const _ACTION_COUNT := 6
+
+
+class Action:
+	extends RefCounted
+	var label: String
+	var icon: Texture2D
+	var run: Callable
+	## Where on the map it is, for the button above it.
+	var place: Vector2
+	## Without a button above it.
+	var is_quiet := false
+
+	func _init(new_label: String, new_icon: Texture2D, new_run: Callable, new_place := Vector2.ZERO) -> void:
+		label = new_label
+		icon = new_icon
+		run = new_run
+		place = new_place
+
+
+var walker: Walker
+## Off in the quick interface. The button above things still works there.
+var has_key := true
+var is_wheel_open := false
+
+var _held := -1.0
+var _best: Action
+var _button := Button.new()
+
+
+func _ready() -> void:
+	z_index = 20
+	_button.focus_mode = Control.FOCUS_NONE
+	_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_button.pressed.connect(tap)
+	_button.hide()
+	add_child(_button)
+
+
+func _process(delta: float) -> void:
+	if Office.me == null:
+		return
+	if _held >= 0.0:
+		_held += delta
+		if _held >= _HOLD_SECONDS:
+			_held = -1.0
+			wheel_requested.emit(choices())
+	_best = best() if Games.table < 0 and not is_wheel_open and not _is_on_the_way() else null
+	_button.visible = _best != null and not _best.is_quiet
+	if not _button.visible:
+		return
+	_button.text = ("E   " if has_key else "") + _best.label
+	_button.reset_size()
+	# The map is drawn larger than the interface.
+	scale = Vector2.ONE / get_viewport().get_camera_2d().zoom if get_viewport().get_camera_2d() != null else Vector2.ONE
+	position = _best.place - Vector2(_button.size.x / 2.0, _button.size.y) * scale
+
+
+## What a tap would do now, for the button on the screen.
+func hint() -> String:
+	return _best.label if _best != null else ""
+
+
+func press() -> void:
+	if is_wheel_open:
+		wheel_closed.emit()
+	elif _held < 0.0:
+		_held = 0.0
+
+
+func release() -> void:
+	if _held >= 0.0:
+		_held = -1.0
+		tap()
+
+
+func tap() -> void:
+	if Games.table >= 0:
+		# Nobody should fall out of a running game by accident.
+		if Games.my_seat().is_empty() or not Games.is_playing():
+			Games.close()
+		return
+	var action := best()
+	if action != null:
+		action.run.call()
+
+
+## The most likely thing to do here, or null.
+func best() -> Action:
+	var me := Office.me
+	var tile_size := Office.map.tile_size
+	var room := Talk.room_ahead()
+	if room != null and not Talk.is_waiting:
+		return Action.new(
+			tr("ROOM_KNOCK"), preload("res://assets/ui/lock.png"), Talk.knock_on_room.bind(room),
+			me.position - Vector2(0, 60))
+
+	var found: Action = null
+	var shortest := INF
+	for i in Office.map.items.size():
+		var item := Office.map.items[i]
+		var place := item.center(tile_size)
+		var distance := place.distance_to(me.position)
+		var reach := _GAME_REACH if item.game != "" else _COFFEE_REACH if item.type == "coffeeMachine" else 0.0
+		if distance > reach * tile_size or distance >= shortest:
+			continue
+		shortest = distance
+		if item.game != "":
+			found = Action.new(
+				tr(Games.title(item.game)), preload("res://assets/ui/game.png"), Games.open.bind(i),
+				place - Vector2(0, 24))
+		else:
+			found = Action.new(
+				tr("DO_TAKE_COFFEE"), Avatar.EMOTES["coffee"], _emote.bind("coffee"), place - Vector2(0, 24))
+	if me.pose == "sit":
+		# The button would always be there, above somebody who only sits.
+		if found == null or found.icon != preload("res://assets/ui/game.png"):
+			found = Action.new(tr("DO_STAND"), preload("res://assets/ui/seat.png"), walker.stand_up)
+			found.is_quiet = true
+		return found
+
+	var seat: Variant = Walker.seat_near()
+	if seat != null:
+		var place := Office.map.center_of(seat)
+		if place.distance_to(me.position) < shortest:
+			shortest = place.distance_to(me.position)
+			found = Action.new(
+				tr("DO_SIT"), preload("res://assets/ui/seat.png"), walker.go_to.bind(seat), place - Vector2(0, 20))
+	var person := person_near()
+	if person != null and person.position.distance_to(me.position) * _PERSON_HANDICAP < shortest:
+		found = Action.new(
+			tr("DO_GREET") % person.display_name, Avatar.EMOTES["wave"], _emote.bind("wave"),
+			person.position - Vector2(0, 42))
+	if found == null and Office.map.has_door:
+		var door := Office.map.door_position()
+		if door.distance_to(me.position) <= _DOOR_REACH * tile_size:
+			found = Action.new(
+				tr("DO_LEAVE"), preload("res://assets/ui/door.png"), leave_requested.emit, door - Vector2(0, 26))
+	return found
+
+
+## For the wheel: what we can do with the person next to us, or by ourselves.
+func choices() -> Array[Action]:
+	var result: Array[Action] = []
+	var person := person_near()
+	result.append(Action.new(tr("DO_WAVE"), Avatar.EMOTES["wave"], _emote.bind("wave")))
+	if person != null:
+		result.append(Action.new(
+			tr("ROSTER_WHISPER"), preload("res://assets/ui/chat.png"), whisper_requested.emit.bind(person)))
+		if Voice.is_available() and Office.can_call() and not person.in_call:
+			result.append(Action.new(tr("ROSTER_CALL"), preload("res://assets/voice/call.png"), Office.start_call.bind(person)))
+		if Talk.has("bubbles") and Voice.connected:
+			var is_in := Office.me.bubble >= 0
+			result.append(Action.new(
+				tr("DO_BUBBLE_LEAVE" if is_in else "DO_BUBBLE"), preload("res://assets/voice/reach.png"),
+				Talk.set_bubble.bind(not is_in)))
+	if Hands.by != 0 or Hands.can_start():
+		result.append(Action.new(tr("DO_HANDS"), Avatar.HANDS["scissors"], hands_requested.emit))
+	if person != null:
+		result.append(Action.new(tr("DO_COFFEE"), Avatar.EMOTES["coffee"], _emote.bind("coffee")))
+	var others: Array[Action] = []
+	if Talk.has("raiseHand"):
+		var is_up := Office.me.hand_up
+		others.append(Action.new(
+			tr("HAND_LOWER" if is_up else "HAND_RAISE"), preload("res://assets/voice/hand.png"), Talk.raise_hand.bind(not is_up)))
+	if Voice.connected:
+		others.append(Action.new(tr("REACH_TITLE"), preload("res://assets/voice/reach.png"), reach_requested.emit))
+	others.append(Action.new(tr("DO_LIKE"), Avatar.EMOTES["thumbsUp"], _emote.bind("thumbsUp")))
+	others.append(Action.new(tr("DO_LAUGH"), Avatar.EMOTES["laugh"], _emote.bind("laugh")))
+	others.append(Action.new(tr("DO_HEART"), Avatar.EMOTES["heart"], _emote.bind("heart")))
+	others.append(Action.new(tr("DO_ASK"), Avatar.EMOTES["question"], _emote.bind("question")))
+	for action in others:
+		if result.size() < _ACTION_COUNT:
+			result.append(action)
+	return result
+
+
+func _is_on_the_way() -> bool:
+	return walker != null and walker.is_walking()
+
+
+func person_near() -> Person:
+	var nearest: Person = null
+	var shortest := _PERSON_REACH * Office.map.tile_size
+	for person in Office.listeners():
+		var distance := person.position.distance_to(Office.me.position)
+		if distance <= shortest:
+			nearest = person
+			shortest = distance
+	return nearest
+
+
+func _emote(emote: String) -> void:
+	Net.send("emote", {"emote": emote})

@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/office/reach_view.gd" id="reach"]
 [ext_resource type="Script" path="res://scenes/office/office_scene.gd" id="1"]
@@ -12,8 +12,11 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/connection_panel.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/ui/voice_bar.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/games/game_panel.tscn" id="11"]
-[ext_resource type="Script" path="res://scenes/games/table_prompts.gd" id="12"]
+[ext_resource type="Script" path="res://scenes/office/interaction.gd" id="12"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hands_panel.tscn" id="13"]
+[ext_resource type="Script" path="res://scenes/office/guide.gd" id="14"]
+[ext_resource type="Script" path="res://scenes/ui/quick_view.gd" id="15"]
+[ext_resource type="Script" path="res://scenes/ui/action_wheel.gd" id="16"]
 
 [node name="OfficeScene" type="Node2D"]
 script = ExtResource("1")
@@ -25,7 +28,7 @@ script = ExtResource("2")
 [node name="ReachView" type="Node2D" parent="."]
 script = ExtResource("reach")
 
-[node name="TablePrompts" type="Node2D" parent="."]
+[node name="Interaction" type="Node2D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("12")
 
@@ -33,11 +36,49 @@ script = ExtResource("12")
 unique_name_in_owner = true
 script = ExtResource("3")
 
+[node name="Guide" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("14")
+
 [node name="Camera" type="Camera2D" parent="."]
 unique_name_in_owner = true
 zoom = Vector2(3, 3)
 
 [node name="Hud" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+
+[node name="Quick" type="Control" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("15")
+
+[node name="Top" type="HBoxContainer" parent="Hud"]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_right = -16.0
+offset_top = 16.0
+grow_horizontal = 0
+theme_override_constants/separation = 8
+
+[node name="People" type="Button" parent="Hud/Top"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+
+[node name="ToQuick" type="Button" parent="Hud/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+focus_mode = 0
+text = "VIEW_TO_QUICK"
 
 [node name="Connection" parent="Hud" instance=ExtResource("9")]
 unique_name_in_owner = true
@@ -45,7 +86,9 @@ offset_left = 16.0
 offset_top = 16.0
 
 [node name="Room" type="PanelContainer" parent="Hud"]
+unique_name_in_owner = true
 offset_left = 124.0
+theme_type_variation = &"PillPanel"
 offset_top = 16.0
 mouse_filter = 2
 script = ExtResource("8")
@@ -55,11 +98,12 @@ layout_mode = 2
 
 [node name="Roster" parent="Hud" instance=ExtResource("5")]
 unique_name_in_owner = true
+visible = false
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -276.0
-offset_top = 16.0
+offset_left = -316.0
+offset_top = 64.0
 offset_right = -16.0
 grow_horizontal = 0
 
@@ -100,18 +144,37 @@ offset_bottom = -94.0
 grow_horizontal = 0
 grow_vertical = 0
 
-[node name="VoiceBar" parent="Hud" instance=ExtResource("10")]
+[node name="Dock" type="HBoxContainer" parent="Hud"]
 unique_name_in_owner = true
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
+offset_left = 46.0
+offset_right = 46.0
 offset_bottom = -40.0
 grow_horizontal = 2
 grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="VoiceBar" parent="Hud/Dock" instance=ExtResource("10")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Interact" type="Button" parent="Hud/Dock"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(92, 60)
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+theme_type_variation = &"AccentButton"
+text = "E"
 
 [node name="Controls" type="Label" parent="Hud"]
+unique_name_in_owner = true
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
@@ -136,6 +199,15 @@ offset_top = -60.0
 offset_bottom = -60.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="Wheel" type="Control" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("16")
 
 [node name="Banner" type="PanelContainer" parent="Hud"]
 unique_name_in_owner = true

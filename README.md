@@ -18,13 +18,25 @@ godot --path . -- --server=https://ofis.example.com
 | Tuş | İş |
 | --- | --- |
 | WASD, ok tuşları veya fareyle tıklama | Yürü |
-| E veya koltuğa tıklama | Otur / kalk |
+| E | En olası iş: otur, kalk, oyunu aç, kapıyı çal, selam ver, kahve al, ofisten çık |
+| E basılı | Diğer seçenekler bir çarkta; 1-6 ya da fareyle seç, Esc ile kapat |
 | Enter / Esc | Sohbete yaz / bırak |
 | 1-6 | Tepki ver |
 | M | Seste mikrofonu aç / kapat; bas konuş açıksa konuşmak için basılı tut |
-| R | Yakındakilerle taş kağıt makas; eli 1-3 ya da fareyle seç |
 | F3 veya sol üstteki ping | Bağlantı istatistiklerini aç / kapat |
 | `/w isim mesaj` veya listede birine tıklama | Fısılda |
+
+## İki arayüz
+
+Giriş ekranında seçilir, sonra sağ üstteki düğmelerle istediğin an değişir:
+
+- **Oyun içi:** ofiste kendin yürürsün; tek etkileşim tuşu E'dir (`scenes/office/interaction.gd`).
+- **Hızlı kullanım:** solda yazı kanalları ve odalar (liste ya da kat planı), ortada sohbet, köşede canlı oyun. Bir odaya
+  tıklayınca karakterin yürüyüp oturur, sesli sohbete bağlanırsın; oda kilitliyse kapıyı çalar
+  (`scenes/ui/quick_view.gd`, `scenes/office/guide.gd`). Dik tutulan telefonda bunlar sekme olur.
+
+Gelen herkes kapıdan girer. Çıkan kişi kapıya yürüyüp öyle kaybolur; bağlantısı kopan önce birkaç saniye soluk hâlde
+bekler ve o sırada dönerse yerinde kalır.
 
 ## Testler
 
@@ -49,6 +61,7 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 | `web/web_game.js`, `web/games/2048` | Oyun salonundaki hazır oyun: Gabriele Cirulli'nin 2048'i (MIT) |
 | `addons/web_page_files` | Web çıktısına `voice.js`, `vendor` ve `games` dosyalarını kopyalayan eklenti |
 | `locale/strings.csv` | Türkçe ve İngilizce metinler |
+| `assets/fonts` | Figtree ve Jersey 15 (SIL Open Font License) |
 | `assets`, `tools/make_art.py` | Görseller ve onları çizen betik (Pillow gerekir) |
 
 Sahneler sunucuyla doğrudan konuşmaz: `Net` mesajları alır, `Office` durumu günceller ve sinyal gönderir.

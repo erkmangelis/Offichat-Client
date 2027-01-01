@@ -109,6 +109,13 @@ func _refresh_screens() -> void:
 		_screen_rows.add_child(row)
 
 
+## Opens the choices of who hears us.
+func open_talk() -> void:
+	if Voice.connected:
+		_settings.hide()
+		_talk.show()
+
+
 func _toggle_settings() -> void:
 	_talk.hide()
 	_settings.visible = not _settings.visible

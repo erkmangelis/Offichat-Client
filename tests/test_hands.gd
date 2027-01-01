@@ -8,6 +8,8 @@ func set_up() -> void:
 	Office.handle_message(load_json("res://tests/fixtures/welcome.json"))
 	_scene = load("res://scenes/office/office.tscn").instantiate()
 	tree.root.add_child(_scene)
+	# The wheel of the E key starts a round in the game's interface.
+	_scene.get_node("%Hands").offers_start = true
 
 
 func tear_down() -> void:
@@ -39,8 +41,8 @@ func _bubble_of(id: int) -> PanelContainer:
 
 func test_the_button_is_there_while_somebody_can_play() -> void:
 	check(_is_shown("Start") and not _is_shown("Panel"), "Ayşe is near")
-	_press(KEY_R)
-	check(_is_shown("Panel") and not _is_shown("Start"), "R opens the hands")
+	_scene.get_node("%Hands").toggle()
+	check(_is_shown("Panel") and not _is_shown("Start"), "opens the hands")
 	Office.people[2].presence = "busy"
 	check(not _is_shown("Start") and not _is_shown("Panel"), "she is busy")
 
@@ -60,7 +62,7 @@ func test_a_round_opens_by_itself_and_the_first_choice_counts() -> void:
 
 func test_a_closed_round_stays_closed() -> void:
 	_round([2.0])
-	_press(KEY_R)
+	_scene.get_node("%Hands").toggle()
 	_round([2.0, 3.0])
 	check(not _is_shown("Panel") and _is_shown("Start"), "we don't want to play")
 

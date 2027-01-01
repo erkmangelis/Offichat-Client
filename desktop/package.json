@@ -1,7 +1,7 @@
 {
   "name": "offichat-desktop",
   "productName": "Offichat",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Offichat in its own window, with a push-to-talk key that works everywhere",
   "author": "Offichat",
   "private": true,
