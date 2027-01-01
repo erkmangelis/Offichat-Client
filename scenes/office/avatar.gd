@@ -27,6 +27,7 @@ const VOICE_ICONS: Dictionary[String, Texture2D] = {
 	"deafened": preload("res://assets/voice/headphones_off.png"),
 }
 const _CALL := preload("res://assets/voice/call.png")
+const _SCREEN := preload("res://assets/voice/screen.png")
 const _ANNOUNCE := preload("res://assets/voice/announce.png")
 const SPEAKING_COLOR := Color("5fcf80")
 const _BUBBLE_COLOR := Color("b58cf2")
@@ -69,6 +70,7 @@ var _leaves_in := 0.0
 @onready var _name: Label = %Name
 @onready var _dot: Panel = %Dot
 @onready var _voice: TextureRect = %Voice
+@onready var _screen: TextureRect = %Screen
 @onready var _raised_hand: TextureRect = %RaisedHand
 @onready var _bubble: PanelContainer = %Bubble
 @onready var _text: Label = %Text
@@ -127,6 +129,8 @@ func refresh() -> void:
 	_dot.add_theme_stylebox_override("panel", presence_dot(person.presence))
 	_show_voice()
 	_raised_hand.visible = person.hand_up
+	_screen.texture = _SCREEN
+	_screen.visible = person.sharing
 
 
 ## Right above the name, and above what we are saying.
@@ -212,6 +216,7 @@ func leave() -> void:
 	_way_out = Office.map.find_way_out(person.position)
 	_bubble.hide()
 	_raised_hand.hide()
+	_screen.hide()
 	_voice.hide()
 	if person.is_lost:
 		_leaves_in = _LOST_SECONDS

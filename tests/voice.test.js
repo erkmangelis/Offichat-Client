@@ -114,7 +114,8 @@ function openPage(stored = {}) {
 		location: { host: 'office.example' },
 		addEventListener() {},
 		offichatScreenView: {
-			show(element, texts, onClose) { page.shown = { element, texts, onClose }; },
+			show(texts, onClose) { page.shown = { element: null, texts, onClose }; },
+			setPicture(element, text) { Object.assign(page.shown, { element, text }); },
 			hide() { page.shown = null; },
 		},
 		offichatCameraView: {
@@ -281,7 +282,7 @@ test('sound is always fetched, and a screen only while we watch it', async () =>
 	assert.deepEqual(page.reports.at(-1), { watching: 0 });
 });
 
-test('walking away from a screen closes it', async () => {
+test('walking away from a screen only pauses it, and its end closes it', async () => {
 	const page = openPage();
 	const socket = await page.enter();
 	const [room] = page.rooms;
@@ -289,9 +290,47 @@ test('walking away from a screen closes it', async () => {
 	room.publish(ali, 'screen_share');
 	assert.deepEqual(page.reports.at(-1), { screens: [] }, 'too far away to see it');
 	socket.say(hearing({ id: 2, volume: 1 }));
-	page.voice.watch(2, 'Ali', '', '');
+	page.voice.watch(2, 'Ali', '', '', 'Too far');
+	const screen = ali.trackPublications.get('screen_share');
 	socket.say(hearing());
+	assert.deepEqual(page.reports.at(-1), { screens: [] });
+	assert.ok(!page.reports.some((report) => report.watching === 0), 'still watching');
+	assert.equal(page.shown.text, 'Too far');
+	assert.equal(screen.subscribed, false);
+
+	socket.say(hearing({ id: 2, volume: 0.1 }));
+	assert.equal(screen.subscribed, true);
+	assert.equal(page.shown.text, '');
+
+	ali.trackPublications.delete('screen_share');
+	room.handlers.TrackUnpublished();
+	assert.equal(page.shown, null);
 	assert.deepEqual(page.reports.slice(-2), [{ watching: 0 }, { screens: [] }]);
+});
+
+test('a screen that is too far away can be opened and waits for us', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	const [room] = page.rooms;
+	const screen = room.publish(room.meet('2'), 'screen_share');
+	page.voice.watch(2, 'Ali', '', '', 'Too far');
+	assert.equal(page.shown.text, 'Too far');
+	assert.equal(screen.subscribed, false);
+	socket.say(hearing({ id: 2, volume: 1 }));
+	assert.equal(screen.subscribed, true);
+});
+
+test('the office hears that we share, and that we stopped', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	const told = () => socket.sent.filter(({ t }) => t === 'shareScreen').map(({ on }) => on);
+	page.voice.shareScreen(true);
+	await settle();
+	assert.deepEqual(told(), [true]);
+	page.rooms[0].handlers.LocalTrackUnpublished({ source: 'screen_share' });
+	page.voice.shareScreen(false);
+	await settle();
+	assert.deepEqual(told(), [true, false]);
 });
 
 test('ending our screen is not a microphone problem, and closing the question is no error', async () => {

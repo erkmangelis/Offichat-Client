@@ -48,6 +48,9 @@ window.offichatVoice = (function () {
 	// The id of the person whose screen we watch, and what the window around it says.
 	let watched = '';
 	let watchedTexts = {};
+	// Whether we are close enough to get its picture, and what the office knows about our own screen.
+	let isWatchedNear = false;
+	let isSharing = false;
 	// Person id to {volume, pan} of everyone we hear, and the ids of those who may hear us.
 	let hearing = new Map();
 	let heardBy = [];
@@ -243,7 +246,7 @@ window.offichatVoice = (function () {
 		});
 		created.on(RoomEvent.TrackPublished, (publication, participant) => {
 			fetchTrack(publication);
-			if (publication.source === 'screen_share_audio' && participant.identity === watched) {
+			if (publication.source === 'screen_share_audio' && participant.identity === watched && isWatchedNear) {
 				publication.setSubscribed(true);
 			}
 			reportScreens();
@@ -270,7 +273,7 @@ window.offichatVoice = (function () {
 				document.body.append(element);
 				updateRecording();
 			} else if (participant.identity === watched) {
-				window.offichatScreenView.show(element, watchedTexts, () => watch(''));
+				window.offichatScreenView.setPicture(element);
 			}
 		});
 		created.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((element) => element.remove()));
@@ -283,7 +286,7 @@ window.offichatVoice = (function () {
 			}
 			if (publication.source === 'screen_share') {
 				// Also when it was stopped with the browser's own button.
-				report({ sharing: false });
+				tellSharing(false);
 			} else if (wanted[publication.source] && publication !== endedCamera) {
 				wanted[publication.source] = false;
 				report({ [publication.source]: false, error: `${publication.source}_failed` });
@@ -315,6 +318,7 @@ window.offichatVoice = (function () {
 		room = null;
 		updateCaptions();
 		watched = '';
+		isSharing = false;
 		window.offichatScreenView.hide();
 		window.offichatCameraView.show([]);
 		if (old) {
@@ -401,14 +405,32 @@ window.offichatVoice = (function () {
 		room?.remoteParticipants.get(id)?.getTrackPublication('screen_share_audio')?.setSubscribed(on);
 	}
 
-	/** Tells the game whose screens we could watch, and stops watching one that is gone. */
+	/** Everyone in the office sees who shares, also those who can't watch it from where they are. */
+	function tellSharing(on) {
+		report({ sharing: on });
+		if (on !== isSharing && server?.readyState === window.WebSocket.OPEN) {
+			server.send(JSON.stringify({ t: 'shareScreen', on }));
+		}
+		isSharing = on;
+	}
+
+	/**
+	 * Tells the game whose screens we could watch from here. Out of reach the window stays and waits, so that
+	 * a few steps don't end it. It only closes when the sharing is over.
+	 */
 	function reportScreens() {
 		if (!room) {
 			return;
 		}
 		const screens = [...hearing.keys()].filter(screenOf);
-		if (watched && !screens.includes(watched)) {
-			watch('');
+		if (watched) {
+			if (!screenOf(watched)) {
+				watch('');
+			} else if (isWatchedNear !== screens.includes(watched)) {
+				isWatchedNear = !isWatchedNear;
+				fetchScreen(watched, isWatchedNear);
+				window.offichatScreenView.setPicture(null, isWatchedNear ? '' : watchedTexts.away);
+			}
 		}
 		report({ screens: screens.map(Number) });
 	}
@@ -421,7 +443,12 @@ window.offichatVoice = (function () {
 		window.offichatScreenView.hide();
 		watched = screenOf(id) ? id : '';
 		watchedTexts = texts;
-		fetchScreen(watched, true);
+		if (watched) {
+			isWatchedNear = hearing.has(watched);
+			window.offichatScreenView.show(texts, () => watch(''));
+			window.offichatScreenView.setPicture(null, isWatchedNear ? '' : texts.away);
+			fetchScreen(watched, isWatchedNear);
+		}
 		report({ watching: Number(watched) });
 	}
 
@@ -448,7 +475,7 @@ window.offichatVoice = (function () {
 				selfBrowserSurface: 'exclude',
 			}, { audioPreset: window.LivekitClient.AudioPresets.musicStereo });
 			if (current === room) {
-				report({ sharing: current.localParticipant.isScreenShareEnabled });
+				tellSharing(current.localParticipant.isScreenShareEnabled);
 			}
 		} catch (error) {
 			// Closing the browser's question is an answer too, and not a mistake. When the computer itself
@@ -806,9 +833,10 @@ window.offichatVoice = (function () {
 		},
 		canRecord: () => window.offichatRecorder.isSupported(),
 		setRecording,
-		/** 0 stops watching. The texts are for the buttons of the window. */
-		watch(id, title, enlarge, close) {
-			watch(id ? String(id) : '', { title, enlarge, close });
+		coverScreen: (on) => window.offichatScreenView.cover(on),
+		/** 0 stops watching. The texts are for the window: its title, its buttons, and what it says out of reach. */
+		watch(id, title, enlarge, close, away) {
+			watch(id ? String(id) : '', { title, enlarge, close, away });
 		},
 		getPreferences: () => JSON.stringify(preferences),
 		setPreference(name, on) {

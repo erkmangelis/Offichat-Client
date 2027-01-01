@@ -3,6 +3,8 @@ extends Node2D
 ## own one we walk around ourselves, and in the quick one the game is in a corner and the panels are in QuickView.
 
 const _AUTH_SCENE := "res://scenes/auth/auth_screen.tscn"
+## Above the field that we type in, in the quick interface.
+const _HANDS_BOTTOM := -124.0
 const _AUTH_SCREEN := preload("res://scenes/auth/auth_screen.gd")
 const _AVATAR_SCENE := preload("res://scenes/office/avatar.tscn")
 
@@ -60,6 +62,7 @@ func _ready() -> void:
 	_roster.visit_requested.connect(_guide.go_to_person)
 	_hands.offers_start = false
 	_guide.walker = _walker
+	Voice.approach_requested.connect(_guide.go_to_person)
 	_interaction.walker = _walker
 	_walker.steered.connect(_guide.cancel)
 	_interaction.wheel_requested.connect(_open_wheel)
@@ -68,7 +71,9 @@ func _ready() -> void:
 	_interaction.hands_requested.connect(_hands.toggle)
 	_interaction.reach_requested.connect(_voice_bar.open_talk)
 	_interaction.leave_requested.connect(_on_sign_out)
-	_wheel.closed.connect(func() -> void: _interaction.is_wheel_open = false)
+	_wheel.closed.connect(func() -> void:
+		_interaction.is_wheel_open = false
+		Voice.cover_screen(false))
 	_interact.button_down.connect(_interaction.press)
 	_interact.button_up.connect(_interaction.release)
 	_people.toggled.connect(func(on: bool) -> void: _roster.visible = on)
@@ -98,7 +103,19 @@ func _process(_delta: float) -> void:
 	if Office.me != null:
 		_place_camera()
 		_place_cameras()
+		if _is_quick:
+			_make_room_for_screens()
 		_interact.text = "E" if _interaction.hint() == "" else "E\n" + _interaction.hint()
+
+
+## The rows about shared screens push the conversation up, instead of covering where we type.
+func _make_room_for_screens() -> void:
+	var height := int(_voice_bar.screens_height())
+	if height == _quick.chat_slot.get_theme_constant("margin_bottom"):
+		return
+	_quick.chat_slot.add_theme_constant_override("margin_bottom", height)
+	_hands.offset_bottom = _HANDS_BOTTOM - height
+	_hands.offset_top = _hands.offset_bottom
 
 
 ## "quick" or "game". People can go from one to the other at any time.
@@ -125,7 +142,7 @@ func show_view(view: String) -> void:
 			_move_to(panel, _quick.voice_slot)
 		_voice_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10)
 		_hands.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
-		_hands.offset_bottom = -124.0
+		_hands.offset_bottom = _HANDS_BOTTOM - _quick.chat_slot.get_theme_constant("margin_bottom")
 		_hands.offset_top = _hands.offset_bottom
 		for panel: Control in [_voice_bar, _hands]:
 			panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -195,6 +212,7 @@ func _place_camera() -> void:
 
 func _open_wheel(actions: Array[Interaction.Action]) -> void:
 	_interaction.is_wheel_open = true
+	Voice.cover_screen(true)
 	_wheel.open(actions)
 
 
