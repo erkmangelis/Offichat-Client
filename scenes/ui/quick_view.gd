@@ -489,6 +489,9 @@ func _build_middle() -> void:
 	_go_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_go_back.pressed.connect(func() -> void: guide.go_back())
 	head.add_child(_go_back)
+	var sound := SoundButton.new()
+	sound.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(sound)
 	column.add_child(head)
 	_tiles.alignment = FlowContainer.ALIGNMENT_CENTER
 	_tiles.add_theme_constant_override("h_separation", 10)

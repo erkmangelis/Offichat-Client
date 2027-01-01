@@ -52,7 +52,7 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 
 | Klasör | İçinde |
 | --- | --- |
-| `autoload` | `Settings` (sunucu adresi, oturum), `Session` (giriş), `Net` (WebSocket), `Office` (ofisin durumu), `Voice` (ses), `Talk` (denenen konuşma biçimleri), `Hands` (taş kağıt makas), `PhoneKeyboard` (telefon klavyesi) |
+| `autoload` | `Settings` (sunucu adresi, oturum), `Session` (giriş), `Net` (WebSocket), `Office` (ofisin durumu), `Voice` (ses), `Talk` (denenen konuşma biçimleri), `Hands` (taş kağıt makas), `Sounds` (ses efektleri), `PhoneKeyboard` (telefon klavyesi) |
 | `model` | Kişi, görünüm, sohbet mesajı, harita ve bağlantı ölçümleri |
 | `scenes` | Giriş ekranı, ofis ve paneller |
 | `web/shell.html` | Tarayıcı sayfası ve telefon klavyesi desteği |
@@ -63,6 +63,7 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 | `locale/strings.csv` | Türkçe ve İngilizce metinler |
 | `assets/fonts` | Figtree ve Jersey 15 (SIL Open Font License) |
 | `assets`, `tools/make_art.py` | Görseller ve onları çizen betik (Pillow gerekir) |
+| `assets/sounds`, `tools/make_sounds.py` | Ses efektleri ve onları hesaplayan betik (NumPy gerekir); hazır kayıt yoktur |
 
 Sahneler sunucuyla doğrudan konuşmaz: `Net` mesajları alır, `Office` durumu günceller ve sinyal gönderir.
 
@@ -78,6 +79,17 @@ paylaşamaz ama izleyebilir. Sürüm numarası değişince `web/shell.html` içi
 *Seni kim duyar?* düğmesi denenen konuşma biçimlerini açar: fısıltı, bağırma, bütün alan, herkes, kanallar, konuşma
 balonu, el kaldırma, oda kilidi. Yöneticiler aynı panelde her birini herkes için açıp kapatır. Kod `autoload/talk.gd`,
 `scenes/ui/talk_panel.gd`, `scenes/ui/door_panel.gd` ve `scenes/office/reach_view.gd` içindedir.
+
+## Ses efektleri
+
+Adımlar, kapı, mesajlar, aramalar, tepkiler, oyunlar ve düğmeler ses çıkarır. Sağ üstteki hoparlör düğmesi (hızlı
+görünümde sohbetin üstünde) ses düzeyini ve adım, mesaj, düğme seslerini ayarlar. Başkalarının sesleri uzaklaştıkça
+kısılır ve özel odanın dışına çıkmaz; *Meşgul* iken mesaj ve giriş çıkış sesleri çalmaz.
+
+Neyin ne zaman çaldığı `scenes/office/office_sounds.gd` içindedir, çalan ve kısan `autoload/sounds.gd`. Yeni bir ses için
+`tools/make_sounds.py` içine bir `save(...)` ekle, betiği çalıştır ve `Sounds.play("ad")` de. Tarayıcı sekmesi arka
+plandayken oyun durduğu için efektler de çalmaz; konuşma sürer. Efektler, seste seçtiğin hoparlörden değil
+bilgisayarın varsayılan hoparlöründen çıkar.
 
 ## Masaüstü uygulaması
 

@@ -316,3 +316,9 @@ CHANNEL_HINT,Ofisteki herkes görür,Everyone in the office sees this
 STATE_IN_VOICE,Ses bağlı · %s,In voice · %s
 STATE_NOT_IN_VOICE,Seste değilsin,Not in voice
 ROSTER_VISIT,Yanına git,Go there
+SOUND_TITLE,Ses efektleri,Sound effects
+SOUND_VOLUME,Ses düzeyi,Volume
+SOUND_STEPS,Ayak sesleri,Footsteps
+SOUND_NOTICES,Mesaj ve giriş çıkış sesleri,Messages and arrivals
+SOUND_BUTTONS,Düğme tıklamaları,Button clicks
+SOUND_BUSY_HINT,Meşgulken mesaj sesleri çalmaz.,No message sounds while you are busy.

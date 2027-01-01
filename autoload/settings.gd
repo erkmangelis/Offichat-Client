@@ -17,6 +17,24 @@ var view: String:
 		view = value
 		_save("ui", "view", value)
 
+## How loud the sound effects are, from 0 to 1, and which kinds people want to hear.
+var sound_volume := 0.7:
+	set(value):
+		sound_volume = value
+		_save("sound", "volume", value)
+var sound_steps := true:
+	set(value):
+		sound_steps = value
+		_save("sound", "steps", value)
+var sound_notices := true:
+	set(value):
+		sound_notices = value
+		_save("sound", "notices", value)
+var sound_buttons := true:
+	set(value):
+		sound_buttons = value
+		_save("sound", "buttons", value)
+
 var _file := ConfigFile.new()
 
 
@@ -26,6 +44,10 @@ func _ready() -> void:
 	token = _file.get_value("session", "token", "")
 	# The quick interface fits on a phone that is held upright, and the game's doesn't.
 	view = _file.get_value("ui", "view", "quick" if ScreenFit.is_narrow(get_window()) else "game")
+	sound_volume = _file.get_value("sound", "volume", sound_volume)
+	sound_steps = _file.get_value("sound", "steps", sound_steps)
+	sound_notices = _file.get_value("sound", "notices", sound_notices)
+	sound_buttons = _file.get_value("sound", "buttons", sound_buttons)
 	# For letters that our own font doesn't have.
 	for path: String in ["res://assets/fonts/figtree.ttf", "res://assets/fonts/figtree_bold.ttf"]:
 		(load(path) as FontFile).fallbacks = [ThemeDB.fallback_font]
@@ -45,8 +67,8 @@ func socket_url() -> String:
 	return "ws" + server_url.trim_prefix("http") + "/ws"
 
 
-func _save(section: String, key: String, value: String) -> void:
-	if _file.get_value(section, key, "") == value:
+func _save(section: String, key: String, value: Variant) -> void:
+	if _file.has_section_key(section, key) and _file.get_value(section, key) == value:
 		return
 	_file.set_value(section, key, value)
 	_file.save(_PATH)
