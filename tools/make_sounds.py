@@ -112,7 +112,7 @@ def make_office():
     # Small speakers play no deep sounds, so none of these may have only a thud.
     for i, pitch in enumerate((95, 84, 104)):
         save(f"step_{i + 1}", mix(
-            (0.0, 0.5, thud(pitch, 0.1, 0.018)), (0.002, 1.0, noise(0.08, 350, 1500, 0.003, 0.014))), 0.30)
+            (0.0, 0.5, thud(pitch, 0.1, 0.018)), (0.002, 1.0, noise(0.08, 300, 900, 0.008, 0.014))), 0.12)
     save("sit", mix(
         (0.0, 0.6, thud(80, 0.2, 0.05)), (0.0, 1.0, noise(0.3, 250, 1300, 0.03, 0.07)),
         (0.07, 0.10, glide(310, 250, 0.12, 0.05, 0.02))), 0.34)

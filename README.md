@@ -87,7 +87,9 @@ balonu, el kaldırma, oda kilidi. Yöneticiler aynı panelde her birini herkes i
 
 Adımlar, kapı, mesajlar, aramalar, tepkiler, oyunlar ve düğmeler ses çıkarır. Sağ üstteki hoparlör düğmesi (hızlı
 görünümde sohbetin üstünde) ses düzeyini ve adım, mesaj, düğme seslerini ayarlar. Başkalarının sesleri uzaklaştıkça
-kısılır ve özel odanın dışına çıkmaz; *Meşgul* iken mesaj ve giriş çıkış sesleri çalmaz.
+kısılır ve özel odanın dışına çıkmaz; *Meşgul* iken mesaj ve giriş çıkış sesleri çalmaz. Ayak sesleri başta
+kapalıdır. Hızlı görünümde yalnızca arayüz sesleri (mesaj, arama, mikrofon, kapı çalma, düğme) çalar; oyunun içindeki
+sesler (`Sounds.IN_GAME`) susar.
 
 Neyin ne zaman çaldığı `scenes/office/office_sounds.gd` içindedir, çalan ve kısan `autoload/sounds.gd`. Yeni bir ses için
 `tools/make_sounds.py` içine bir `save(...)` ekle, betiği çalıştır ve `Sounds.play("ad")` de. Tarayıcı sekmesi arka

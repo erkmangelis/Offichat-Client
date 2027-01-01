@@ -17,15 +17,16 @@ var view: String:
 		view = value
 		_save("ui", "view", value)
 
-## How loud the sound effects are, from 0 to 1, and which kinds people want to hear.
+## How loud the sound effects are, from 0 to 1, and which kinds people want to hear. Steps come all the time, so
+## they are only for those who ask for them.
 var sound_volume := 0.7:
 	set(value):
 		sound_volume = value
 		_save("sound", "volume", value)
-var sound_steps := true:
+var sound_steps := false:
 	set(value):
 		sound_steps = value
-		_save("sound", "steps", value)
+		_save("sound", "footsteps", value)
 var sound_notices := true:
 	set(value):
 		sound_notices = value
@@ -45,7 +46,8 @@ func _ready() -> void:
 	# The quick interface fits on a phone that is held upright, and the game's doesn't.
 	view = _file.get_value("ui", "view", "quick" if ScreenFit.is_narrow(get_window()) else "game")
 	sound_volume = _file.get_value("sound", "volume", sound_volume)
-	sound_steps = _file.get_value("sound", "steps", sound_steps)
+	# Version 1.9.0 had them on, and wrote that down as "steps" for everyone.
+	sound_steps = _file.get_value("sound", "footsteps", sound_steps)
 	sound_notices = _file.get_value("sound", "notices", sound_notices)
 	sound_buttons = _file.get_value("sound", "buttons", sound_buttons)
 	# For letters that our own font doesn't have.

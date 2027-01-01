@@ -7,6 +7,12 @@ signal played(sound: String, loudness: float)
 
 ## Sounds that only tell us about others. People can switch them off, and don't hear them while they are busy.
 const NOTICES: Array[String] = ["chat_in", "chat_office", "whisper", "door_open", "door_close", "hand_up"]
+## Sounds of the game itself. The quick interface is for working beside it, so there they are silent.
+const IN_GAME: Array[String] = [
+	"step", "sit", "stand", "door_open", "door_close", "hand_up", "emote_wave", "emote_heart", "emote_laugh",
+	"emote_thumbsUp", "emote_question", "emote_coffee", "place", "drop", "pong_bat", "pong_wall", "pong_point",
+	"game_start", "game_turn", "game_win", "game_lose", "game_draw", "game_right", "tagged", "tick", "hands_reveal",
+]
 ## Put a button into this group when it has a sound of its own.
 const OWN_SOUND := "own_sound"
 
@@ -15,6 +21,8 @@ const _STEPS := 3
 ## For sounds that come again and again, so that they don't sound like a machine.
 const _VARIED: Array[String] = ["step", "sit", "stand", "place", "drop", "pong_bat", "pong_wall"]
 const _VARIATION := 0.07
+## With the volume all the way up. People talk and work while these play.
+const _LOUDEST := 0.5
 ## At most this many at once. Then the oldest one makes room.
 const _PLAYERS := 12
 ## The same sound again so soon would only be louder.
@@ -68,7 +76,7 @@ func play(sound: String, loudness := 1.0) -> void:
 	player.stream = load(_FOLDER % file)
 	player.pitch_scale = randf_range(1.0 - _VARIATION, 1.0 + _VARIATION) if _VARIED.has(sound) else 1.0
 	# Ears hear half the volume as much more than half as loud.
-	player.volume_db = linear_to_db(loudness * loudness)
+	player.volume_db = linear_to_db(loudness * loudness * _LOUDEST)
 	player.play()
 
 
@@ -96,6 +104,8 @@ func loudness_at(place: Vector2) -> float:
 
 
 func _is_wanted(sound: String) -> bool:
+	if Settings.view == "quick" and IN_GAME.has(sound):
+		return false
 	if sound == "step":
 		return Settings.sound_steps
 	if sound == "click":

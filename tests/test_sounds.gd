@@ -8,6 +8,7 @@ var _settings := {}
 
 
 func set_up() -> void:
+	Settings.view = "game"
 	for setting: String in ["sound_steps", "sound_notices", "sound_buttons", "sound_volume"]:
 		_settings[setting] = Settings.get(setting)
 		Settings.set(setting, 1.0 if setting == "sound_volume" else true)
@@ -96,6 +97,24 @@ func test_messages_sound_by_kind_and_stay_silent_while_busy() -> void:
 	Settings.sound_volume = 0.0
 	_chat(2, "office")
 	check_equal(_take(), _sounds([]), "no volume")
+
+
+func test_the_quick_interface_has_no_sounds_of_the_game() -> void:
+	_scene.show_view("quick")
+	_take()
+	Office.handle_message({"t": "emote", "id": 1.0, "emote": "coffee"})
+	Sounds.play_at("step", Office.me.position)
+	_scene.get_node("%OfficeSounds").play_door("door_open")
+	check_equal(_take(), _sounds([]), "the game is silent")
+	_chat(2, "nearby")
+	Sounds.play("ring")
+	Sounds.play("click")
+	check_equal(_take(), _sounds(["chat_in", "ring", "click"]), "the interface is not")
+	_scene.show_view("game")
+	Office.handle_message({"t": "emote", "id": 1.0, "emote": "coffee"})
+	check(_take().has("emote_coffee"), "back in the game")
+	for sound in Sounds.IN_GAME:
+		check(sound == "step" or ResourceLoader.exists(Sounds._FOLDER % sound), "no sound " + sound)
 
 
 func test_sounds_stay_in_their_room_and_fade_with_distance() -> void:
@@ -188,4 +207,4 @@ func test_the_sound_settings_are_remembered() -> void:
 	var file := ConfigFile.new()
 	file.load(Settings._PATH)
 	check_equal(file.get_value("sound", "volume"), 0.4)
-	check_equal(file.get_value("sound", "steps"), false)
+	check_equal(file.get_value("sound", "footsteps"), false)
