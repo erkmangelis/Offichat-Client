@@ -28,6 +28,9 @@ const _OFF_COLOR := Color("f0716b")
 
 
 func _ready() -> void:
+	# While talking with a held button, a click would be in every sentence.
+	for button: Button in [_microphone, _sound]:
+		button.add_to_group(Sounds.OWN_SOUND)
 	_join.pressed.connect(Voice.join)
 	_microphone.button_down.connect(Voice.press_microphone)
 	_microphone.button_up.connect(Voice.release_microphone)

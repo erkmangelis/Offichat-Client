@@ -2,6 +2,9 @@ class_name AvatarSprite
 extends Node2D
 ## Draws a Look: four tinted layers that share a frame. Also used for the preview in the profile dialog.
 
+## A foot touched the floor.
+signal stepped
+
 const _FACING_ROWS := 3
 const _WALK_FRAMES: Array[int] = [1, 0, 2, 0]
 const _WALK_FRAMES_PER_SECOND := 8.0
@@ -15,6 +18,7 @@ var look: Look:
 		_tint()
 
 var _time := 0.0
+var _frame := 0
 
 @onready var _pants: Sprite2D = $Pants
 @onready var _body: Sprite2D = $Body
@@ -45,7 +49,12 @@ func _process(delta: float) -> void:
 	var column := 0
 	match pose:
 		"walk":
-			column = _WALK_FRAMES[int(_time * _WALK_FRAMES_PER_SECOND) % _WALK_FRAMES.size()]
+			var frame := int(_time * _WALK_FRAMES_PER_SECOND) % _WALK_FRAMES.size()
+			column = _WALK_FRAMES[frame]
+			# The legs are together again after every step.
+			if frame != _frame and column == 0:
+				stepped.emit()
+			_frame = frame
 		"sit":
 			column = _SIT_FRAME
 	var row := 0
