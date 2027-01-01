@@ -29,19 +29,33 @@ const _MISSING_COLOR := Color("8a6a9a")
 
 var things := Node2D.new()
 var windows := OfficeWindows.new()
+## Whether things have shadows. Set it before this enters the tree.
+var has_shadows := true
 
 var _map: OfficeMap
+## From the floor up: what lies on it, the shadows, and the walls.
+var _flat := Node2D.new()
+var _shadows: FloorShadows
+var _walls := Node2D.new()
 
 
 func _ready() -> void:
 	things.name = "Things"
 	things.y_sort_enabled = true
-	# The floor is one step below everything, and flat things lie on it.
+	# The floor is one step below everything.
 	z_index = -1
 	things.z_index = 1
 	material = PIXELS
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	things.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_walls.material = PIXELS
+	_walls.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_walls.draw.connect(_draw_walls)
+	add_child(_flat)
+	if has_shadows:
+		_shadows = FloorShadows.new()
+		add_child(_shadows)
+	add_child(_walls)
 	add_child(windows)
 	add_child(things)
 
@@ -49,11 +63,14 @@ func _ready() -> void:
 func show_map(map: OfficeMap) -> void:
 	_map = map
 	windows.show_map(map)
-	for child in things.get_children():
+	for child in things.get_children() + _flat.get_children():
 		child.queue_free()
+	if _shadows != null:
+		_shadows.show_map(map)
 	for item in map.items:
-		things.add_child(_create_item(item))
+		(_flat if _FLAT_ITEMS.has(item.type) else things).add_child(_create_item(item))
 	queue_redraw()
+	_walls.queue_redraw()
 
 
 func _draw() -> void:
@@ -62,10 +79,17 @@ func _draw() -> void:
 	for y in _map.size.y:
 		for x in _map.size.x:
 			var tile := _map.rows[y][x]
-			if tile == OfficeMap.WALL:
-				_draw_wall(x, y)
-			elif tile != OfficeMap.VOID:
+			if tile not in [OfficeMap.WALL, OfficeMap.VOID]:
 				_draw_floor(x, y, _FLOORS.get(tile, _FLOORS["."]))
+
+
+func _draw_walls() -> void:
+	if _map == null:
+		return
+	for y in _map.size.y:
+		for x in _map.size.x:
+			if _map.rows[y][x] == OfficeMap.WALL:
+				_draw_wall(x, y)
 
 
 func _draw_floor(x: int, y: int, picture: Texture2D) -> void:
@@ -87,20 +111,20 @@ func _draw_wall(x: int, y: int) -> void:
 	if not _is_wall(x, y + 1) and y + 1 < _map.size.y:
 		var front := _TALL_WALL if y == 0 else _LOW_WALL
 		var height := side * (BACK_WALL if y == 0 else 1)
-		draw_texture_rect(front, Rect2(place.x, place.y + side - height, side, height), false)
+		_walls.draw_texture_rect(front, Rect2(place.x, place.y + side - height, side, height), false)
 		return
 	if y == 0:
 		place.y -= side * (BACK_WALL - 1)
 	var size := Vector2(side, (y + 1) * side - place.y)
-	draw_rect(Rect2(place, size), _WALL_TOP)
+	_walls.draw_rect(Rect2(place, size), _WALL_TOP)
 	for step: int in [-1, 1]:
 		if not _is_wall(x + step, y) and x + step >= 0 and x + step < _map.size.x:
 			var edge := place.x if step < 0 else place.x + side - 1.0
-			draw_rect(Rect2(edge, place.y, 1, size.y), _WALL_EDGE)
-			draw_rect(Rect2(edge + (0.0 if step < 0 else 0.5), place.y, 0.5, size.y), _WALL_LINE)
+			_walls.draw_rect(Rect2(edge, place.y, 1, size.y), _WALL_EDGE)
+			_walls.draw_rect(Rect2(edge + (0.0 if step < 0 else 0.5), place.y, 0.5, size.y), _WALL_LINE)
 	if y > 0 and not _is_wall(x, y - 1):
-		draw_rect(Rect2(place, Vector2(side, 1)), _WALL_EDGE)
-		draw_rect(Rect2(place, Vector2(side, 0.5)), _WALL_LINE)
+		_walls.draw_rect(Rect2(place, Vector2(side, 1)), _WALL_EDGE)
+		_walls.draw_rect(Rect2(place, Vector2(side, 0.5)), _WALL_LINE)
 
 
 func _is_wall(x: int, y: int) -> bool:
@@ -112,9 +136,7 @@ func _create_item(item: OfficeMap.Item) -> Node2D:
 	var area := Rect2(item.tiles.position * _map.tile_size, item.tiles.size * _map.tile_size)
 	var node := DoorView.new() if item.type == _DOOR else Node2D.new()
 	node.position = Vector2(area.position.x, area.end.y)
-	if _FLAT_ITEMS.has(item.type):
-		node.z_index = -1
-	elif item.is_seat and item.facing != "up":
+	if item.is_seat and item.facing != "up":
 		# Whoever sits here stands in the middle of the tile and belongs in front of the seat.
 		node.position.y = area.get_center().y - 1.0
 
@@ -140,6 +162,8 @@ func _create_item(item: OfficeMap.Item) -> Node2D:
 	sprite.position = Vector2(
 		-_BORDER.x / DETAIL, area.end.y - node.position.y + (_BORDER.y - texture.get_height()) / DETAIL)
 	node.add_child(sprite)
+	if _shadows != null and not _FLAT_ITEMS.has(item.type):
+		_shadows.add(texture.resource_path.get_file().get_basename(), item)
 	return node
 
 

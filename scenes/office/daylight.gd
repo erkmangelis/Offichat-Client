@@ -1,7 +1,8 @@
 class_name Daylight
 extends RefCounted
-## The light at an hour of the day: where the sun is, how bright it is inside and outside, and the sky. The sun rises
-## in the east, which is right on the map, is highest at one o'clock, and sets on the left. Days are longer in summer.
+## The light at an hour of the day: where shadows fall, how bright it is inside and outside, and the sky. The sun rises
+## in the east, which is right on the map, is highest at one o'clock, and sets on the left. Shadows fall to the other
+## side, and are longest in the morning and the evening. Days are longer in summer.
 
 const _NOON := 13.0
 ## In hours. About what it is at 40 degrees north.
@@ -14,24 +15,23 @@ const _HOUR_ARGUMENT := "--hour="
 ## For each height of the sun, from deep night to noon.
 const _HEIGHTS: Array[float] = [-0.35, -0.12, 0.0, 0.18, 0.5]
 const _INSIDE: Array[Color] = [
-	Color("888ebf"), Color("9f94ba"), Color("d8b9b6"), Color("f2dccb"), Color("edeff7")]
+	Color("888ebf"), Color("9f94ba"), Color("e3c9c2"), Color("f8eee2"), Color("f4f5f9")]
 const _OUTSIDE: Array[Color] = [
 	Color("4d5592"), Color("6c659b"), Color("c08d95"), Color("f6d3b4"), Color("ffffff")]
 const _SKY_TOP: Array[Color] = [
 	Color("141a3c"), Color("2c2c5e"), Color("6a5a96"), Color("7fb0dc"), Color("5fb0ec")]
 const _SKY_BOTTOM: Array[Color] = [
 	Color("2c3466"), Color("7b5484"), Color("ff9d6e"), Color("ffdcae"), Color("cfeaf7")]
-const _SUN: Array[Color] = [
-	Color("9db4ff"), Color("9db4ff"), Color("ff9a5c"), Color("ffcf8a"), Color("fff0cc")]
+## To the side when the sun is low, and away from us all day long.
+const LONGEST := 1.45
+const _AWAY := 0.5
 
 ## From -1 to 1, 0 when the sun rises or sets.
 var height := 1.0
 ## How far a shadow falls on the floor for each pixel of height.
 var shift := Vector2.ZERO
-## How strong the light through a window is, from 0 to 1. The moon is faint.
+## How dark shadows are, from 0 to 1. At night, those of the moon are faint.
 var strength := 1.0
-var is_moon := false
-var beam := Color.WHITE
 var inside := Color.WHITE
 var outside := Color.WHITE
 var sky_top := Color.WHITE
@@ -62,16 +62,14 @@ static func at(hour: float, day := _SPRING_DAY) -> Daylight:
 		var night := 24.0 - day_length
 		along = fposmod(since_noon - day_length / 2.0, 24.0) / night
 		light.height = -sin(along * PI)
-		light.is_moon = light.height < -0.25
 	var up := absf(light.height)
-	# The lower it is, the longer the light on the floor.
-	light.shift = Vector2(-cos(along * PI) * lerpf(2.3, 1.0, up), lerpf(0.75, 1.15, up))
-	light.strength = smoothstep(0.25, 0.7, up) * 0.5 if light.height < 0.0 else smoothstep(0.02, 0.22, up)
+	light.shift = Vector2(-cos(along * PI) * LONGEST, -_AWAY)
+	# They fade between the sun and the moon, as they change sides then.
+	light.strength = smoothstep(0.12, 0.45, up) * 0.45 if light.height < 0.0 else smoothstep(0.0, 0.2, up)
 	light.inside = _pick(_INSIDE, light.height)
 	light.outside = _pick(_OUTSIDE, light.height)
 	light.sky_top = _pick(_SKY_TOP, light.height)
 	light.sky_bottom = _pick(_SKY_BOTTOM, light.height)
-	light.beam = _pick(_SUN, light.height)
 	light.lamps = 1.0 - smoothstep(-0.15, 0.3, light.height)
 	return light
 

@@ -53,6 +53,11 @@ void render(const float*P,int n,int w,int h,int ss,float ox,float oy,float A,flo
     float ao=0,wg=1;if(ac)for(int k=1;k<=4;k++){float hh=.35f+1.6f*k;float d=map(P,sx,ac,mad(p,N,hh),0);ao+=(hh-mn(d,hh))*wg/hh;wg*=.7f;}
     ao=cl(1-ao*.34f,0,1);if(!ground||1){float gy=cl((p.y+1)/7,0,1);if(mat!=-2)ao*=.82f+.18f*gy;}
     float nl=mx(dot(N,L),0);
-    o[0]=mat;o[1]=(.34f+.16f*N.y)*ao+.62f*nl*sh*(.6f+.4f*ao);if(mat==-2)o[1]=.28f*(1-ao)*1.6f+.34f*(1-sh);
+    o[0]=mat;o[1]=(.34f+.16f*N.y)*ao+.62f*nl*sh*(.6f+.4f*ao);if(mat==-2)o[1]=.28f*(1-ao)*1.6f;
     o[2]=p.x;o[3]=p.y;o[4]=p.z;o[5]=t;o[6]=N.y;o[7]=N.x;
   }}}
+// Whether each of m points is inside a solid or as close to one as "near".
+void inside(const float*P,int n,const float*points,int m,float near,unsigned char*out){
+  #pragma omp parallel for
+  for(int i=0;i<m;i++){int ix[512];for(int k=0;k<n;k++)ix[k]=k;out[i]=map(P,ix,n,v(points[i*3],points[i*3+1],points[i*3+2]),0)<near;}
+}

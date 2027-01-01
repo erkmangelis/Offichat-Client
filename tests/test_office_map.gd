@@ -23,6 +23,13 @@ func test_finds_zones_and_seats() -> void:
 	check(_map.seat_at(Vector2i(20, 25)) == null, "floor is not a seat")
 
 
+func test_a_room_ends_at_its_walls() -> void:
+	var room := _map.room_around(Vector2i(2, 2))
+	check(room.has_point(_map.center_of(Vector2i(4, 4))), "the table is in the room")
+	check(not room.has_point(_map.center_of(Vector2i(0, 2))), "the wall is not")
+	check(not room.has_point(_map.center_of(Vector2i(20, 25))), "the entrance is not")
+
+
 func test_walking_into_a_wall_slides_along_it() -> void:
 	var start := _map.center_of(Vector2i(1, 12))
 	var position := start

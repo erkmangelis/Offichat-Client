@@ -92,6 +92,21 @@ func center_of(tile: Vector2i) -> Vector2:
 	return (Vector2(tile) + Vector2(0.5, 0.5)) * tile_size
 
 
+## The floor around a tile as far as the walls, straight to each side.
+func room_around(tile: Vector2i) -> Rect2:
+	var from := tile
+	var to := tile
+	while from.x > 0 and rows[tile.y][from.x - 1] != WALL:
+		from.x -= 1
+	while to.x < size.x - 1 and rows[tile.y][to.x + 1] != WALL:
+		to.x += 1
+	while from.y > 0 and rows[from.y - 1][tile.x] != WALL:
+		from.y -= 1
+	while to.y < size.y - 1 and rows[to.y + 1][tile.x] != WALL:
+		to.y += 1
+	return Rect2(from * tile_size, (to - from + Vector2i.ONE) * tile_size)
+
+
 func is_solid(tile: Vector2i) -> bool:
 	return not _paths.is_in_boundsv(tile) or _paths.is_point_solid(tile)
 

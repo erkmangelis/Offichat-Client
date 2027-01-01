@@ -26,6 +26,10 @@ const ORIGIN := Vector2(32, 66)
 const DETAIL := 2.0
 const _STEPS_IN_A_WALK := 2
 const _BLINK_SECONDS := 0.13
+const _SHADOW_COLOR := Color(0.1, 0.06, 0.16)
+const _SHADOW_REFRESH_SECONDS := 10.0
+## The pictures show heights a little shorter than they are.
+const _HEIGHT := 0.85
 const _MATERIAL := preload("res://scenes/office/person.gdshader")
 
 var facing := "down"
@@ -35,6 +39,14 @@ var is_typing := false
 ## Away from the keyboard, and asleep when seated.
 var is_sleepy := false
 var hand_up := false
+## Set it for people who stand on the floor of the office.
+var has_shadow := false
+## The room that we are in, where our shadow ends.
+var room := Rect2():
+	set(value):
+		if value != room:
+			room = value
+			_keep_shadow_inside()
 var look: Look:
 	set(value):
 		look = value
@@ -50,6 +62,10 @@ var _act_left := 0.0
 var _blink_in := 2.0
 var _sheet: Texture2D
 
+var _shadow: Node2D
+var _shadow_wait := 0.0
+
+static var _dark: ImageTexture
 static var _starts: Dictionary[String, int] = {}
 
 
@@ -83,6 +99,7 @@ func act(animation: String, seconds: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_cast_shadow(delta)
 	_act_left -= delta
 	_blink_in -= delta
 	if _blink_in < -_BLINK_SECONDS:
@@ -109,14 +126,49 @@ func _process(delta: float) -> void:
 		_frame = frame
 		_mirrored = mirrored
 		queue_redraw()
+		if _shadow != null:
+			_shadow.queue_redraw()
 
 
 func _draw() -> void:
+	_draw_on(self)
+
+
+func _draw_on(canvas: Node2D) -> void:
 	if _sheet == null:
 		return
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if _mirrored else 1.0, 1.0) / DETAIL)
-	draw_texture_rect_region(
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if _mirrored else 1.0, 1.0) / DETAIL)
+	canvas.draw_texture_rect_region(
 		_sheet, Rect2(-ORIGIN, FRAME), region(_shown if _shown != "" else "idle", 0, _frame))
+
+
+## Our own picture, laid on the floor away from the sun.
+func _cast_shadow(delta: float) -> void:
+	if not has_shadow:
+		return
+	if _shadow == null:
+		_shadow = Node2D.new()
+		# On the floor, under everybody.
+		_shadow.z_as_relative = false
+		_shadow.z_index = -1
+		_shadow.material = ShaderMaterial.new()
+		(_shadow.material as ShaderMaterial).shader = _MATERIAL
+		_shadow.draw.connect(func() -> void: _draw_on(_shadow))
+		add_child(_shadow)
+		_dress()
+		_keep_shadow_inside()
+	_shadow_wait -= delta
+	if _shadow_wait <= 0.0:
+		_shadow_wait = _SHADOW_REFRESH_SECONDS
+		var light := Daylight.now()
+		_shadow.transform = Transform2D(Vector2.RIGHT, -light.shift / _HEIGHT, Vector2.ZERO)
+		_shadow.modulate = Color(Color.WHITE, FloorShadows.DARKNESS * light.strength)
+
+
+func _keep_shadow_inside() -> void:
+	if _shadow != null and room.has_area():
+		(_shadow.material as ShaderMaterial).set_shader_parameter(
+			"area", Vector4(room.position.x, room.position.y, room.end.x, room.end.y))
 
 
 func _animation_now() -> String:
@@ -142,8 +194,19 @@ func _dress() -> void:
 		return
 	var sheets := look.sheets()
 	_sheet = sheets[0]
-	var shader: ShaderMaterial = material
-	shader.set_shader_parameter("hair", sheets[1])
-	shader.set_shader_parameter("extra", sheets[2])
-	shader.set_shader_parameter("palette", look.palette())
-	queue_redraw()
+	for canvas: Node2D in [self, _shadow]:
+		if canvas == null:
+			continue
+		var shader: ShaderMaterial = canvas.material
+		shader.set_shader_parameter("hair", sheets[1])
+		shader.set_shader_parameter("extra", sheets[2])
+		shader.set_shader_parameter("palette", look.palette() if canvas == self else _shadow_palette())
+		canvas.queue_redraw()
+
+
+static func _shadow_palette() -> ImageTexture:
+	if _dark == null:
+		var image := Image.create_empty(8, 16, false, Image.FORMAT_RGBA8)
+		image.fill(_SHADOW_COLOR)
+		_dark = ImageTexture.create_from_image(image)
+	return _dark

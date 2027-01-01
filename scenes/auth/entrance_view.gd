@@ -73,6 +73,7 @@ func _arrange() -> void:
 func _send_somebody() -> void:
 	var walk := Walk.new()
 	walk.sprite = AvatarSprite.create()
+	walk.sprite.has_shadow = true
 	var look := Look.new()
 	var choice: Array = _LOOKS[_count % _LOOKS.size()]
 	look.skin = choice[0]

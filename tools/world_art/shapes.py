@@ -35,6 +35,7 @@ fp = ctypes.POINTER(ctypes.c_float)
 f = ctypes.c_float
 I = ctypes.c_int
 L.render.argtypes = [fp, I, I, I, I, f, f, f, f, I, fp]
+L.inside.argtypes = [fp, I, fp, I, f, ctypes.POINTER(ctypes.c_ubyte)]
 
 
 def rot(yaw=0, pitch=0, roll=0):
@@ -101,6 +102,14 @@ class Model:
         o = np.empty((h * ss, w * ss, 8), np.float32)
         L.render(P.ctypes.data_as(fp), len(P), w, h, ss, ox, oy, A, B, int(ground), o.ctypes.data_as(fp))
         return o
+
+    def inside(s, points, near=0.3):
+        """For an array of points, whether the model is there."""
+        P = np.array(s.p, np.float32).reshape(-1, 24)
+        q = np.ascontiguousarray(points, np.float32).reshape(-1, 3)
+        o = np.empty(len(q), np.uint8)
+        L.inside(P.ctypes.data_as(fp), len(P), q.ctypes.data_as(fp), len(q), near, o.ctypes.data_as(L.inside.argtypes[5]))
+        return o.reshape(points.shape[:-1]).astype(bool)
 
 
 def down(o, ss):

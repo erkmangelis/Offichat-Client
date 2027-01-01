@@ -23,6 +23,9 @@ import room
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
 ## Around the tiles of a thing. MapView leaves the same out.
 SIDE, BELOW, TALLEST = 32, 8, 140
+## For shadows: the border at the sides, how far back and forward a thing reaches, and the slices it is cut into.
+## FloorShadows in the game has the same numbers.
+EDGE, BACK, FRONT, SLICES, SLICE = 16, 72, 8, 24, 3
 
 
 def save(name, picture):
@@ -38,10 +41,23 @@ def draw_piece(name):
     return name, picture[top:]
 
 
+def draw_solid(name):
+    """Where a thing is solid, seen from above. Each bit of a pixel is a slice of its height, lowest first, so that
+    the game can work out its shadow for any place of the sun."""
+    width, model = furniture.FURNITURE[name]
+    x, z, i = np.meshgrid(
+        np.arange(-EDGE, width + EDGE) + 0.5, np.arange(-BACK, FRONT) + 0.5, np.arange(SLICES), indexing="ij")
+    solid = model.inside(np.stack([x, (i + 0.5) * SLICE, z], -1))
+    solid = solid.transpose(1, 0, 2).reshape(BACK + FRONT, width + 2 * EDGE, 3, 8)
+    return name, np.packbits(solid, axis=-1, bitorder="little")[..., 0]
+
+
 def draw_furniture():
     with Pool() as pool:
         for name, picture in pool.imap(draw_piece, furniture.FURNITURE):
             save(f"furniture/{name}", picture)
+        for name, picture in pool.imap(draw_solid, furniture.FURNITURE):
+            save(f"shadows/{name}", picture)
 
 
 def draw_frame(job):

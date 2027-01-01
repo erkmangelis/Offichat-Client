@@ -6,10 +6,15 @@ uniform sampler2D hair : filter_nearest, hint_default_black;
 uniform sampler2D extra : filter_nearest, hint_default_black;
 uniform sampler2D palette : filter_nearest;
 
+// Where it may be drawn on the map: the top left and the bottom right. For shadows, which end at the walls.
+uniform vec4 area = vec4(-100000.0, -100000.0, 100000.0, 100000.0);
+
 varying vec4 tint;
+varying vec2 place_on_map;
 
 void vertex() {
 	tint = COLOR;
+	place_on_map = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
 
 vec4 color_at(ivec2 place, float body) {
@@ -37,4 +42,7 @@ void fragment() {
 		mix(color_at(below, texelFetch(TEXTURE, below, 0).r), color_at(last, texelFetch(TEXTURE, last, 0).r), part.x),
 		part.y);
 	COLOR = vec4(mixed.rgb / max(mixed.a, 0.0001), mixed.a) * tint;
+	if (any(lessThan(place_on_map, area.xy)) || any(greaterThan(place_on_map, area.zw))) {
+		COLOR.a = 0.0;
+	}
 }

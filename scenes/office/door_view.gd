@@ -14,7 +14,6 @@ const _FRAME := Color("262333")
 const _GLASS := Color("7fc0d6")
 const _SHINE := Color("a9dbe8")
 const _ACCENT := Color("f2c063")
-const _LIGHT := Color(1.0, 0.84, 0.55, 0.22)
 const _FONT := preload("res://assets/fonts/jersey15.ttf")
 
 ## From 0 (closed) to 1.
@@ -42,11 +41,6 @@ func _is_someone_near() -> bool:
 
 
 func _draw() -> void:
-	# The light that falls out onto the street in the evening.
-	var wide := 22.0 * (0.4 + 0.6 * open)
-	draw_colored_polygon(
-		PackedVector2Array([Vector2(0, 0), Vector2(_SIZE.x, 0), Vector2(_SIZE.x + wide, 44), Vector2(-wide, 44)]),
-		Color(_LIGHT, _LIGHT.a * Daylight.now().lamps))
 	var shift := roundf(open * 13.0)
 	_draw_panel(0.0, shift, true)
 	_draw_panel(16.0, shift, false)

@@ -72,6 +72,7 @@ var _way_out := PackedVector2Array()
 var _is_leaving := false
 var _leaves_in := 0.0
 var _pose := ""
+var _tile := Vector2i(-1, -1)
 
 @onready var _sprite: AvatarSprite = %Sprite
 @onready var _overhead: Node2D = %Overhead
@@ -91,6 +92,7 @@ func _ready() -> void:
 	position = person.position
 	_glide_from = position
 	_pose = person.pose
+	_sprite.has_shadow = true
 	_sprite.stepped.connect(func() -> void: Sounds.play_at("step", person.position))
 	Voice.speaking_changed.connect(_on_speaking_changed)
 	refresh()
@@ -101,6 +103,10 @@ func _process(delta: float) -> void:
 		_walk_out(delta)
 	_glide_time += delta
 	position = _glide_from.lerp(person.position, minf(_glide_time / _GLIDE_SECONDS, 1.0))
+	var tile := Office.map.tile_at(position)
+	if tile != _tile:
+		_tile = tile
+		_sprite.room = Office.map.room_around(tile.clamp(Vector2i.ZERO, Office.map.size - Vector2i.ONE))
 	_sprite.facing = person.facing
 	_sprite.pose = person.pose
 	if person.pose != _pose:

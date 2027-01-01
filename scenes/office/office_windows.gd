@@ -1,7 +1,7 @@
 class_name OfficeWindows
 extends Node2D
 ## The windows of the office and the sky behind them. The map has no windows, so they go where the outer walls are
-## free. RoomLight lets the sun in through them.
+## free.
 
 const _PICTURE := preload("res://assets/room/window.png")
 ## Of the glass in the picture, and where it is in there.
@@ -14,9 +14,6 @@ const _TILES_WIDE := 2
 const _SIDE_LENGTH := 2
 const _SIDE_EVERY := 5
 const _SIDE_LEAST := 4
-## The open floor is far from any window at the back, so light falls in from above as well.
-const _ROOF_EVERY := Vector2i(11, 9)
-const _ROOF_LEAST := Vector2i(14, 10)
 ## Things that are so tall that they would stand in front of a window.
 const _TALL: Array[String] = ["whiteboard", "bookshelf", "fridge", "arcade", "drawingBoard"]
 const _FRAMES_PER_SECOND := 4.0
@@ -27,12 +24,10 @@ const _LINE_COLOR := Color("37434c")
 
 class Pane:
 	extends RefCounted
-	## "back", "left", "right" or "roof".
+	## "back", "left" or "right".
 	var side: String
-	## The glass, as we see it on the wall. For the roof, the place on the floor right below.
+	## The glass, as we see it on the wall.
 	var area: Rect2
-	## The floor that its light can reach.
-	var room: Rect2
 
 
 var panes: Array[Pane] = []
@@ -66,7 +61,6 @@ static func find(map: OfficeMap) -> Array[Pane]:
 	_find_back(map, side, found)
 	for x: int in [0, map.size.x - 1]:
 		_find_side(map, x, side, found)
-	_find_roof(map, side, found)
 	return found
 
 
@@ -91,7 +85,6 @@ static func _find_back(map: OfficeMap, side: float, found: Array[Pane]) -> void:
 				var size := _GLASS / MapView.DETAIL
 				pane.area = Rect2(
 					roundf(start * side + gap * (i + 1) + _TILES_WIDE * side * i), side - _BOTTOM - size.y, size.x, size.y)
-				pane.room = _room(map, Vector2i(start, 1), side)
 				found.append(pane)
 			start = -1
 
@@ -113,55 +106,8 @@ static func _find_side(map: OfficeMap, x: int, side: float, found: Array[Pane]) 
 					pane.side = "left" if x == 0 else "right"
 					var top := (start + gap * (i + 1) + _SIDE_LENGTH * i) * side
 					pane.area = Rect2(x * side + side / 2.0 - 2.0, roundf(top), 4.0, _SIDE_LENGTH * side)
-					pane.room = _room(map, Vector2i(inner, start), side)
 					found.append(pane)
 			start = -1
-
-
-static func _find_roof(map: OfficeMap, side: float, found: Array[Pane]) -> void:
-	var done: Array[Rect2] = []
-	for y in range(1, map.size.y):
-		for x in map.size.x:
-			if _is_wall(map, x, y) or not _is_wall(map, x, y - 1) or y == 1 or map.rows[y][x] != ".":
-				continue
-			var room := _room(map, Vector2i(x, y), side)
-			if done.any(func(other: Rect2) -> bool: return other.intersects(room)):
-				continue
-			done.append(room)
-			var size := Vector2i(room.size / side)
-			if size.x < _ROOF_LEAST.x or size.y < _ROOF_LEAST.y:
-				continue
-			var count := size / _ROOF_EVERY
-			for i in count.x * count.y:
-				var pane := Pane.new()
-				pane.side = "roof"
-				var middle := room.position + room.size * (Vector2(i % count.x, i / count.x) + Vector2.ONE * 0.5) / Vector2(count)
-				pane.area = Rect2(middle - Vector2(26, 15), Vector2(52, 30))
-				pane.room = room
-				# The light wanders this far to both sides.
-				if _is_open(map, Rect2i((pane.area.grow_individual(60, 4, 60, 20)).abs().intersection(room)), side):
-					found.append(pane)
-
-
-static func _is_open(map: OfficeMap, area: Rect2i, side: float) -> bool:
-	for y in range(int(area.position.y / side), ceili(area.end.y / side)):
-		for x in range(int(area.position.x / side), ceili(area.end.x / side)):
-			if _is_wall(map, x, y):
-				return false
-	return true
-
-
-## The floor around a tile, as far as the walls.
-static func _room(map: OfficeMap, tile: Vector2i, side: float) -> Rect2:
-	var from := tile
-	var to := tile + Vector2i.ONE
-	while to.y < map.size.y and not _is_wall(map, tile.x, to.y):
-		to.y += 1
-	while from.x > 0 and not _is_wall(map, from.x - 1, tile.y):
-		from.x -= 1
-	while to.x < map.size.x and not _is_wall(map, to.x, tile.y):
-		to.x += 1
-	return Rect2(Vector2(from) * side, Vector2(to - from) * side)
 
 
 static func _is_wall(map: OfficeMap, x: int, y: int) -> bool:
