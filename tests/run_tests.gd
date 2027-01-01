@@ -36,5 +36,9 @@ func _run() -> void:
 				printerr("FAILED %s %s: %s" % [file, method_name, failure])
 			failures += test.failures.size()
 	print("%d tests, %d failures" % [count, failures])
+	for player: AudioStreamPlayer in root.get_node("Sounds").get_children():
+		player.stop()
+	# The audio thread lets go of them a little later.
+	await create_timer(0.2).timeout
 	# Finding no tests is a failure too.
 	quit(0 if failures == 0 and count > 0 else 1)

@@ -453,6 +453,9 @@ def draw_menu():
     for name, color in (("available", (95, 207, 128, 255)), ("busy", (240, 113, 107, 255)), ("away", (232, 187, 84, 255))):
         c = Canvas(16, 16)
         c.box(5, 3, 6, 10, color).box(3, 5, 10, 6, color).box(4, 4, 8, 8, color).save(f"ui/{name}.png")
+    speaker = ((2, 6, 3, 4), (5, 5, 1, 6), (6, 4, 1, 8), (7, 3, 1, 10))
+    icon("sound", *speaker, (9, 6, 1, 4), (11, 4, 1, 1), (12, 5, 1, 6), (11, 11, 1, 1))
+    icon("sound_off", *speaker, *((9 + i, 5 + i, 1, 1) for i in range(6)), *((14 - i, 5 + i, 1, 1) for i in range(6)))
     icon("lock", (3, 7, 10, 7), (5, 3, 6, 1), (5, 3, 1, 5), (10, 3, 1, 5))
 
 

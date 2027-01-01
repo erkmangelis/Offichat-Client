@@ -63,6 +63,7 @@ var _is_speaking := false
 var _way_out := PackedVector2Array()
 var _is_leaving := false
 var _leaves_in := 0.0
+var _pose := ""
 
 @onready var _sprite: AvatarSprite = %Sprite
 @onready var _overhead: Node2D = %Overhead
@@ -81,6 +82,8 @@ var _leaves_in := 0.0
 func _ready() -> void:
 	position = person.position
 	_glide_from = position
+	_pose = person.pose
+	_sprite.stepped.connect(func() -> void: Sounds.play_at("step", person.position))
 	Voice.speaking_changed.connect(_on_speaking_changed)
 	refresh()
 
@@ -92,6 +95,12 @@ func _process(delta: float) -> void:
 	position = _glide_from.lerp(person.position, minf(_glide_time / _GLIDE_SECONDS, 1.0))
 	_sprite.facing = person.facing
 	_sprite.pose = person.pose
+	if person.pose != _pose:
+		if person.pose == "sit":
+			Sounds.play_at("sit", person.position)
+		elif _pose == "sit":
+			Sounds.play_at("stand", person.position)
+		_pose = person.pose
 
 	if _bubble_left > 0.0:
 		_bubble_left -= delta
@@ -198,6 +207,7 @@ func show_emote(emote: String) -> void:
 		return
 	if _emote_tween != null:
 		_emote_tween.kill()
+	Sounds.play_at("emote_" + emote, person.position)
 	_emote.texture = EMOTES[emote]
 	_emote.visible = true
 	_emote.modulate.a = 1.0

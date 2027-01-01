@@ -33,6 +33,7 @@ var _camera_places := {}
 @onready var _connection: ConnectionPanel = %Connection
 @onready var _interaction: Interaction = %Interaction
 @onready var _guide: Guide = %Guide
+@onready var _sounds: OfficeSounds = %OfficeSounds
 @onready var _quick: QuickView = %Quick
 @onready var _wheel: ActionWheel = %Wheel
 @onready var _voice_bar: VoiceBar = %VoiceBar
@@ -213,6 +214,7 @@ func _place_camera() -> void:
 func _open_wheel(actions: Array[Interaction.Action]) -> void:
 	_interaction.is_wheel_open = true
 	Voice.cover_screen(true)
+	Sounds.play("wheel")
 	_wheel.open(actions)
 
 
@@ -313,6 +315,7 @@ func _come_in() -> void:
 		return
 	var tile: Vector2i = Office.walk_to
 	Office.walk_to = null
+	_sounds.play_door("door_open")
 	var zone := Office.map.zone_at(Office.map.center_of(tile))
 	if Walker.is_taken(tile) and zone != null:
 		_guide.go_to_zone(zone)
@@ -339,6 +342,7 @@ func _on_person_left(person: Person) -> void:
 
 
 func _on_went_out(avatar: Avatar) -> void:
+	_sounds.play_door("door_close")
 	# Whoever left by themselves already has this line.
 	if avatar.person.is_lost:
 		_chat.add_note(tr("CHAT_LEFT") % avatar.person.display_name)
@@ -377,6 +381,7 @@ func _on_hands_shown(hands: Array) -> void:
 
 
 func _on_sign_out() -> void:
+	_sounds.play_door("door_close")
 	Session.sign_out()
 	_leave("")
 

@@ -319,3 +319,9 @@ DO_SHARE_STOP,Paylaşımı durdur,Stop sharing
 DO_BE_BUSY,Meşgulüm,I'm busy
 DO_BE_AWAY,Uzaktayım,I'm away
 DO_BE_AVAILABLE,Müsaitim,I'm available
+SOUND_TITLE,Ses efektleri,Sound effects
+SOUND_VOLUME,Ses düzeyi,Volume
+SOUND_STEPS,Ayak sesleri,Footsteps
+SOUND_NOTICES,Mesaj ve giriş çıkış sesleri,Messages and arrivals
+SOUND_BUTTONS,Düğme tıklamaları,Button clicks
+SOUND_BUSY_HINT,Meşgulken mesaj sesleri çalmaz.,No message sounds while you are busy.

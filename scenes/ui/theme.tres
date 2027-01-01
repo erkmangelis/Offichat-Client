@@ -349,6 +349,7 @@ MutedLabel/colors/font_color = Color(0.7, 0.737, 0.82, 1)
 MutedLabel/font_sizes/font_size = 13
 PanelContainer/styles/panel = SubResource("panel")
 PopupMenu/constants/v_separation = 10
+PopupPanel/styles/panel = SubResource("popup")
 PopupMenu/styles/hover = SubResource("button_hover")
 PopupMenu/styles/panel = SubResource("popup")
 PrimaryButton/base_type = &"Button"
