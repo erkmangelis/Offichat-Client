@@ -1,5 +1,12 @@
+class_name RoomLabel
 extends PanelContainer
 ## Says which room we are in, and whether what we say here is private.
+
+## Off in the quick interface, which has the name elsewhere.
+var is_on := true:
+	set(value):
+		is_on = value
+		visible = is_on and _shown != ""
 
 var _shown := ""
 
@@ -21,5 +28,5 @@ func _process(_delta: float) -> void:
 		return
 	_shown = text
 	_text.text = text
-	visible = text != ""
+	visible = is_on and text != ""
 	reset_size()

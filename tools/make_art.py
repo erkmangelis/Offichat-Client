@@ -148,8 +148,8 @@ def draw_hair():
 # --- Office --------------------------------------------------------------------------------------
 
 def draw_tiles():
-    """Wood, carpet, kitchen tile, lounge carpet, wall top, wall front."""
-    c = Canvas(16 * 6, 16)
+    """Wood, carpet, kitchen tile, lounge carpet, wall top, wall front, pavement."""
+    c = Canvas(16 * 7, 16)
     c.at(0, 0).box(0, 0, 16, 16, (204, 166, 124, 255))
     for row, joint in ((0, 11), (8, 3)):
         c.box(0, row + 7, 16, 1, (192, 153, 112, 255)).box(joint, row, 1, 7, (192, 153, 112, 255))
@@ -162,6 +162,8 @@ def draw_tiles():
     c.at(64, 0).box(0, 0, 16, 16, (62, 66, 86, 255))
     c.at(80, 0).box(0, 0, 16, 16, (222, 216, 204, 255)).box(0, 0, 16, 3, (62, 66, 86, 255))
     c.box(0, 3, 16, 1, (190, 182, 170, 255)).box(0, 13, 16, 3, (156, 134, 116, 255)).box(0, 13, 16, 1, (128, 108, 94, 255))
+    c.at(96, 0).box(0, 0, 16, 16, (75, 85, 109, 255)).box(0, 7, 16, 1, (69, 79, 102, 255)).box(8, 8, 1, 7, (69, 79, 102, 255))
+    c.box(0, 0, 1, 16, (65, 74, 96, 255)).box(0, 15, 16, 1, (65, 74, 96, 255))
     c.save("tiles/tiles.png")
 
 
@@ -269,6 +271,9 @@ def draw_furniture():
     def fridge(c):
         c.outlined(0, 0, 16, 32, WHITE).box(1, 11, 14, 1, GREY).box(12, 5, 1, 4, GREY_DARK).box(12, 14, 1, 7, GREY_DARK).box(3, 4, 3, 3, (226, 184, 92, 255))
 
+    def doormat(c):
+        c.box(2, 1, 28, 14, (141, 79, 74, 255)).box(4, 3, 24, 10, (176, 106, 95, 255))
+
     def water_cooler(c):
         c.outlined(2, 11, 12, 15, WHITE).box(5, 16, 2, 2, (206, 92, 92, 255)).box(9, 16, 2, 2, SCREEN)
         c.round(3, 0, 10, 12, (150, 206, 232, 255), 2).box(5, 2, 2, 7, WHITE)
@@ -323,6 +328,7 @@ def draw_furniture():
     new("coffeeMachine", 16, 24, coffee_machine)
     new("fridge", 16, 32, fridge)
     new("waterCooler", 16, 26, water_cooler)
+    new("doormat", 32, 16, doormat)
     new("rug", 96, 80, rug)
     new("stage", 64, 32, stage)
     new("sofa", 48, 20, sofa)
@@ -432,6 +438,21 @@ def draw_voice():
     icon("camera_off", camera, crossed=True)
 
 
+def draw_menu():
+    """Small pictures for the buttons of the interface."""
+    def icon(name, *boxes):
+        c = Canvas(16, 16)
+        for box in boxes:
+            c.box(*box, WHITE)
+        c.save(f"ui/{name}.png")
+
+    icon("seat", (4, 2, 2, 12), (4, 8, 8, 2), (10, 8, 2, 6))
+    icon("door", (3, 2, 10, 2), (3, 2, 1, 12), (12, 2, 1, 12), (3, 13, 10, 1), (9, 7, 2, 2))
+    icon("game", (2, 5, 12, 1), (2, 11, 12, 1), (2, 5, 1, 7), (13, 5, 1, 7), (4, 8, 3, 1), (5, 7, 1, 3), (10, 7, 1, 1), (11, 9, 1, 1))
+    icon("chat", (2, 3, 12, 1), (2, 10, 12, 1), (2, 3, 1, 8), (13, 3, 1, 8), (4, 11, 1, 3), (5, 11, 1, 2), (5, 6, 6, 1), (5, 8, 4, 1))
+    icon("lock", (3, 7, 10, 7), (5, 3, 6, 1), (5, 3, 1, 5), (10, 3, 1, 5))
+
+
 def draw_icon():
     c = Canvas(32, 32)
     c.round(1, 2, 30, 22, (91, 141, 239, 255), 6)
@@ -450,4 +471,5 @@ if __name__ == "__main__":
     draw_emotes()
     draw_hands()
     draw_voice()
+    draw_menu()
     draw_icon()

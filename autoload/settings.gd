@@ -11,6 +11,12 @@ var token: String:
 		token = value
 		_save("session", "token", value)
 
+## Which interface people like: "game" for walking around, or "quick" for lists with the game in a corner.
+var view: String:
+	set(value):
+		view = value
+		_save("ui", "view", value)
+
 var _file := ConfigFile.new()
 
 
@@ -18,6 +24,11 @@ func _ready() -> void:
 	# A missing file is normal: nothing has been saved yet.
 	_file.load(_PATH)
 	token = _file.get_value("session", "token", "")
+	# The quick interface fits on a phone that is held upright, and the game's doesn't.
+	view = _file.get_value("ui", "view", "quick" if ScreenFit.is_narrow(get_window()) else "game")
+	# For letters that our own font doesn't have.
+	for path: String in ["res://assets/fonts/figtree.ttf", "res://assets/fonts/figtree_bold.ttf"]:
+		(load(path) as FontFile).fallbacks = [ThemeDB.fallback_font]
 	var locale: String = _file.get_value("ui", "locale", "")
 	if locale != "":
 		TranslationServer.set_locale(locale)

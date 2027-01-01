@@ -45,6 +45,9 @@ var size: Vector2i
 var rows: PackedStringArray
 var zones: Array[Zone] = []
 var items: Array[Item] = []
+## Where people appear. On a map with a door this is outside, in front of it.
+var spawns: Array[Vector2i] = []
+var has_door := false
 
 var _paths := AStarGrid2D.new()
 ## The free tiles of locked rooms.
@@ -74,6 +77,9 @@ static func from_message(data: Dictionary) -> OfficeMap:
 		item.is_seat = type["seat"]
 		item.game = type.get("game", "")
 		map.items.append(item)
+	for spawn: Dictionary in data.get("spawns", []):
+		map.spawns.append(Vector2i(int(spawn["x"]), int(spawn["y"])))
+	map.has_door = not data.get("arrivals", []).is_empty() and not map.spawns.is_empty()
 	map._build_paths()
 	return map
 
@@ -144,6 +150,28 @@ func slide(from: Vector2, motion: Vector2) -> Vector2:
 	if _is_free(result + Vector2(0, motion.y)):
 		result.y += motion.y
 	return result
+
+
+## Whether people could walk here if no room was locked.
+func is_floor(tile: Vector2i) -> bool:
+	return not is_solid(tile) or _closed.has(tile)
+
+
+func door_position() -> Vector2:
+	for item in items:
+		if item.type == "door":
+			return item.center(tile_size)
+	return center_of(spawns[0])
+
+
+## How somebody gets out of the office. Locks don't keep anybody in.
+func find_way_out(from: Vector2) -> PackedVector2Array:
+	for tile in _closed:
+		_paths.set_point_solid(tile, false)
+	var path := find_path(from, spawns[0]) if has_door else PackedVector2Array()
+	for tile in _closed:
+		_paths.set_point_solid(tile)
+	return path
 
 
 ## The tile centres to walk through, without the one we are on. Empty when there is no way.

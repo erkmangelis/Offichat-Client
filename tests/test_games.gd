@@ -56,11 +56,11 @@ func test_the_panel_offers_what_we_can_do() -> void:
 
 
 func test_a_button_appears_near_a_table() -> void:
-	_node = TablePrompts.new()
+	_node = Interaction.new()
 	tree.root.add_child(_node)
 	var button: Button = _node.get_child(0)
 	_node._process(0.0)
-	check(not button.visible, "far away")
+	check(not button.text.contains(tr("GAME_CONNECT_FOUR")), "far away")
 	var tables := Office.map.items.filter(func(item: OfficeMap.Item) -> bool: return item.game == "connectFour")
 	Office.me.position = (tables[0] as OfficeMap.Item).center(16) + Vector2(0, 20)
 	_node._process(0.0)

@@ -3,6 +3,9 @@ extends Control
 
 const _OFFICE_SCENE := "res://scenes/office/office.tscn"
 const _ERROR_COLOR := Color("ff9a94")
+## The form's part of the window.
+const _SIDE_WIDTH := 480.0
+const _NARROW_ENTRANCE := 0.3
 const _INFO_COLOR := Color("b3bcd1")
 
 ## Shown once when the office sends someone back here.
@@ -16,6 +19,8 @@ var _is_registering := false
 @onready var _submit: Button = %Submit
 @onready var _status: Label = %Status
 @onready var _switch: Button = %Switch
+@onready var _view_game: Button = %ViewGame
+@onready var _view_quick: Button = %ViewQuick
 
 
 func _ready() -> void:
@@ -25,6 +30,11 @@ func _ready() -> void:
 	_username.text_submitted.connect(_password.grab_focus.unbind(1), CONNECT_DEFERRED)
 	_switch.pressed.connect(_on_switch)
 	(%Language as Button).pressed.connect(Settings.toggle_language)
+	_view_game.pressed.connect(_choose_view.bind("game"))
+	_view_quick.pressed.connect(_choose_view.bind("quick"))
+	_choose_view(Settings.view)
+	get_window().size_changed.connect(_arrange)
+	_arrange()
 	Office.entered.connect(_on_entered)
 	Net.ended.connect(_on_ended)
 	Net.connection_lost.connect(_on_connection_lost)
@@ -37,10 +47,34 @@ func _ready() -> void:
 		_enter()
 
 
+func _exit_tree() -> void:
+	ScreenFit.apply(get_window(), false)
+
+
+## The entrance is next to the form, or above it on a phone.
+func _arrange() -> void:
+	ScreenFit.apply(get_window())
+	var whole := get_viewport_rect().size
+	var narrow := whole.x < whole.y
+	var entrance: Control = %Entrance
+	var side: Control = %Side
+	side.position = Vector2(0, whole.y * _NARROW_ENTRANCE) if narrow else Vector2.ZERO
+	side.size = whole - side.position if narrow else Vector2(_SIDE_WIDTH, whole.y)
+	entrance.position = Vector2.ZERO if narrow else Vector2(_SIDE_WIDTH, 0)
+	entrance.size = Vector2(whole.x, side.position.y) if narrow else whole - entrance.position
+
+
+func _choose_view(view: String) -> void:
+	Settings.view = view
+	_view_game.set_pressed_no_signal(view == "game")
+	_view_quick.set_pressed_no_signal(view == "quick")
+	(%ViewHint as Label).text = "VIEW_%s_HINT" % view.to_upper()
+
+
 func _on_switch() -> void:
 	_is_registering = not _is_registering
 	_display_name.visible = _is_registering
-	_submit.text = "REGISTER" if _is_registering else "SIGN_IN"
+	_submit.text = "REGISTER" if _is_registering else "ENTER_OFFICE"
 	_switch.text = "GO_TO_SIGN_IN" if _is_registering else "GO_TO_REGISTER"
 	_status.text = ""
 

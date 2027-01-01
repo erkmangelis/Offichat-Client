@@ -151,6 +151,10 @@ func room_ahead() -> OfficeMap.Zone:
 	return null
 
 
+func is_closed(room: String) -> bool:
+	return _closed.has(room)
+
+
 ## Someone in a bubble next to us that we could join, or null.
 func bubble_ahead() -> Person:
 	if Office.me.bubble >= 0 or Office.me.voice == "off" or Office.me.in_call:

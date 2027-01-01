@@ -4,10 +4,11 @@ extends Node2D
 
 const _TILES: Texture2D = preload("res://assets/tiles/tiles.png")
 const _FURNITURE_PATH := "res://assets/furniture/%s.png"
-const _TILE_COLUMNS: Dictionary[String, int] = {".": 0, ",": 1, ":": 2, ";": 3}
+const _TILE_COLUMNS: Dictionary[String, int] = {".": 0, ",": 1, ":": 2, ";": 3, "_": 6}
 const _WALL_TOP := 4
 const _WALL_FRONT := 5
-const _FLAT_ITEMS: Array[String] = ["rug", "stage"]
+const _FLAT_ITEMS: Array[String] = ["rug", "stage", "doormat"]
+const _DOOR := "door"
 const _MISSING_COLOR := Color("8a6a9a")
 
 var things := Node2D.new()
@@ -56,7 +57,7 @@ func _draw() -> void:
 ## Pictures stand on the bottom edge of the tiles they take up, and may be taller than them.
 func _create_item(item: OfficeMap.Item) -> Node2D:
 	var area := Rect2(item.tiles.position * _map.tile_size, item.tiles.size * _map.tile_size)
-	var node := Node2D.new()
+	var node := DoorView.new() if item.type == _DOOR else Node2D.new()
 	node.position = Vector2(area.position.x, area.end.y)
 	if _FLAT_ITEMS.has(item.type):
 		node.z_index = -1
@@ -64,6 +65,8 @@ func _create_item(item: OfficeMap.Item) -> Node2D:
 		# Whoever sits here stands in the middle of the tile and belongs in front of the seat.
 		node.position.y = area.get_center().y - 1.0
 
+	if node is DoorView:
+		return node
 	var texture := _find_texture(item)
 	if texture == null:
 		push_warning("No picture for map object '%s'." % item.type)

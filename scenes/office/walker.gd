@@ -2,6 +2,9 @@ class_name Walker
 extends Node
 ## Moves us around: keyboard, clicks on the floor, and sitting down. Tells the server where we are.
 
+## The person took over with the keys.
+signal steered
+
 const _SEND_SECONDS := 0.1
 ## In a game of tag. The server allows whoever is "it" the same, see OfficeWorld.Games.cs.
 const _IT_SPEED := 1.2
@@ -12,6 +15,8 @@ var _path := PackedVector2Array()
 var _seat_at_end := false
 var _send_wait := 0.0
 var _last_sent := ""
+## Off in the quick interface, where the keys are for writing.
+var keys_on := true
 
 
 func _physics_process(delta: float) -> void:
@@ -20,10 +25,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var direction := Vector2.ZERO
-	if not _is_typing() and not Games.needs_walking_keys():
+	if keys_on and not _is_typing() and not Games.needs_walking_keys():
 		direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if direction != Vector2.ZERO:
 		_path.clear()
+		steered.emit()
 		_walk(me, direction * _speed(me) * delta)
 	elif not _path.is_empty():
 		_follow_path(me, _speed(me) * delta)
@@ -43,13 +49,18 @@ func go_to(tile: Vector2i) -> void:
 		_sit(Office.me, tile)
 
 
-## Sits on the closest seat within reach, or stands up.
-func toggle_sit() -> void:
+func is_walking() -> bool:
+	return not _path.is_empty()
+
+
+func stand_up() -> void:
+	Office.me.pose = "idle"
+
+
+## The closest free seat within reach, or null.
+static func seat_near() -> Variant:
 	var me := Office.me
-	if me.pose == "sit":
-		me.pose = "idle"
-		return
-	var closest := Vector2i.ZERO
+	var closest: Variant = null
 	var closest_distance := _SEAT_REACH * Office.map.tile_size
 	for item in Office.map.items:
 		if not item.is_seat:
@@ -57,11 +68,10 @@ func toggle_sit() -> void:
 		for x in item.tiles.size.x:
 			var tile := item.tiles.position + Vector2i(x, 0)
 			var distance := me.position.distance_to(Office.map.center_of(tile))
-			if distance < closest_distance and not _is_taken(tile):
+			if distance < closest_distance and not is_taken(tile):
 				closest = tile
 				closest_distance = distance
-	if closest != Vector2i.ZERO:
-		go_to(closest)
+	return closest
 
 
 func stop() -> void:
@@ -77,7 +87,7 @@ func resend() -> void:
 
 func _walk(me: Person, motion: Vector2) -> void:
 	me.pose = "walk"
-	me.facing = _facing_of(motion)
+	me.facing = facing_of(motion)
 	me.position = Office.map.slide(me.position, motion)
 
 
@@ -91,12 +101,12 @@ func _follow_path(me: Person, distance: float) -> void:
 		return
 
 	if to_next != Vector2.ZERO:
-		me.facing = _facing_of(to_next)
+		me.facing = facing_of(to_next)
 	me.position = _path[0]
 	_path.remove_at(0)
 	if _path.is_empty():
 		var tile := Office.map.tile_at(me.position)
-		if _seat_at_end and not _is_taken(tile):
+		if _seat_at_end and not is_taken(tile):
 			_sit(me, tile)
 		else:
 			me.pose = "idle"
@@ -108,7 +118,7 @@ func _sit(me: Person, tile: Vector2i) -> void:
 	me.pose = "sit"
 
 
-func _is_taken(tile: Vector2i) -> bool:
+static func is_taken(tile: Vector2i) -> bool:
 	for person: Person in Office.people.values():
 		if person != Office.me and person.pose == "sit" and Office.map.tile_at(person.position) == tile:
 			return true
@@ -138,7 +148,7 @@ func _is_typing() -> bool:
 	return get_viewport().gui_get_focus_owner() is LineEdit
 
 
-static func _facing_of(motion: Vector2) -> String:
+static func facing_of(motion: Vector2) -> String:
 	if absf(motion.x) > absf(motion.y):
 		return "right" if motion.x > 0.0 else "left"
 	return "down" if motion.y > 0.0 else "up"

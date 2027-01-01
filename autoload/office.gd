@@ -21,6 +21,10 @@ var nearby_radius := 96.0
 var has_voice := false
 var people: Dictionary[int, Person] = {}
 var history: Array[ChatMessage] = []
+## The channels for messages to the whole office.
+var text_channels: Array[String] = []
+## Where we go after coming in through the door, or null.
+var walk_to: Variant = null
 var me: Person
 ## "" when there is no call, or "calling", "ringing" (they call us) or "active", and with whom.
 var call_state := ""
@@ -70,12 +74,14 @@ func handle_message(message: Dictionary) -> void:
 			_handle_welcome(message)
 		"joined":
 			var person := Person.from_message(message["player"])
+			person.is_back = message.get("back", false)
 			people[person.id] = person
 			person_joined.emit(person)
 		"left":
 			var person: Person = people.get(int(message["id"]))
 			if person != null:
 				people.erase(person.id)
+				person.is_lost = message.get("lost", false)
 				person_left.emit(person)
 		"moves":
 			for move: Dictionary in message["moves"]:
@@ -136,6 +142,9 @@ func _handle_welcome(message: Dictionary) -> void:
 	walk_speed = message["walkSpeed"]
 	nearby_radius = message["nearbyRadius"]
 	has_voice = message.get("voice", false)
+	text_channels.assign(message.get("textChannels", []))
+	var goal: Variant = message.get("walkTo")
+	walk_to = Vector2i(int(goal["x"]), int(goal["y"])) if goal is Dictionary else null
 	people.clear()
 	for data: Dictionary in message["players"]:
 		var person := Person.from_message(data)

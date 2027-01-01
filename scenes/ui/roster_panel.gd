@@ -3,15 +3,22 @@ extends PanelContainer
 ## Who is in the office and what they are up to, plus our own presence and profile.
 
 signal person_chosen(person: Person)
+signal visit_requested(person: Person)
 signal profile_requested
 signal sign_out_requested
 
 const _PRESENCES: Array[String] = ["available", "busy", "away"]
 const _LIST_MAX_HEIGHT := 300.0
 
-enum _Action { WHISPER, CALL, MUTE, UNMUTE, REMOVE }
+enum _Action { VISIT, WHISPER, CALL, MUTE, UNMUTE, REMOVE }
 
 var _chosen: Person
+## In the quick interface the list takes all the height there is.
+var fills := false:
+	set(value):
+		fills = value
+		_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if fills else Control.SIZE_FILL
+		_refresh()
 
 @onready var _title: Label = %Title
 @onready var _scroll: ScrollContainer = %Scroll
@@ -53,7 +60,7 @@ func _refresh() -> void:
 		return a.display_name.naturalnocasecmp_to(b.display_name) < 0)
 	for person: Person in people:
 		_list.add_child(_create_row(person))
-	_scroll.custom_minimum_size.y = minf(_list.get_combined_minimum_size().y, _LIST_MAX_HEIGHT)
+	_scroll.custom_minimum_size.y = 60.0 if fills else minf(_list.get_combined_minimum_size().y, _LIST_MAX_HEIGHT)
 
 
 func _create_row(person: Person) -> Control:
@@ -67,9 +74,15 @@ func _create_row(person: Person) -> Control:
 	dot.add_theme_stylebox_override("panel", Avatar.presence_dot(person.presence))
 	row.add_child(dot)
 
+	var face := Face.new()
+	face.person = person
+	row.add_child(face)
+	row.move_child(face, 0)
+
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.add_theme_constant_override("separation", -2)
+	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.add_child(_create_label(tr("ROSTER_YOU") % person.display_name if is_me else person.display_name))
 	var details := PackedStringArray()
 	if person.in_call:
@@ -104,6 +117,7 @@ func _create_row(person: Person) -> Control:
 func _open_menu(person: Person) -> void:
 	_chosen = person
 	_menu.clear()
+	_menu.add_item("ROSTER_VISIT", _Action.VISIT)
 	_menu.add_item("ROSTER_WHISPER", _Action.WHISPER)
 	if Voice.is_available():
 		_menu.add_item("ROSTER_CALL" if Office.call_state == "" else "ROSTER_INVITE", _Action.CALL)
@@ -121,6 +135,8 @@ func _open_menu(person: Person) -> void:
 
 func _on_action(id: int) -> void:
 	match id:
+		_Action.VISIT:
+			visit_requested.emit(_chosen)
 		_Action.WHISPER:
 			person_chosen.emit(_chosen)
 		_Action.CALL:

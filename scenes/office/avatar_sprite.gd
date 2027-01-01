@@ -22,6 +22,20 @@ var _time := 0.0
 @onready var _hair: Sprite2D = $Hair
 
 
+## The same layers as in the scenes, for places that make one by code.
+static func create() -> AvatarSprite:
+	var sprite := AvatarSprite.new()
+	for layer: String in ["pants", "body", "shirt", "hair"]:
+		var picture := Sprite2D.new()
+		picture.name = layer.capitalize()
+		picture.texture = load("res://assets/avatar/%s.png" % layer)
+		picture.offset = Vector2(0, -10)
+		picture.hframes = 4
+		picture.vframes = 12 if layer == "hair" else 3
+		sprite.add_child(picture)
+	return sprite
+
+
 func _ready() -> void:
 	_tint()
 
