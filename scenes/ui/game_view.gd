@@ -13,7 +13,6 @@ signal emote_chosen(emote: String)
 const _EDGE := 14.0
 const _MAP_WIDTH := 224.0
 const _NARROW_MAP_WIDTH := 110.0
-const _BANNER_HEIGHT := 0.22
 const _THEATRE_TOP := 20.0
 ## What is above and below the picture of a large screen: its controls, and the buttons of the game.
 const _THEATRE_REST := 345.0
@@ -344,4 +343,4 @@ func _arrange() -> void:
 	if corner.width_below() + _EDGE * 2.0 > _hotbar.position.x:
 		below = above_hotbar if is_narrow else _hotbar.row_height() + _EDGE + 12.0
 	corner.position = Vector2(_EDGE, size.y - below - corner.size.y).round()
-	_banner.position = Vector2((size.x - _banner.size.x) / 2.0, size.y * _BANNER_HEIGHT).round()
+	_banner.position = Vector2((size.x - _banner.size.x) / 2.0, _EDGE + (_top.size.y + 8.0 if is_narrow else 0.0)).round()

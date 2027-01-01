@@ -12,6 +12,8 @@ const _TEXT_COLOR := Color("e8ebf2")
 const _NOTE_COLOR := Color("98a2ba")
 const _ERROR_COLOR := Color("ff9a94")
 const _MAX_LINES := 300
+## In the chat, next to what they wrote.
+const _FACE_SIDE := 36
 const _NAME_COLOR := Color("f2c063")
 const _TIME_COLOR := Color("8f9ab3")
 const _WHISPER_COMMANDS: Array[String] = ["/w ", "/pm ", "/f "]
@@ -208,7 +210,7 @@ func _write_apart(title: String, message: ChatMessage) -> void:
 	_log.push_cell()
 	_log.set_cell_padding(Rect2(0, 4, 12, 10))
 	var sender: Person = Office.people.get(message.from)
-	_log.add_image(FacePicture.of(sender.look if sender != null else null))
+	_log.add_image(Portrait.rounded(sender.look if sender != null else null), _FACE_SIDE, _FACE_SIDE)
 	_log.pop()
 	_log.push_cell()
 	_log.set_cell_padding(Rect2(0, 0, 0, 10))

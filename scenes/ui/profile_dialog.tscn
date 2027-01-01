@@ -41,14 +41,19 @@ text = "PROFILE"
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Stage" type="Panel" parent="Center/Panel/Column/Row"]
+[node name="Side" type="VBoxContainer" parent="Center/Panel/Column/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 12
+
+[node name="Stage" type="Panel" parent="Center/Panel/Column/Row/Side"]
 custom_minimum_size = Vector2(150, 220)
 layout_mode = 2
-unique_name_in_owner = true
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("stage")
 
-[node name="Preview" type="Node2D" parent="Center/Panel/Column/Row/Stage"]
+[node name="Preview" type="Node2D" parent="Center/Panel/Column/Row/Side/Stage"]
 unique_name_in_owner = true
 position = Vector2(75, 196)
 scale = Vector2(5, 5)

@@ -1,9 +1,12 @@
 class_name RoomBanner
 extends PanelContainer
-## The name of the room that we just walked into, large and only for a moment.
+## The name of the room that we just walked into, at the top and only for a moment.
 
 const _SECONDS := 2.2
 const _FADE_SECONDS := 0.25
+## The game stays visible behind it.
+const _OPACITY := 0.7
+const _FONT_SIZE := 32
 
 var _room := ""
 var _name := UiParts.whole_label("", "BrandLabel")
@@ -14,8 +17,11 @@ var _tween: Tween
 func _ready() -> void:
 	theme = GameTheme.get_theme()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame := GameTheme.frame(Color(GameTheme.PANEL, _OPACITY))
+	frame.border_color.a = _OPACITY
+	add_theme_stylebox_override("panel", frame)
 	var column := UiParts.column(0)
-	_name.add_theme_font_size_override("font_size", 46)
+	_name.add_theme_font_size_override("font_size", _FONT_SIZE)
 	for label: Label in [_name, _about]:
 		label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		column.add_child(label)
