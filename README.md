@@ -74,7 +74,8 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 | `addons/web_page_files` | Web çıktısına `voice.js`, `vendor` ve `games` dosyalarını kopyalayan eklenti |
 | `locale/strings.csv` | Türkçe ve İngilizce metinler |
 | `assets/fonts` | Figtree ve Jersey 15 (SIL Open Font License) |
-| `assets`, `tools/make_art.py` | Görseller ve onları çizen betik (Pillow gerekir) |
+| `assets`, `tools/make_art.py` | Küçük görseller (simge, tepki) ve onları çizen betik (Pillow gerekir) |
+| `assets/people`, `assets/furniture`, `assets/room`, `tools/world_art` | Kişiler, eşyalar, zemin ve duvarlar; hepsini çizen betik (NumPy, Pillow ve gcc gerekir) |
 | `assets/sounds`, `tools/make_sounds.py` | Ses efektleri ve onları hesaplayan betik (NumPy gerekir); hazır kayıt yoktur |
 
 Sahneler sunucuyla doğrudan konuşmaz: `Net` mesajları alır, `Office` durumu günceller ve sinyal gönderir.
@@ -104,6 +105,19 @@ Neyin ne zaman çaldığı `scenes/office/office_sounds.gd` içindedir, çalan v
 `tools/make_sounds.py` içine bir `save(...)` ekle, betiği çalıştır ve `Sounds.play("ad")` de. Tarayıcı sekmesi arka
 plandayken oyun durduğu için efektler de çalmaz; konuşma sürer. Efektler, seste seçtiğin hoparlörden değil
 bilgisayarın varsayılan hoparlöründen çıkar.
+
+## Görünüm ve ışık
+
+Haritanın bir karesi 16 birim, görsellerde 32 pikseldir; `scenes/office/pixels.gdshader` pikselleri her büyütmede
+keskin tutar. Kişiler ve eşyalar basit katı şekillerden hesaplanır: yeni bir kıyafet, saç ya da hareket için
+`tools/world_art/people.py`, yeni bir eşya için `furniture.py` dosyasına birkaç satır ekle ve
+`python3 tools/world_art/make.py` çalıştır. Kişi görsellerinde renk yerine malzeme ve ton numarası vardır; renkleri
+`model/look.gd` içindeki palet verir.
+
+Güneş, bilgisayarın saatine göre hareket eder: sabah sağdan, öğlen karşıdan, akşam soldan vurur; yazın günler uzundur
+(`scenes/office/daylight.gd`). Pencereler dış duvarlardaki boş yerlere kendiliğinden gelir (`office_windows.gd`). Akşam
+lambalar yanar, özel odaların ışığı içeride biri varken açılır (`room_light.gd`). Başka bir saate bakmak için adresin
+sonuna `?hour=18.5` ekle; masaüstünde komut satırına `-- --hour=18.5` yaz.
 
 ## Masaüstü uygulaması
 

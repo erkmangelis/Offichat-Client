@@ -1,11 +1,7 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/office/avatar.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/office/avatar_sprite.gd" id="2"]
-[ext_resource type="Texture2D" path="res://assets/avatar/pants.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/avatar/body.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/avatar/shirt.png" id="5"]
-[ext_resource type="Texture2D" path="res://assets/avatar/hair.png" id="6"]
 [ext_resource type="Texture2D" path="res://assets/emotes/wave.png" id="7"]
 [ext_resource type="Texture2D" path="res://assets/voice/hand.png" id="8"]
 
@@ -16,34 +12,10 @@ script = ExtResource("1")
 unique_name_in_owner = true
 script = ExtResource("2")
 
-[node name="Pants" type="Sprite2D" parent="Sprite"]
-offset = Vector2(0, -10)
-texture = ExtResource("3")
-hframes = 4
-vframes = 3
-
-[node name="Body" type="Sprite2D" parent="Sprite"]
-offset = Vector2(0, -10)
-texture = ExtResource("4")
-hframes = 4
-vframes = 3
-
-[node name="Shirt" type="Sprite2D" parent="Sprite"]
-offset = Vector2(0, -10)
-texture = ExtResource("5")
-hframes = 4
-vframes = 3
-
-[node name="Hair" type="Sprite2D" parent="Sprite"]
-offset = Vector2(0, -10)
-texture = ExtResource("6")
-hframes = 4
-vframes = 12
-
 [node name="Overhead" type="Node2D" parent="."]
 unique_name_in_owner = true
 z_index = 10
-position = Vector2(0, -23)
+position = Vector2(0, -32)
 scale = Vector2(0.333333, 0.333333)
 
 [node name="Stack" type="VBoxContainer" parent="Overhead"]
@@ -141,5 +113,5 @@ texture = ExtResource("8")
 unique_name_in_owner = true
 visible = false
 z_index = 11
-position = Vector2(0, -42)
+position = Vector2(0, -52)
 texture = ExtResource("7")

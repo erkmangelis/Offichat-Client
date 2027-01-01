@@ -1,17 +1,34 @@
 class_name MapView
 extends Node2D
 ## Draws the map that the server sent. Avatars go in "things", where whoever stands lower is in front.
+## The pictures have twice the detail of the map: 32 pixels to a tile, where the map has 16.
 
-const _TILES: Texture2D = preload("res://assets/tiles/tiles.png")
+const DETAIL := 2.0
+## How many tiles the wall at the back is high. It rises above the map.
+const BACK_WALL := 3
+const PIXELS := preload("res://scenes/office/pixels.tres")
+const _FLOORS: Dictionary[String, Texture2D] = {
+	".": preload("res://assets/room/floor_wood.png"),
+	",": preload("res://assets/room/floor_carpet.png"),
+	":": preload("res://assets/room/floor_kitchen.png"),
+	";": preload("res://assets/room/floor_lounge.png"),
+	"_": preload("res://assets/room/floor_street.png"),
+}
+const _TALL_WALL := preload("res://assets/room/wall_tall.png")
+const _LOW_WALL := preload("res://assets/room/wall_low.png")
+const _WALL_TOP := Color("4d5f66")
+const _WALL_EDGE := Color("6b7f86")
+const _WALL_LINE := Color("37434c")
+const _WALL_SHADE := Color(0.1, 0.06, 0.16, 0.16)
 const _FURNITURE_PATH := "res://assets/furniture/%s.png"
-const _TILE_COLUMNS: Dictionary[String, int] = {".": 0, ",": 1, ":": 2, ";": 3, "_": 6}
-const _WALL_TOP := 4
-const _WALL_FRONT := 5
+## The empty border that pictures of furniture have around the tiles they stand on, for their shadows.
+const _BORDER := Vector2(32, 8)
 const _FLAT_ITEMS: Array[String] = ["rug", "stage", "doormat"]
 const _DOOR := "door"
 const _MISSING_COLOR := Color("8a6a9a")
 
 var things := Node2D.new()
+var windows := OfficeWindows.new()
 
 var _map: OfficeMap
 
@@ -22,11 +39,16 @@ func _ready() -> void:
 	# The floor is one step below everything, and flat things lie on it.
 	z_index = -1
 	things.z_index = 1
+	material = PIXELS
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	things.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(windows)
 	add_child(things)
 
 
 func show_map(map: OfficeMap) -> void:
 	_map = map
+	windows.show_map(map)
 	for child in things.get_children():
 		child.queue_free()
 	for item in map.items:
@@ -37,21 +59,52 @@ func show_map(map: OfficeMap) -> void:
 func _draw() -> void:
 	if _map == null:
 		return
-	var tile_size := Vector2.ONE * _map.tile_size
 	for y in _map.size.y:
 		for x in _map.size.x:
 			var tile := _map.rows[y][x]
-			if tile == OfficeMap.VOID:
-				continue
-			var column: int = _TILE_COLUMNS.get(tile, 0)
 			if tile == OfficeMap.WALL:
-				# A wall with floor below it shows its front.
-				var below := _map.rows[y + 1][x] if y + 1 < _map.size.y else OfficeMap.WALL
-				column = _WALL_TOP if below == OfficeMap.WALL else _WALL_FRONT
-			draw_texture_rect_region(
-				_TILES,
-				Rect2(Vector2(x, y) * tile_size, tile_size),
-				Rect2(Vector2(column * _TILES.get_height(), 0), Vector2.ONE * _TILES.get_height()))
+				_draw_wall(x, y)
+			elif tile != OfficeMap.VOID:
+				_draw_floor(x, y, _FLOORS.get(tile, _FLOORS["."]))
+
+
+func _draw_floor(x: int, y: int, picture: Texture2D) -> void:
+	var side := float(_map.tile_size)
+	var area := Rect2(Vector2(x, y) * side, Vector2.ONE * side)
+	draw_texture_rect_region(
+		picture, area, Rect2((area.position * DETAIL).posmodv(picture.get_size()), area.size * DETAIL))
+	# The foot of a wall takes some light away.
+	if _is_wall(x, y - 1):
+		draw_rect(Rect2(area.position, Vector2(side, 3)), _WALL_SHADE)
+	if _is_wall(x - 1, y):
+		draw_rect(Rect2(area.position, Vector2(2, side)), _WALL_SHADE)
+
+
+## A wall with floor below it shows its front, and otherwise we look down on it.
+func _draw_wall(x: int, y: int) -> void:
+	var side := float(_map.tile_size)
+	var place := Vector2(x, y) * side
+	if not _is_wall(x, y + 1) and y + 1 < _map.size.y:
+		var front := _TALL_WALL if y == 0 else _LOW_WALL
+		var height := side * (BACK_WALL if y == 0 else 1)
+		draw_texture_rect(front, Rect2(place.x, place.y + side - height, side, height), false)
+		return
+	if y == 0:
+		place.y -= side * (BACK_WALL - 1)
+	var size := Vector2(side, (y + 1) * side - place.y)
+	draw_rect(Rect2(place, size), _WALL_TOP)
+	for step: int in [-1, 1]:
+		if not _is_wall(x + step, y) and x + step >= 0 and x + step < _map.size.x:
+			var edge := place.x if step < 0 else place.x + side - 1.0
+			draw_rect(Rect2(edge, place.y, 1, size.y), _WALL_EDGE)
+			draw_rect(Rect2(edge + (0.0 if step < 0 else 0.5), place.y, 0.5, size.y), _WALL_LINE)
+	if y > 0 and not _is_wall(x, y - 1):
+		draw_rect(Rect2(place, Vector2(side, 1)), _WALL_EDGE)
+		draw_rect(Rect2(place, Vector2(side, 0.5)), _WALL_LINE)
+
+
+func _is_wall(x: int, y: int) -> bool:
+	return Rect2i(Vector2i.ZERO, _map.size).has_point(Vector2i(x, y)) and _map.rows[y][x] == OfficeMap.WALL
 
 
 ## Pictures stand on the bottom edge of the tiles they take up, and may be taller than them.
@@ -80,16 +133,26 @@ func _create_item(item: OfficeMap.Item) -> Node2D:
 
 	var sprite := Sprite2D.new()
 	sprite.texture = texture
+	sprite.material = PIXELS
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	sprite.centered = false
+	sprite.scale = Vector2.ONE / DETAIL
 	sprite.position = Vector2(
-		(area.size.x - texture.get_width()) / 2.0,
-		area.end.y - node.position.y - texture.get_height())
+		-_BORDER.x / DETAIL, area.end.y - node.position.y + (_BORDER.y - texture.get_height()) / DETAIL)
 	node.add_child(sprite)
 	return node
 
 
+## Pictures may be for one direction ("chair_up"), and there may be several ("plant", "plant-2"), which take turns.
 func _find_texture(item: OfficeMap.Item) -> Texture2D:
-	for file: String in [item.type + "_" + item.facing, item.type]:
-		if ResourceLoader.exists(_FURNITURE_PATH % file):
-			return load(_FURNITURE_PATH % file)
-	return null
+	var facing := _FURNITURE_PATH % (item.type + "_" + item.facing)
+	if ResourceLoader.exists(facing):
+		return load(facing)
+	var kinds: Array[String] = []
+	var next := _FURNITURE_PATH % item.type
+	while ResourceLoader.exists(next):
+		kinds.append(next)
+		next = _FURNITURE_PATH % ("%s-%d" % [item.type, kinds.size() + 1])
+	if kinds.is_empty():
+		return null
+	return load(kinds[(item.tiles.position.x / 2 + item.tiles.position.y) % kinds.size()])

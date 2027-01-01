@@ -25,6 +25,7 @@ var _camera_places := {}
 var _screen_places: Variant = null
 
 @onready var _map_view: MapView = %MapView
+@onready var _light: RoomLight = %Light
 @onready var _walker: Walker = %Walker
 @onready var _camera: Camera2D = %Camera
 @onready var _chat: ChatPanel = %Chat
@@ -276,6 +277,7 @@ func _on_entered() -> void:
 	_avatars.clear()
 	_leavers.clear()
 	_map_view.show_map(Office.map)
+	_light.show_map(Office.map)
 	for person: Person in Office.people.values():
 		_add_avatar(person)
 	_walker.stop()

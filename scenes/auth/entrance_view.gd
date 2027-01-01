@@ -5,7 +5,10 @@ extends Control
 const _ZOOM := 3.0
 const _WALK_SPEED := 46.0
 const _EVERY_SECONDS := 2.6
-const _LOOKS: Array = [[0, 1, 1, 5, 0], [2, 0, 0, 0, 1], [1, 2, 3, 3, 2], [4, 3, 0, 2, 4], [3, 1, 4, 7, 0], [0, 2, 6, 6, 5]]
+## Skin, hair style, hair, top, bottoms, outfit and extra.
+const _LOOKS: Array = [
+	[0, 4, 4, 3, 1, 2, 0], [2, 7, 0, 9, 1, 3, 1], [1, 0, 1, 5, 0, 1, 0], [4, 5, 0, 2, 0, 0, 2],
+	[0, 1, 3, 7, 5, 4, 0], [1, 8, 1, 1, 0, 2, 0], [5, 6, 0, 6, 2, 0, 4], [3, 2, 2, 4, 4, 1, 3]]
 const _DOOR_TILE := Vector2i(13, 10)
 const _ROWS: Array[String] = [
 	"............................", "............................", "............................",
@@ -33,6 +36,7 @@ class Walk:
 
 var _world := Node2D.new()
 var _map_view := MapView.new()
+var _light := RoomLight.new()
 var _walks: Array[Walk] = []
 var _count := 0
 var _wait := 0.3
@@ -43,7 +47,10 @@ func _ready() -> void:
 	_world.scale = Vector2.ONE * _ZOOM
 	add_child(_world)
 	_world.add_child(_map_view)
-	_map_view.show_map(_create_map())
+	_world.add_child(_light)
+	var map := _create_map()
+	_map_view.show_map(map)
+	_light.show_map(map)
 	resized.connect(_arrange)
 	_arrange()
 
@@ -73,6 +80,8 @@ func _send_somebody() -> void:
 	look.hair = choice[2]
 	look.shirt = choice[3]
 	look.pants = choice[4]
+	look.outfit = choice[5]
+	look.accessory = choice[6]
 	var side := -1.0 if _count % 2 == 0 else 1.0
 	var door := (Vector2(_DOOR_TILE) + Vector2(1, 1)) * 16.0
 	walk.path = [

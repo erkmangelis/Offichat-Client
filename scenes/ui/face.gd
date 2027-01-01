@@ -4,8 +4,8 @@ extends Control
 
 const _BACKGROUND := Color("39425a")
 ## How much of the picture of a person is shown: the head and the shoulders, in its own pixels.
-const _SHOWN := 15.0
-const _NECK := Vector2(0, 12.5)
+const _SHOWN := 17.0
+const _NECK := Vector2(0, 20.5)
 
 var person: Person:
 	set(value):

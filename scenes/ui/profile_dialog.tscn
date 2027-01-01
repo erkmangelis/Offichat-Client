@@ -1,11 +1,7 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/profile_dialog.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/office/avatar_sprite.gd" id="2"]
-[ext_resource type="Texture2D" path="res://assets/avatar/pants.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/avatar/body.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/avatar/shirt.png" id="5"]
-[ext_resource type="Texture2D" path="res://assets/avatar/hair.png" id="6"]
 
 [sub_resource type="StyleBoxFlat" id="stage"]
 bg_color = Color(0.376, 0.463, 0.588, 1)
@@ -31,6 +27,7 @@ anchor_bottom = 1.0
 layout_mode = 2
 
 [node name="Column" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -47,38 +44,15 @@ theme_override_constants/separation = 16
 [node name="Stage" type="Panel" parent="Center/Panel/Column/Row"]
 custom_minimum_size = Vector2(150, 220)
 layout_mode = 2
+unique_name_in_owner = true
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("stage")
 
 [node name="Preview" type="Node2D" parent="Center/Panel/Column/Row/Stage"]
 unique_name_in_owner = true
-position = Vector2(75, 182)
-scale = Vector2(8, 8)
+position = Vector2(75, 196)
+scale = Vector2(5, 5)
 script = ExtResource("2")
-
-[node name="Pants" type="Sprite2D" parent="Center/Panel/Column/Row/Stage/Preview"]
-offset = Vector2(0, -10)
-texture = ExtResource("3")
-hframes = 4
-vframes = 3
-
-[node name="Body" type="Sprite2D" parent="Center/Panel/Column/Row/Stage/Preview"]
-offset = Vector2(0, -10)
-texture = ExtResource("4")
-hframes = 4
-vframes = 3
-
-[node name="Shirt" type="Sprite2D" parent="Center/Panel/Column/Row/Stage/Preview"]
-offset = Vector2(0, -10)
-texture = ExtResource("5")
-hframes = 4
-vframes = 3
-
-[node name="Hair" type="Sprite2D" parent="Center/Panel/Column/Row/Stage/Preview"]
-offset = Vector2(0, -10)
-texture = ExtResource("6")
-hframes = 4
-vframes = 12
 
 [node name="Fields" type="GridContainer" parent="Center/Panel/Column/Row"]
 unique_name_in_owner = true

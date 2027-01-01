@@ -1,79 +1,149 @@
 class_name AvatarSprite
 extends Node2D
-## Draws a Look: four tinted layers that share a frame. Also used for the preview in the profile dialog.
+## Draws a Look and moves it: walking, sitting, and what people do with their whole body when they react. Its
+## origin is between the feet. Also used for the preview in the profile dialog and for faces.
 
 ## A foot touched the floor.
 signal stepped
 
-const _FACING_ROWS := 3
-const _WALK_FRAMES: Array[int] = [1, 0, 2, 0]
-const _WALK_FRAMES_PER_SECOND := 8.0
-const _SIT_FRAME := 3
+## The pictures in a sheet, as tools/world_art/people.py writes them: how many there are, how many are shown in a
+## second, and whether they come from three sides (front, right, back) or only from the front.
+const _ANIMATIONS: Dictionary[String, Array] = {
+	"idle": [6, 3.4, true], "blink": [1, 1.0, true], "walk": [8, 16.0, true], "sit": [4, 1.6, true],
+	"type": [4, 9.0, true], "wave": [6, 9.0, false], "laugh": [6, 11.0, false], "sip": [10, 5.0, false],
+	"thumb": [4, 6.0, false], "hand": [2, 3.0, false], "heart": [6, 7.0, false], "think": [4, 2.0, false],
+	"sleep": [6, 2.2, false], "seated_wave": [6, 9.0, false], "seated_laugh": [6, 11.0, false],
+	"seated_sip": [10, 5.0, false], "seated_thumb": [4, 6.0, false], "seated_hand": [2, 3.0, false],
+	"seated_heart": [6, 7.0, false], "seated_think": [4, 2.0, false],
+}
+const _SEATED := "seated_"
+const _SIDES: Dictionary[String, int] = {"down": 0, "right": 1, "left": 1, "up": 2}
+const _COLUMNS := 12
+## The size of a picture, and the point between the feet in it.
+const FRAME := Vector2(64, 76)
+const ORIGIN := Vector2(32, 66)
+## The pictures have twice the detail of the map.
+const DETAIL := 2.0
+const _STEPS_IN_A_WALK := 2
+const _BLINK_SECONDS := 0.13
+const _MATERIAL := preload("res://scenes/office/person.gdshader")
 
 var facing := "down"
 var pose := "idle"
+## Sitting at a desk, with something to type.
+var is_typing := false
+## Away from the keyboard, and asleep when seated.
+var is_sleepy := false
+var hand_up := false
 var look: Look:
 	set(value):
 		look = value
-		_tint()
+		_dress()
 
 var _time := 0.0
+var _shown := ""
 var _frame := 0
+var _mirrored := false
+var _step := 0
+var _act := ""
+var _act_left := 0.0
+var _blink_in := 2.0
+var _sheet: Texture2D
 
-@onready var _pants: Sprite2D = $Pants
-@onready var _body: Sprite2D = $Body
-@onready var _shirt: Sprite2D = $Shirt
-@onready var _hair: Sprite2D = $Hair
+static var _starts: Dictionary[String, int] = {}
 
 
-## The same layers as in the scenes, for places that make one by code.
 static func create() -> AvatarSprite:
-	var sprite := AvatarSprite.new()
-	for layer: String in ["pants", "body", "shirt", "hair"]:
-		var picture := Sprite2D.new()
-		picture.name = layer.capitalize()
-		picture.texture = load("res://assets/avatar/%s.png" % layer)
-		picture.offset = Vector2(0, -10)
-		picture.hframes = 4
-		picture.vframes = 12 if layer == "hair" else 3
-		sprite.add_child(picture)
-	return sprite
+	return AvatarSprite.new()
 
 
-func _ready() -> void:
-	_tint()
+## Where a picture is in a sheet.
+static func region(animation: String, side: int, frame: int) -> Rect2:
+	if _starts.is_empty():
+		var next := 0
+		for each in _ANIMATIONS:
+			_starts[each] = next
+			next += int(_ANIMATIONS[each][0]) * (3 if _ANIMATIONS[each][2] else 1)
+	var index := _starts[animation] + side * int(_ANIMATIONS[animation][0]) + frame
+	return Rect2(Vector2(index % _COLUMNS, index / _COLUMNS) * FRAME, FRAME)
+
+
+func _init() -> void:
+	# The shader mixes the pixels itself.
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	material = ShaderMaterial.new()
+	(material as ShaderMaterial).shader = _MATERIAL
+
+
+## Does something for a while, such as waving. Walking away ends it.
+func act(animation: String, seconds: float) -> void:
+	_act = animation
+	_act_left = seconds
+	_time = 0.0
 
 
 func _process(delta: float) -> void:
-	_time = _time + delta if pose == "walk" else 0.0
-	var column := 0
-	match pose:
-		"walk":
-			var frame := int(_time * _WALK_FRAMES_PER_SECOND) % _WALK_FRAMES.size()
-			column = _WALK_FRAMES[frame]
-			# The legs are together again after every step.
-			if frame != _frame and column == 0:
-				stepped.emit()
-			_frame = frame
-		"sit":
-			column = _SIT_FRAME
-	var row := 0
-	match facing:
-		"up":
-			row = 1
-		"left", "right":
-			row = 2
+	_act_left -= delta
+	_blink_in -= delta
+	if _blink_in < -_BLINK_SECONDS:
+		_blink_in = randf_range(2.0, 5.5)
+	var animation := _animation_now()
+	if animation != _shown:
+		# Blinking is short, and the breathing goes on behind it.
+		if "blink" not in [animation, _shown]:
+			_time = 0.0
+			_step = 0
+		_shown = animation
+	_time += delta
+	var how := _ANIMATIONS[animation]
+	var frame := int(_time * float(how[1])) % int(how[0])
+	if animation == "walk":
+		var step := int(_time * float(how[1]) / int(how[0]) * _STEPS_IN_A_WALK)
+		if step != _step:
+			_step = step
+			stepped.emit()
+	var side: int = _SIDES.get(facing, 0) if how[2] else 0
+	var mirrored: bool = how[2] and facing == "left"
+	frame += side * int(how[0])
+	if frame != _frame or mirrored != _mirrored:
+		_frame = frame
+		_mirrored = mirrored
+		queue_redraw()
 
-	for layer: Sprite2D in [_pants, _body, _shirt]:
-		layer.frame_coords = Vector2i(column, row)
-	_hair.frame_coords = Vector2i(column, row + (look.hair_style if look != null else 0) * _FACING_ROWS)
-	scale.x = absf(scale.x) * (-1.0 if facing == "left" else 1.0)
 
-
-func _tint() -> void:
-	if look == null or not is_node_ready():
+func _draw() -> void:
+	if _sheet == null:
 		return
-	_pants.modulate = Look.PANTS_COLORS[look.pants]
-	_body.modulate = Look.SKIN_COLORS[look.skin]
-	_shirt.modulate = Look.SHIRT_COLORS[look.shirt]
-	_hair.modulate = Look.HAIR_COLORS[look.hair]
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if _mirrored else 1.0, 1.0) / DETAIL)
+	draw_texture_rect_region(
+		_sheet, Rect2(-ORIGIN, FRAME), region(_shown if _shown != "" else "idle", 0, _frame))
+
+
+func _animation_now() -> String:
+	if pose == "walk":
+		_act_left = 0.0
+		return "walk"
+	# We only see these from the front, so whoever stands turns to us for a moment. A chair doesn't turn.
+	var seated := _SEATED if pose == "sit" else ""
+	if pose != "sit" or facing == "down":
+		if _act_left > 0.0:
+			return seated + _act
+		if hand_up:
+			return seated + "hand"
+	if pose == "sit":
+		if is_sleepy and facing == "down":
+			return "sleep"
+		return "type" if is_typing and not is_sleepy else "sit"
+	return "blink" if _blink_in < 0.0 else "idle"
+
+
+func _dress() -> void:
+	if look == null:
+		return
+	var sheets := look.sheets()
+	_sheet = sheets[0]
+	var shader: ShaderMaterial = material
+	shader.set_shader_parameter("hair", sheets[1])
+	shader.set_shader_parameter("extra", sheets[2])
+	shader.set_shader_parameter("palette", look.palette())
+	queue_redraw()

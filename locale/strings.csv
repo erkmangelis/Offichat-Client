@@ -56,8 +56,10 @@ STATUS_MESSAGE,Durum mesajı,Status message
 LOOK_SKIN,Ten,Skin
 LOOK_HAIR_STYLE,Saç modeli,Hair style
 LOOK_HAIR,Saç rengi,Hair colour
-LOOK_SHIRT,Üst,Top
-LOOK_PANTS,Alt,Bottoms
+LOOK_OUTFIT,Kıyafet,Clothes
+LOOK_SHIRT,Kıyafet rengi,Clothes colour
+LOOK_PANTS,Pantolon rengi,Trousers colour
+LOOK_ACCESSORY,Aksesuar,Extra
 SAVE,Kaydet,Save
 CANCEL,Vazgeç,Cancel
 SIGN_OUT,Çıkış yap,Sign out
