@@ -93,5 +93,5 @@ func _create_button(index: int) -> Button:
 
 func _draw_ring() -> void:
 	var middle := (_INNER + _OUTER) / 2.0
-	_middle.draw_arc(Vector2.ZERO, middle, 0.0, TAU, 96, _COLOR, _OUTER - _INNER)
+	_middle.draw_circle(Vector2.ZERO, middle, _COLOR, false, _OUTER - _INNER)
 	_middle.draw_arc(Vector2.ZERO, _INNER, 0.0, TAU, 64, Color(_ACCENT, 0.5), 1.5, true)
