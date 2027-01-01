@@ -1,18 +1,17 @@
 class_name Face
 extends Control
-## The head of a person in a round frame. The ring turns green while they talk.
+## The portrait of a person in a round frame. The ring turns green while they talk.
 
-const _BACKGROUND := Color("39425a")
-## How much of the picture of a person is shown: the head and the shoulders, in its own pixels.
-const _SHOWN := 17.0
-const _NECK := Vector2(0, 20.5)
+## Smaller ones only show the head.
+const _LARGE := 56.0
 
 var person: Person:
 	set(value):
 		person = value
 		refresh()
 
-var _sprite := AvatarSprite.create()
+var _picture := TextureRect.new()
+var _portrait := AtlasTexture.new()
 var _frame := Panel.new()
 
 
@@ -21,16 +20,20 @@ func _init(side := 30.0) -> void:
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	_frame.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frame.size = custom_minimum_size
 	var style := StyleBoxFlat.new()
-	style.bg_color = _BACKGROUND
+	style.bg_color = Color.WHITE
 	style.set_corner_radius_all(int(side / 2.0))
 	_frame.add_theme_stylebox_override("panel", style)
-	_frame.add_child(_sprite)
-	_sprite.scale = Vector2.ONE * side / _SHOWN
-	_sprite.position = Vector2(side, side) / 2.0 + _NECK * _sprite.scale
+	_portrait.region = Portrait.HEAD if side < _LARGE else Rect2(0, 0, Portrait.SIDE, Portrait.SIDE)
+	_picture.texture = _portrait
+	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.size = custom_minimum_size
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.add_child(_picture)
 	add_child(_frame)
 
 
@@ -45,4 +48,8 @@ func _draw() -> void:
 
 func refresh() -> void:
 	if person != null:
-		_sprite.look = person.look
+		show_look(person.look)
+
+
+func show_look(look: Look) -> void:
+	_portrait.atlas = Portrait.of(look)

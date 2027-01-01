@@ -75,7 +75,7 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 | `locale/strings.csv` | Türkçe ve İngilizce metinler |
 | `assets/fonts` | Figtree ve Jersey 15 (SIL Open Font License) |
 | `assets`, `tools/make_art.py` | Küçük görseller (simge, tepki) ve onları çizen betik (Pillow gerekir) |
-| `assets/people`, `assets/furniture`, `assets/shadows`, `assets/room`, `tools/world_art` | Kişiler, eşyalar, gölgeleri, zemin ve duvarlar; hepsini çizen betik (NumPy, Pillow ve gcc gerekir) |
+| `assets/people`, `assets/portraits`, `assets/furniture`, `assets/shadows`, `assets/room`, `tools/world_art` | Kişiler, portreleri, eşyalar, gölgeleri, zemin ve duvarlar; hepsini çizen betik (NumPy, Pillow ve gcc gerekir) |
 | `assets/sounds`, `tools/make_sounds.py` | Ses efektleri ve onları hesaplayan betik (NumPy gerekir); hazır kayıt yoktur |
 
 Sahneler sunucuyla doğrudan konuşmaz: `Net` mesajları alır, `Office` durumu günceller ve sinyal gönderir.
@@ -112,7 +112,8 @@ Haritanın bir karesi 16 birim, görsellerde 32 pikseldir; `scenes/office/pixels
 keskin tutar. Kişiler ve eşyalar basit katı şekillerden hesaplanır: yeni bir kıyafet, saç ya da hareket için
 `tools/world_art/people.py`, yeni bir eşya için `furniture.py` dosyasına birkaç satır ekle ve
 `python3 tools/world_art/make.py` çalıştır. Kişi görsellerinde renk yerine malzeme ve ton numarası vardır; renkleri
-`model/look.gd` içindeki palet verir.
+`model/look.gd` içindeki palet verir. Profil resimleri aynı saç ve eşyalarla yakından çizilir (`portraits.py`);
+`model/portrait.gd` parçaları birleştirip boyar.
 
 Gölgeler, bilgisayarın saatine göre döner ve uzar: sabah sola, öğlen arkaya, akşam sağa düşer; yazın günler uzundur
 (`scenes/office/daylight.gd`). Eşyaların gölgesi `assets/shadows` içindeki şekillerinden (`floor_shadows.gd`), kişilerinki

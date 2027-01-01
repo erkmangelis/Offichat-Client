@@ -86,16 +86,27 @@ func palette() -> ImageTexture:
 	return _palettes[key]
 
 
-func palette_image() -> Image:
-	var colors := _MATERIALS.duplicate()
+func has_headscarf() -> bool:
+	return HAIR_STYLES[hair_style] == _HEADSCARF
+
+
+## The colour of each material.
+func materials() -> Array[Color]:
+	var colors: Array[Color] = []
+	colors.assign(_MATERIALS)
 	colors[0] = SKIN_COLORS[skin]
 	colors[1] = HAIR_COLORS[hair]
 	colors[2] = SHIRT_COLORS[shirt]
 	colors[3] = PANTS_COLORS[pants]
 	# A headscarf has the colour that was chosen for the hair, and other extras one that goes with the top.
 	colors[10] = (
-		HAIR_COLORS[hair] if HAIR_STYLES[hair_style] == _HEADSCARF
+		HAIR_COLORS[hair] if has_headscarf()
 		else SHIRT_COLORS[(shirt + 3) % SHIRT_COLORS.size()])
+	return colors
+
+
+func palette_image() -> Image:
+	var colors := materials()
 	var image := Image.create_empty(_SHADES, colors.size() + 1, false, Image.FORMAT_RGBA8)
 	for i in colors.size():
 		for shade in _SHADES:
@@ -103,10 +114,19 @@ func palette_image() -> Image:
 	return image
 
 
+static func outline_of(color: Color) -> Color:
+	return Color(color * 0.24 + Color8(40, 26, 62) * 0.45, 1.0)
+
+
+## A colour from the darkest shade at 0 to the lightest at 1.
+static func lit(color: Color, light: float) -> Color:
+	var place := light * (_SHADING.size() - 1)
+	return _shaded(color, int(place)).lerp(_shaded(color, mini(int(place) + 1, _SHADING.size() - 1)), fmod(place, 1.0))
+
+
 static func _shaded(color: Color, shade: int) -> Color:
 	if shade >= _OUTLINE:
-		var dark := color * 0.24 + Color8(40, 26, 62) * 0.45
-		return Color(dark, 1.0)
+		return outline_of(color)
 	var how := _SHADING[mini(shade, _SHADING.size() - 1)]
 	var bright := Color(color * float(how[0]), 1.0).clamp()
 	return bright.lerp(how[1], how[2])

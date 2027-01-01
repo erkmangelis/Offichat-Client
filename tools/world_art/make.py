@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws the office: people, furniture, floors and walls. Needs NumPy, Pillow and gcc. Run it from anywhere:
-    python3 tools/world_art/make.py [people] [furniture] [room]
+    python3 tools/world_art/make.py [people] [portraits] [furniture] [room]
 
 Everything is built from simple solids, rendered from the same angle and turned into pixels, 32 to a tile. The game's
 own unit is 16 to a tile, so it shows these pictures at half their size.
@@ -18,6 +18,7 @@ from PIL import Image
 
 import furniture
 import people
+import portraits
 import room
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets"
@@ -84,12 +85,21 @@ def draw_people():
         save(f"people/{part}_{style}", whole)
 
 
+def draw_portraits():
+    """One picture for each outfit, hair style and extra, which the game puts together and colours."""
+    jobs = [("body", style) for style in people.OUTFITS]
+    jobs += [("hair", style) for style in people.HAIR] + [("acc", style) for style in people.ACC]
+    with Pool() as pool:
+        for (part, style), picture in zip(jobs, pool.imap(portraits.draw, jobs)):
+            save(f"portraits/{part}_{style}", picture)
+
+
 def draw_room():
     for name, picture in room.PICTURES.items():
         save(name, picture())
 
 
 if __name__ == "__main__":
-    wanted = sys.argv[1:] or ["people", "furniture", "room"]
+    wanted = sys.argv[1:] or ["people", "portraits", "furniture", "room"]
     for what in wanted:
-        {"people": draw_people, "furniture": draw_furniture, "room": draw_room}[what]()
+        {"people": draw_people, "portraits": draw_portraits, "furniture": draw_furniture, "room": draw_room}[what]()

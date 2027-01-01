@@ -90,6 +90,20 @@ func test_every_choice_of_a_look_has_a_sheet_with_every_movement() -> void:
 					check(Rect2(Vector2.ZERO, sheet.get_size()).encloses(Rect2(Vector2.ZERO, end)), "%s %d" % [choice[0], i])
 
 
+func test_every_look_has_a_portrait() -> void:
+	for choice: Array in [["outfit", Look.OUTFITS.size()], ["hair_style", Look.HAIR_STYLES.size()], ["accessory", Look.ACCESSORIES.size()]]:
+		var seen: Array[PackedByteArray] = []
+		for i: int in choice[1]:
+			var look := Look.new()
+			look.set(choice[0], i)
+			var picture := Portrait.of(look)
+			check_equal(picture.get_size(), Vector2(Portrait.SIDE, Portrait.SIDE))
+			check(picture.get_image().get_data() not in seen, "%s %d looks like another" % [choice[0], i])
+			seen.append(picture.get_image().get_data())
+	check(Portrait.of(Look.new()) == Portrait.of(Look.new()), "drawn once for each look")
+	check(Portrait.of(null) != null and Portrait.rounded(null) != null, "somebody who left")
+
+
 func test_a_look_from_an_older_server_gets_the_first_clothes() -> void:
 	var look := Look.from_message({"skin": 1, "hairStyle": 2, "hair": 3, "shirt": 4, "pants": 5})
 	check_equal(look.outfit, 0)

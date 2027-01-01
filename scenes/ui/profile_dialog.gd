@@ -14,8 +14,10 @@ var _look := Look.new()
 ## Look property name -> the row of buttons that sets it.
 var _rows: Dictionary[String, HFlowContainer] = {}
 var _pictures: Dictionary[String, Array] = {}
+var _portrait := Face.new(128.0)
 
 @onready var _preview: AvatarSprite = %Preview
+@onready var _side: VBoxContainer = %Side
 @onready var _fields: GridContainer = %Fields
 @onready var _display_name: LineEdit = %DisplayName
 @onready var _job_title: LineEdit = %Job
@@ -23,6 +25,8 @@ var _pictures: Dictionary[String, Array] = {}
 
 
 func _ready() -> void:
+	_side.add_child(_portrait)
+	_side.move_child(_portrait, 0)
 	(%Cancel as Button).pressed.connect(hide)
 	(%Save as Button).pressed.connect(_on_save)
 	_add_choices("LOOK_SKIN", "skin", Look.SKIN_COLORS)
@@ -47,7 +51,7 @@ func open() -> void:
 	_look = Look.from_message(Office.me.look.to_message())
 	_refresh()
 	var is_narrow := ScreenFit.is_narrow(get_window())
-	(%Stage as Control).visible = not is_narrow
+	_side.visible = not is_narrow
 	(%Column as Control).custom_minimum_size.x = _NARROW_WIDTH if is_narrow else _WIDTH
 	show()
 	_status.grab_focus()
@@ -119,6 +123,7 @@ func _choose(property: String, index: int) -> void:
 func _refresh() -> void:
 	# A new one each time, as a sprite only notices that it gets another look.
 	_preview.look = Look.from_message(_look.to_message())
+	_portrait.show_look(_look)
 	for property in _pictures:
 		for i in _pictures[property].size():
 			var other := Look.from_message(_look.to_message())
