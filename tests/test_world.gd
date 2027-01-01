@@ -51,6 +51,27 @@ func test_windows_are_in_outer_walls_and_not_behind_tall_things() -> void:
 				check(not pane.area.intersects(columns), "no window behind a whiteboard")
 
 
+func test_lamps_cast_shadows_away_from_them() -> void:
+	var map := OfficeMap.from_message({
+		"tileSize": 16, "rows": ["##########", "#...#....#", "#...#....#", "##########"],
+		"zones": [{"id": "a", "name": "A", "x": 5, "y": 1, "width": 4, "height": 2, "private": true}],
+		"objectTypes": {"lamp": {"width": 1, "height": 1, "solid": true, "seat": false}},
+		"objects": [{"type": "lamp", "x": 1, "y": 1, "facing": "down"}]})
+	var lights := IndoorLight.find(map)
+	check_equal(lights.size(), 2)
+	var lamp := lights[0]
+	var beside := map.center_of(Vector2i(3, 1))
+	check_equal(lamp.darkness_at(beside), 0.0)
+	lamp.brightness = 1.0
+	check(lamp.darkness_at(beside) > 0.1, "a shadow when it is on")
+	check(lamp.darkness_at(beside) < lamp.darkness_at(map.center_of(Vector2i(2, 1))), "fainter farther away")
+	check(lamp.shift_at(beside).x > 0.2, "away from the lamp")
+	check_equal(lamp.darkness_at(map.center_of(Vector2i(6, 1))), 0.0)
+	var ceiling := lights[1]
+	check(ceiling.shift_at(map.center_of(Vector2i(5, 1))).x < 0.0, "left of the middle")
+	check(ceiling.shift_at(map.center_of(Vector2i(8, 1))).x > 0.0, "right of the middle")
+
+
 func test_furniture_has_a_shape_for_its_shadow() -> void:
 	for file in DirAccess.get_files_at("res://assets/furniture"):
 		var thing := file.get_basename()

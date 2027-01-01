@@ -22,6 +22,9 @@ const _LAMPS: Dictionary[String, Array] = {
 const _ROOM_LIGHT := Color(0.46, 0.38, 0.24)
 const _GLOW := 0.75
 
+## The lamps and ceiling lights that cast shadows, and how bright they are now.
+var lights: Array[IndoorLight] = []
+
 ## Shows the picture of the light, multiplied with what is below.
 var _shade := Sprite2D.new()
 var _view := SubViewport.new()
@@ -66,6 +69,7 @@ func _ready() -> void:
 func show_map(map: OfficeMap) -> void:
 	_map = map
 	_rooms.clear()
+	lights = IndoorLight.find(map)
 	for zone in map.zones:
 		if zone.is_private:
 			_rooms[zone] = 0.0
@@ -89,6 +93,8 @@ func _process(delta: float) -> void:
 			_rooms[zone] = move_toward(_rooms[zone], goal, delta * _SWITCH_SPEED)
 			has_changed = true
 	if has_changed:
+		for light in lights:
+			light.brightness = _light.lamps * (_rooms[light.zone] if light.zone != null else 1.0)
 		for part: Node2D in [_base, _glow, _bulbs]:
 			part.queue_redraw()
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE

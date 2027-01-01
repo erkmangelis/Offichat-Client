@@ -65,7 +65,7 @@ static func at(hour: float, day := _SPRING_DAY) -> Daylight:
 	var up := absf(light.height)
 	light.shift = Vector2(-cos(along * PI) * LONGEST, -_AWAY)
 	# They fade between the sun and the moon, as they change sides then.
-	light.strength = smoothstep(0.12, 0.45, up) * 0.45 if light.height < 0.0 else smoothstep(0.0, 0.2, up)
+	light.strength = smoothstep(0.12, 0.45, up) * 0.25 if light.height < 0.0 else smoothstep(0.0, 0.2, up)
 	light.inside = _pick(_INSIDE, light.height)
 	light.outside = _pick(_OUTSIDE, light.height)
 	light.sky_top = _pick(_SKY_TOP, light.height)

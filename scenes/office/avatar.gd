@@ -62,6 +62,8 @@ const _LOST_COLOR := Color(0.55, 0.58, 0.66, 0.75)
 signal went_out
 
 var person: Person
+## The lamps that may shine on them.
+var lights: Array[IndoorLight] = []
 
 var _glide_from: Vector2
 var _glide_time := _GLIDE_SECONDS
@@ -93,6 +95,7 @@ func _ready() -> void:
 	_glide_from = position
 	_pose = person.pose
 	_sprite.has_shadow = true
+	_sprite.lights = lights
 	_sprite.stepped.connect(func() -> void: Sounds.play_at("step", person.position))
 	Voice.speaking_changed.connect(_on_speaking_changed)
 	refresh()
@@ -107,6 +110,7 @@ func _process(delta: float) -> void:
 	if tile != _tile:
 		_tile = tile
 		_sprite.room = Office.map.room_around(tile.clamp(Vector2i.ZERO, Office.map.size - Vector2i.ONE))
+	_sprite.on_map = position
 	_sprite.facing = person.facing
 	_sprite.pose = person.pose
 	if person.pose != _pose:

@@ -28,6 +28,8 @@ const _STEPS_IN_A_WALK := 2
 const _BLINK_SECONDS := 0.13
 const _SHADOW_COLOR := Color(0.1, 0.06, 0.16)
 const _SHADOW_REFRESH_SECONDS := 10.0
+const _LAMP_SHADOWS := 3
+const _FAINTEST := 0.01
 ## The pictures show heights a little shorter than they are.
 const _HEIGHT := 0.85
 const _MATERIAL := preload("res://scenes/office/person.gdshader")
@@ -41,7 +43,11 @@ var is_sleepy := false
 var hand_up := false
 ## Set it for people who stand on the floor of the office.
 var has_shadow := false
-## The room that we are in, where our shadow ends.
+## Where our feet are on the map, if our parent isn't the map.
+var on_map := Vector2.INF
+## The lamps that may shine on us.
+var lights: Array[IndoorLight] = []
+## The room that we are in, where our shadows end.
 var room := Rect2():
 	set(value):
 		if value != room:
@@ -62,7 +68,8 @@ var _act_left := 0.0
 var _blink_in := 2.0
 var _sheet: Texture2D
 
-var _shadow: Node2D
+## From the sun first, and then from the strongest lamps.
+var _shadows: Array[Node2D] = []
 var _shadow_wait := 0.0
 
 static var _dark: ImageTexture
@@ -126,8 +133,8 @@ func _process(delta: float) -> void:
 		_frame = frame
 		_mirrored = mirrored
 		queue_redraw()
-		if _shadow != null:
-			_shadow.queue_redraw()
+		for shadow in _shadows:
+			shadow.queue_redraw()
 
 
 func _draw() -> void:
@@ -142,33 +149,59 @@ func _draw_on(canvas: Node2D) -> void:
 		_sheet, Rect2(-ORIGIN, FRAME), region(_shown if _shown != "" else "idle", 0, _frame))
 
 
-## Our own picture, laid on the floor away from the sun.
+## Our own picture, laid on the floor away from the sun and from lamps.
 func _cast_shadow(delta: float) -> void:
 	if not has_shadow:
 		return
-	if _shadow == null:
-		_shadow = Node2D.new()
-		# On the floor, under everybody.
-		_shadow.z_as_relative = false
-		_shadow.z_index = -1
-		_shadow.material = ShaderMaterial.new()
-		(_shadow.material as ShaderMaterial).shader = _MATERIAL
-		_shadow.draw.connect(func() -> void: _draw_on(_shadow))
-		add_child(_shadow)
+	if _shadows.is_empty():
+		for i in 1 + _LAMP_SHADOWS:
+			_shadows.append(_create_shadow())
 		_dress()
 		_keep_shadow_inside()
 	_shadow_wait -= delta
 	if _shadow_wait <= 0.0:
 		_shadow_wait = _SHADOW_REFRESH_SECONDS
-		var light := Daylight.now()
-		_shadow.transform = Transform2D(Vector2.RIGHT, -light.shift / _HEIGHT, Vector2.ZERO)
-		_shadow.modulate = Color(Color.WHITE, FloorShadows.DARKNESS * light.strength)
+		var sun := Daylight.now()
+		_shadows[0].transform = Transform2D(Vector2.RIGHT, -sun.shift / _HEIGHT, Vector2.ZERO)
+		_shadows[0].modulate = Color(Color.WHITE, FloorShadows.DARKNESS * sun.strength)
+	_cast_lamp_shadows()
+
+
+func _cast_lamp_shadows() -> void:
+	var place := on_map if on_map != Vector2.INF else position
+	var near: Array[IndoorLight] = []
+	for light in lights:
+		if light.darkness_at(place) > _FAINTEST:
+			near.append(light)
+	if near.size() > 1:
+		near.sort_custom(func(a: IndoorLight, b: IndoorLight) -> bool: return a.darkness_at(place) > b.darkness_at(place))
+	for i in _LAMP_SHADOWS:
+		var shadow := _shadows[i + 1]
+		shadow.visible = i < near.size()
+		if shadow.visible:
+			# Turned to the lamp, so that it is never a thin line.
+			var shift := near[i].shift_at(place)
+			shadow.transform = Transform2D(shift.normalized().orthogonal() * -1.0, -shift / _HEIGHT, Vector2.ZERO)
+			shadow.modulate = Color(Color.WHITE, near[i].darkness_at(place))
+
+
+func _create_shadow() -> Node2D:
+	var shadow := Node2D.new()
+	# On the floor, under everybody.
+	shadow.z_as_relative = false
+	shadow.z_index = -1
+	shadow.material = ShaderMaterial.new()
+	(shadow.material as ShaderMaterial).shader = _MATERIAL
+	shadow.draw.connect(func() -> void: _draw_on(shadow))
+	add_child(shadow)
+	return shadow
 
 
 func _keep_shadow_inside() -> void:
-	if _shadow != null and room.has_area():
-		(_shadow.material as ShaderMaterial).set_shader_parameter(
-			"area", Vector4(room.position.x, room.position.y, room.end.x, room.end.y))
+	if room.has_area():
+		for shadow in _shadows:
+			(shadow.material as ShaderMaterial).set_shader_parameter(
+				"area", Vector4(room.position.x, room.position.y, room.end.x, room.end.y))
 
 
 func _animation_now() -> String:
@@ -194,9 +227,7 @@ func _dress() -> void:
 		return
 	var sheets := look.sheets()
 	_sheet = sheets[0]
-	for canvas: Node2D in [self, _shadow]:
-		if canvas == null:
-			continue
+	for canvas: Node2D in [self] + _shadows:
 		var shader: ShaderMaterial = canvas.material
 		shader.set_shader_parameter("hair", sheets[1])
 		shader.set_shader_parameter("extra", sheets[2])

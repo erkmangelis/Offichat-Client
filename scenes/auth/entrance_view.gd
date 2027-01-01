@@ -51,6 +51,7 @@ func _ready() -> void:
 	var map := _create_map()
 	_map_view.show_map(map)
 	_light.show_map(map)
+	_map_view.show_lights(_light.lights)
 	resized.connect(_arrange)
 	_arrange()
 
@@ -74,6 +75,7 @@ func _send_somebody() -> void:
 	var walk := Walk.new()
 	walk.sprite = AvatarSprite.create()
 	walk.sprite.has_shadow = true
+	walk.sprite.lights = _light.lights
 	var look := Look.new()
 	var choice: Array = _LOOKS[_count % _LOOKS.size()]
 	look.skin = choice[0]

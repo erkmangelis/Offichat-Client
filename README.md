@@ -117,7 +117,8 @@ keskin tutar. Kişiler ve eşyalar basit katı şekillerden hesaplanır: yeni bi
 Gölgeler, bilgisayarın saatine göre döner ve uzar: sabah sola, öğlen arkaya, akşam sağa düşer; yazın günler uzundur
 (`scenes/office/daylight.gd`). Eşyaların gölgesi `assets/shadows` içindeki şekillerinden (`floor_shadows.gd`), kişilerinki
 kendi görüntülerinden çıkar. Pencereler dış duvarlardaki boş yerlere kendiliğinden gelir (`office_windows.gd`). Akşam
-lambalar yanar, özel odaların ışığı içeride biri varken açılır (`room_light.gd`). Başka bir saate bakmak için adresin
+lambalar yanar, özel odaların ışığı içeride biri varken açılır (`room_light.gd`). Yanan her lamba ve tavan ışığı da
+kendinden uzağa doğru gölge düşürür (`indoor_light.gd`). Başka bir saate bakmak için adresin
 sonuna `?hour=18.5` ekle; masaüstünde komut satırına `-- --hour=18.5` yaz.
 
 ## Masaüstü uygulaması

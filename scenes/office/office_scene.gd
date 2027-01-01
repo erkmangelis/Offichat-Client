@@ -278,6 +278,7 @@ func _on_entered() -> void:
 	_leavers.clear()
 	_map_view.show_map(Office.map)
 	_light.show_map(Office.map)
+	_map_view.show_lights(_light.lights)
 	for person: Person in Office.people.values():
 		_add_avatar(person)
 	_walker.stop()
@@ -304,6 +305,7 @@ func _add_avatar(person: Person) -> void:
 	_forget_leaver(person.id)
 	var avatar: Avatar = _AVATAR_SCENE.instantiate()
 	avatar.person = person
+	avatar.lights = _light.lights
 	_avatars[person.id] = avatar
 	_map_view.things.add_child(avatar)
 

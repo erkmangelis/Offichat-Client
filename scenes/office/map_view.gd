@@ -73,6 +73,12 @@ func show_map(map: OfficeMap) -> void:
 	_walls.queue_redraw()
 
 
+## Lets these cast shadows too. For the map that is shown.
+func show_lights(lights: Array[IndoorLight]) -> void:
+	if _shadows != null:
+		_shadows.show_lights(lights)
+
+
 func _draw() -> void:
 	if _map == null:
 		return
