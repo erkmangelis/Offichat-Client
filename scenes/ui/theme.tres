@@ -325,6 +325,257 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="stage"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.090, 0.106, 0.153, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="dock"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.090, 0.106, 0.153, 1)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="live"]
+content_margin_left = 6.0
+content_margin_top = 0.0
+content_margin_right = 6.0
+content_margin_bottom = 0.0
+bg_color = Color(0.788, 0.227, 0.247, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="danger"]
+content_margin_left = 12.0
+content_margin_top = 7.0
+content_margin_right = 12.0
+content_margin_bottom = 7.0
+bg_color = Color(0.561, 0.231, 0.259, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="danger_hover"]
+content_margin_left = 12.0
+content_margin_top = 7.0
+content_margin_right = 12.0
+content_margin_bottom = 7.0
+bg_color = Color(0.690, 0.290, 0.314, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="join"]
+content_margin_left = 12.0
+content_margin_top = 7.0
+content_margin_right = 12.0
+content_margin_bottom = 7.0
+bg_color = Color(0.231, 0.541, 0.345, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="join_hover"]
+content_margin_left = 12.0
+content_margin_top = 7.0
+content_margin_right = 12.0
+content_margin_bottom = 7.0
+bg_color = Color(0.282, 0.647, 0.416, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="going"]
+content_margin_left = 12.0
+content_margin_top = 7.0
+content_margin_right = 12.0
+content_margin_bottom = 7.0
+bg_color = Color(0.247, 0.561, 0.361, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="choice"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.118, 0.141, 0.204, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.224, 0.259, 0.353, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="choice_hover"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.165, 0.196, 0.278, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.322, 0.365, 0.486, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="choice_on"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.165, 0.196, 0.278, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.949, 0.753, 0.388, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="talking"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.176, 0.208, 0.286, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.373, 0.812, 0.502, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="inset"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.106, 0.125, 0.188, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="tight_button"]
+content_margin_left = 5.0
+content_margin_top = 7.0
+content_margin_right = 5.0
+content_margin_bottom = 7.0
+bg_color = Color(0.227, 0.259, 0.357, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="tight_button_hover"]
+content_margin_left = 5.0
+content_margin_top = 7.0
+content_margin_right = 5.0
+content_margin_bottom = 7.0
+bg_color = Color(0.294, 0.333, 0.451, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="tight_button_pressed"]
+content_margin_left = 5.0
+content_margin_top = 7.0
+content_margin_right = 5.0
+content_margin_bottom = 7.0
+bg_color = Color(0.267, 0.431, 0.784, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="tight_button_disabled"]
+content_margin_left = 5.0
+content_margin_top = 7.0
+content_margin_right = 5.0
+content_margin_bottom = 7.0
+bg_color = Color(0.184, 0.208, 0.286, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="tight_danger"]
+content_margin_left = 5.0
+content_margin_top = 7.0
+content_margin_right = 5.0
+content_margin_bottom = 7.0
+bg_color = Color(0.561, 0.231, 0.259, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="tight_danger_hover"]
+content_margin_left = 5.0
+content_margin_top = 7.0
+content_margin_right = 5.0
+content_margin_bottom = 7.0
+bg_color = Color(0.690, 0.290, 0.314, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="tight_going"]
+content_margin_left = 5.0
+content_margin_top = 7.0
+content_margin_right = 5.0
+content_margin_bottom = 7.0
+bg_color = Color(0.247, 0.561, 0.361, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="tight_join_hover"]
+content_margin_left = 5.0
+content_margin_top = 7.0
+content_margin_right = 5.0
+content_margin_bottom = 7.0
+bg_color = Color(0.282, 0.647, 0.416, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [resource]
 default_font = ExtResource("font")
 default_font_size = 15
@@ -418,3 +669,57 @@ BrandLabel/colors/font_color = Color(0.949, 0.753, 0.388, 1)
 RichTextLabel/fonts/bold_font = ExtResource("bold")
 PillPanel/base_type = &"PanelContainer"
 PillPanel/styles/panel = SubResource("pill")
+StagePanel/base_type = &"PanelContainer"
+StagePanel/styles/panel = SubResource("stage")
+DockPanel/base_type = &"PanelContainer"
+DockPanel/styles/panel = SubResource("dock")
+InsetPanel/base_type = &"PanelContainer"
+InsetPanel/styles/panel = SubResource("inset")
+TalkingPanel/base_type = &"PanelContainer"
+TalkingPanel/styles/panel = SubResource("talking")
+DangerButton/base_type = &"Button"
+DangerButton/styles/normal = SubResource("danger")
+DangerButton/styles/hover = SubResource("danger_hover")
+DangerButton/styles/pressed = SubResource("danger_hover")
+DangerButton/styles/hover_pressed = SubResource("danger_hover")
+DangerButton/styles/disabled = SubResource("danger")
+JoinButton/base_type = &"Button"
+JoinButton/styles/normal = SubResource("join")
+JoinButton/styles/hover = SubResource("join_hover")
+JoinButton/styles/pressed = SubResource("join_hover")
+JoinButton/styles/hover_pressed = SubResource("join_hover")
+JoinButton/styles/disabled = SubResource("join")
+OnButton/base_type = &"Button"
+OnButton/styles/normal = SubResource("going")
+OnButton/styles/hover = SubResource("join_hover")
+OnButton/styles/pressed = SubResource("join_hover")
+OnButton/styles/hover_pressed = SubResource("join_hover")
+OnButton/styles/disabled = SubResource("going")
+ChoiceButton/base_type = &"Button"
+ChoiceButton/styles/normal = SubResource("choice")
+ChoiceButton/styles/hover = SubResource("choice_hover")
+ChoiceButton/styles/pressed = SubResource("choice_on")
+ChoiceButton/styles/hover_pressed = SubResource("choice_on")
+ChoiceButton/styles/disabled = SubResource("choice")
+LiveLabel/base_type = &"Label"
+LiveLabel/font_sizes/font_size = 11
+LiveLabel/fonts/font = ExtResource("bold")
+LiveLabel/styles/normal = SubResource("live")
+IconButton/base_type = &"Button"
+IconButton/styles/normal = SubResource("tight_button")
+IconButton/styles/hover = SubResource("tight_button_hover")
+IconButton/styles/pressed = SubResource("tight_button_hover")
+IconButton/styles/hover_pressed = SubResource("tight_button_hover")
+IconButton/styles/disabled = SubResource("tight_button_disabled")
+IconDangerButton/base_type = &"Button"
+IconDangerButton/styles/normal = SubResource("tight_danger")
+IconDangerButton/styles/hover = SubResource("tight_danger_hover")
+IconDangerButton/styles/pressed = SubResource("tight_danger_hover")
+IconDangerButton/styles/hover_pressed = SubResource("tight_danger_hover")
+IconDangerButton/styles/disabled = SubResource("tight_danger")
+IconOnButton/base_type = &"Button"
+IconOnButton/styles/normal = SubResource("tight_going")
+IconOnButton/styles/hover = SubResource("tight_join_hover")
+IconOnButton/styles/pressed = SubResource("tight_join_hover")
+IconOnButton/styles/hover_pressed = SubResource("tight_join_hover")
+IconOnButton/styles/disabled = SubResource("tight_going")

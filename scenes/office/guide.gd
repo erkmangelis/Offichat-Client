@@ -64,7 +64,10 @@ func go_to_zone(zone: OfficeMap.Zone) -> void:
 func go_back() -> void:
 	var tile: Variant = _desk
 	_desk = null
-	if tile == null or Walker.is_taken(tile) or not Office.map.is_floor(tile):
+	# It can also be outside, when we chose the room while we were still coming in.
+	if (
+			tile == null or Walker.is_taken(tile) or not Office.map.is_floor(tile)
+			or Office.map.find_path(Office.me.position, tile).is_empty()):
 		for zone in Office.map.zones:
 			if zone.id == "openOffice":
 				go_to_zone(zone)

@@ -1,10 +1,10 @@
 class_name QuickView
 extends Control
-## The quick interface: text channels and rooms on the left, the conversation in the middle, and the people on the
-## right, under a window into the running game. A click on a room walks us there. The panels of the game's own
-## interface move into the slots here, so that both interfaces can do the same.
+## The quick interface: text channels, rooms and our own voice on the left, the shared screen and the conversation in
+## the middle, and the people on the right, under a window into the running game. A click on a room walks us there.
+## The panels of the game's own interface move into the slots here, so that both interfaces can do the same.
 ##
-## The office itself is drawn behind this. Nothing covers it at hole().
+## The office itself is drawn behind this. Nothing covers it at hole(), except while a screen needs the place.
 
 signal game_requested
 
@@ -14,11 +14,10 @@ const _HOLE_HEIGHT := 250.0
 const _EDGE := 12.0
 const _TABS_HEIGHT := 48.0
 const _NARROW_HOLE := 0.34
-const _VOICE_HEIGHT := 60.0
 const _CHECK_SECONDS := 0.2
-const _TILE := Vector2(150, 112)
-const _MORE_TILES_THAN := 4
-const _SMALL_TILE := Vector2(112, 84)
+const _TILE := Vector2(150, 60)
+const _CAMERA_TILE := Vector2(190, 130)
+const _DOCKED_HEIGHT := 172.0
 const _ICON_LOCK := preload("res://assets/ui/lock.png")
 ## Only in the list while somebody is there.
 const _HIDDEN_ROOMS: Array[String] = ["outside", "entrance", "stage"]
@@ -31,7 +30,10 @@ var connection_slot := Control.new()
 var chat_slot := MarginContainer.new()
 var voice_slot := Control.new()
 var people_slot := MarginContainer.new()
-var emote_slot := MarginContainer.new()
+## What may be in front of a shared screen, so that the picture leaves room for it.
+var in_front: Array[Control] = []
+var dock := VoiceDock.new()
+var phone_dock := VoiceDock.new(true)
 
 ## Which conversation is open: "nearby", "#" and a text channel, or "@" and the id of a person.
 var _open := ""
@@ -43,13 +45,13 @@ var _wait := 0.0
 var _rooms_shown := ""
 var _tiles_shown := ""
 var _tiles_by_id: Dictionary[int, Control] = {}
+var _activities: Dictionary[int, Label] = {}
 
 var _left := Panel.new()
 var _middle := Panel.new()
 var _right := Panel.new()
 var _frame := Panel.new()
 var _tabs := HBoxContainer.new()
-var _middle_margin := MarginContainer.new()
 var _channels := VBoxContainer.new()
 var _rooms := VBoxContainer.new()
 var _plan := FloorPlan.new()
@@ -59,7 +61,12 @@ var _subtitle := Label.new()
 var _go_back := Button.new()
 var _tiles := HFlowContainer.new()
 var _to_game := Button.new()
-var _state := Label.new()
+var _stage_place := VBoxContainer.new()
+var _stage := ScreenStage.new()
+var _share := ShareDialog.new()
+var _docked := PanelContainer.new()
+var _docked_picture := ColorRect.new()
+var _docked_title := UiParts.label("")
 
 
 func _ready() -> void:
@@ -74,6 +81,7 @@ func _ready() -> void:
 	Office.person_joined.connect(_refresh_channels.unbind(1))
 	Voice.changed.connect(_refresh)
 	Voice.screens_changed.connect(_refresh)
+	Voice.speaking_changed.connect(_refresh_activities)
 	_on_entered()
 	_arrange()
 
@@ -87,6 +95,7 @@ func _process(delta: float) -> void:
 	_refresh_rooms()
 	_refresh_header()
 	_refresh_tiles()
+	_refresh_stage()
 
 
 ## The part of the window where the game is seen.
@@ -99,16 +108,42 @@ func hole() -> Rect2:
 ## Where the camera pictures go, by person id: x, y, width and height in parts of the window.
 func camera_places() -> Dictionary:
 	var places := {}
-	if not _middle.visible:
+	if not _middle.visible or not _tiles.visible:
 		return places
 	var whole := get_viewport_rect().size
 	for id in Voice.cameras:
 		if _tiles_by_id.has(id):
-			var area := _tiles_by_id[id].get_global_rect()
-			var at := (area.position / whole).snappedf(0.001)
-			var extent := (area.size / whole).snappedf(0.001)
-			places[str(id)] = [at.x, at.y, extent.x, extent.y]
+			places[str(id)] = _in_parts(_tiles_by_id[id].get_global_rect(), whole)
 	return places
+
+
+## Where the picture of a screen goes, and what is in front of it. See Voice.place_screens().
+func screen_places() -> Dictionary:
+	var places := {"watched": null, "own": null, "holes": []}
+	var person := _stage.shown_person()
+	var at: Control = _docked_picture if _docked.visible else _stage
+	if person == null or not _stage.has_picture() or not at.is_visible_in_tree():
+		return places
+	var whole := get_viewport_rect().size
+	var area := _docked_picture.get_global_rect() if _docked.visible else _stage.picture_rect()
+	places["own" if person == Office.me else "watched"] = _in_parts(area, whole)
+	for window in get_viewport().get_embedded_subwindows():
+		_add_hole(places["holes"], Rect2(window.position, window.size), area, whole)
+	for control: Control in in_front + ([_share] as Array[Control]):
+		if control.is_visible_in_tree():
+			_add_hole(places["holes"], control.get_global_rect(), area, whole)
+	return places
+
+
+func _add_hole(holes: Array, hole: Rect2, area: Rect2, whole: Vector2) -> void:
+	if hole.intersects(area):
+		holes.append(_in_parts(hole, whole))
+
+
+func _in_parts(area: Rect2, whole: Vector2) -> Array:
+	var at := (area.position / whole).snappedf(0.0005)
+	var extent := (area.size / whole).snappedf(0.0005)
+	return [at.x, at.y, extent.x, extent.y]
 
 
 func open_whisper(person: Person) -> void:
@@ -191,7 +226,7 @@ func _refresh() -> void:
 func _refresh_channels() -> void:
 	if Office.me == null or not visible:
 		return
-	_clear(_channels)
+	UiParts.clear(_channels)
 	for i in maxi(Office.text_channels.size(), 1):
 		# The first channel has no name in messages.
 		var channel := "" if i == 0 else Office.text_channels[i]
@@ -215,16 +250,16 @@ func _add_conversation(key: String, text: String, person: Person) -> void:
 		button.add_child(face)
 	var unread: int = _unread.get(key, 0)
 	if unread > 0:
-		var badge := Label.new()
-		badge.theme_type_variation = "BadgeLabel"
-		badge.text = str(mini(unread, 99))
-		badge.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		badge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		badge.grow_vertical = Control.GROW_DIRECTION_BOTH
-		badge.offset_right = -8.0
-		button.add_child(badge)
+		_add_at_end(button, UiParts.whole_label(str(mini(unread, 99)), "BadgeLabel"))
 	_channels.add_child(button)
+
+
+func _add_at_end(button: Button, label: Label) -> void:
+	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	label.grow_vertical = Control.GROW_DIRECTION_BOTH
+	label.offset_right = -8.0
+	button.add_child(label)
 
 
 func _refresh_rooms() -> void:
@@ -237,23 +272,24 @@ func _refresh_rooms() -> void:
 		var zone := Office.map.area_at(person.position)
 		if zone != null:
 			in_rooms.get_or_add(zone.id, []).append(person)
-			signature += "|%d %s %s" % [person.id, zone.id, person.display_name]
+			signature += "|%d %s %s %s %s" % [
+				person.id, zone.id, person.display_name, person.voice, person.sharing]
 	if signature == _rooms_shown:
 		return
 	_rooms_shown = signature
 
-	_clear(_rooms)
+	UiParts.clear(_rooms)
 	var mine := Office.map.area_at(Office.me.position)
 	for zone in Office.map.zones:
 		var people: Array = in_rooms.get(zone.id, [])
 		if _HIDDEN_ROOMS.has(zone.id) and people.is_empty():
 			continue
 		var text := zone.title()
-		if not people.is_empty():
-			text += "  ·  %d" % people.size()
 		if zone == guide.target:
 			text += "  ·  " + tr("ROOM_ON_THE_WAY")
 		var button := _create_row(text, zone == mine)
+		if not people.is_empty():
+			_add_at_end(button, UiParts.whole_label(str(people.size()), "MutedLabel"))
 		if Talk.locked.has(zone.id):
 			button.icon = _ICON_LOCK
 		button.tooltip_text = tr("ROOM_GO_LOCKED" if Talk.is_closed(zone.id) else "ROOM_GO")
@@ -272,27 +308,32 @@ func _create_person(person: Person) -> Control:
 	var face := Face.new(22.0)
 	face.person = person
 	row.add_child(face)
-	var text := _create_label(tr("ROSTER_YOU") % person.display_name if person == Office.me else person.display_name)
+	var text := UiParts.label(tr("ROSTER_YOU") % person.display_name if person == Office.me else person.display_name)
 	text.theme_type_variation = "MutedLabel"
 	row.add_child(text)
 	if person.sharing:
-		row.add_child(_create_screen_button(person))
+		row.add_child(_create_live_badge(person))
+	if Avatar.VOICE_ICONS.has(person.voice) and person.voice != "live":
+		row.add_child(UiParts.picture(Avatar.VOICE_ICONS[person.voice]))
 	return row
 
 
 ## Shows that this person shares their screen. A click starts or stops watching it.
-func _create_screen_button(person: Person) -> Control:
-	var button := Button.new()
-	button.icon = preload("res://assets/voice/screen.png")
-	button.flat = true
-	button.focus_mode = Control.FOCUS_NONE
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	for color: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_disabled_color"]:
-		button.add_theme_color_override(color, Avatar.SPEAKING_COLOR)
-	button.disabled = person == Office.me
-	button.tooltip_text = "SCREEN_LEAVE" if Voice.watching == person.id else "DO_WATCH"
-	button.pressed.connect(Voice.toggle_watch.bind(person), CONNECT_DEFERRED)
-	return button
+func _create_live_badge(person: Person) -> Control:
+	var badge := UiParts.live_badge()
+	if person == Office.me:
+		return badge
+	badge.mouse_filter = Control.MOUSE_FILTER_STOP
+	badge.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	badge.tooltip_text = "DO_WATCH"
+	badge.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+	badge.gui_input.connect(func(event: InputEvent) -> void:
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			_show_conversation(_NEARBY)
+			if Voice.watching != person.id:
+				Voice.toggle_watch(person))
+	return badge
 
 
 func _refresh_header() -> void:
@@ -314,8 +355,8 @@ func _refresh_header() -> void:
 		_title.text = ChatPanel.channel_title(_open.substr(1))
 		_subtitle.text = tr("CHANNEL_HINT")
 	_go_back.visible = Office.map.private_room_at(Office.me.position) != null
-	_state.visible = Voice.is_available()
-	_state.text = tr("STATE_IN_VOICE") % place if Voice.connected else tr("STATE_NOT_IN_VOICE")
+	_subtitle.visible = not _is_narrow()
+	chat.set_hint(tr("CHAT_TO") % _title.text)
 
 
 ## The people in our room, like in a video call. Elsewhere only those with a camera.
@@ -330,71 +371,103 @@ func _refresh_tiles() -> void:
 		people.append_array(Office.listeners())
 		if _open != _NEARBY:
 			people = people.filter(func(person: Person) -> bool: return Voice.cameras.has(person.id))
-	var signature := ""
+	var signature := TranslationServer.get_locale()
 	for person in people:
-		signature += "%d %s %s %s %s %s|" % [
-			person.id, person.display_name, person.voice, person.hand_up, person.sharing, Voice.watching == person.id]
-	if signature == _tiles_shown:
-		return
-	_tiles_shown = signature
-	_clear(_tiles)
-	_tiles_by_id.clear()
-	_tiles.visible = not people.is_empty()
-	for person in people:
-		var tile := _create_tile(person, _SMALL_TILE if people.size() > _MORE_TILES_THAN else _TILE)
-		_tiles_by_id[person.id] = tile
-		_tiles.add_child(tile)
+		signature += "%d %s %s %s %s|" % [
+			person.id, person.display_name, person.voice, person.hand_up, Voice.cameras.has(person.id)]
+	if signature != _tiles_shown:
+		_tiles_shown = signature
+		UiParts.clear(_tiles)
+		_tiles_by_id.clear()
+		_activities.clear()
+		for person in people:
+			var tile := _create_tile(person)
+			_tiles_by_id[person.id] = tile
+			_tiles.add_child(tile)
+	_refresh_activities()
 
 
-func _create_tile(person: Person, extent: Vector2) -> Control:
+func _create_tile(person: Person) -> Control:
 	var tile := PanelContainer.new()
-	tile.theme_type_variation = "TilePanel"
-	tile.custom_minimum_size = extent
-	var column := VBoxContainer.new()
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_child(Face.new(extent.y * 0.55))
-	(column.get_child(0) as Face).person = person
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var text := _create_label(person.display_name)
-	text.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	text.clip_text = false
-	text.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-	text.text = person.display_name.left(14)
-	text.add_theme_font_size_override("font_size", 13)
-	row.add_child(text)
-	for icon: Texture2D in [
-			Avatar.VOICE_ICONS.get(person.voice), preload("res://assets/voice/hand.png") if person.hand_up else null]:
-		if icon != null:
-			var picture := TextureRect.new()
-			picture.texture = icon
-			picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			row.add_child(picture)
-	if person.sharing:
-		row.add_child(_create_screen_button(person))
-	column.add_child(row)
-	tile.add_child(column)
+	tile.custom_minimum_size = _CAMERA_TILE if Voice.cameras.has(person.id) else _TILE
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := UiParts.row(10)
+	var face := Face.new(40.0)
+	face.person = person
+	row.add_child(face)
+	var texts := UiParts.column(-3)
+	texts.alignment = BoxContainer.ALIGNMENT_CENTER
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.add_child(UiParts.label(tr("TILE_YOU") if person == Office.me else person.display_name))
+	var activity := UiParts.label("", "MutedLabel")
+	texts.add_child(activity)
+	_activities[person.id] = activity
+	row.add_child(texts)
+	if person.hand_up:
+		row.add_child(UiParts.picture(preload("res://assets/voice/hand.png")))
+	if Avatar.VOICE_ICONS.has(person.voice) and person.voice != "live":
+		row.add_child(UiParts.picture(Avatar.VOICE_ICONS[person.voice]))
+	tile.add_child(row)
 	return tile
+
+
+## What each person in the tiles does right now, and a green frame for those who talk.
+func _refresh_activities() -> void:
+	for id in _tiles_by_id:
+		var person: Person = Office.people.get(id)
+		if person == null:
+			continue
+		var is_talking := Voice.speaking.has(id)
+		_tiles_by_id[id].theme_type_variation = "TalkingPanel" if is_talking else "TilePanel"
+		var activity := UiParts.describe_activity(person)
+		if activity == "":
+			activity = tr("DOES_TALK" if is_talking else "DOES_NOTHING" if person.voice == "off" else "DOES_LISTEN")
+		_activities[id].text = activity
+
+
+## The screen is above the conversation of the room. While we read another one it waits below the game.
+func _refresh_stage() -> void:
+	_stage.refresh()
+	var is_here := _open == _NEARBY or _is_narrow()
+	if not is_here:
+		_stage.is_big = false
+	var person := _stage.shown_person()
+	_stage_place.visible = is_here and _stage.visible
+	_docked.visible = not is_here and person != null and person != Office.me and _stage.has_picture()
+	_docked_title.text = ScreenStage.title_of(person)
+	_tiles.visible = not _tiles_by_id.is_empty() and not _stage.is_big
+	chat_slot.visible = not _stage.is_big
+	_arrange()
 
 
 func _is_narrow() -> bool:
 	return size.x < size.y
 
 
+## On phones the picture needs the place of the game.
+func _shows_game() -> bool:
+	return not _stage.is_big and not (_is_narrow() and _tab == 0 and _stage.shown_person() != null)
+
+
 func _arrange() -> void:
 	var narrow := _is_narrow()
+	var shows_game := _shows_game()
 	_tabs.visible = narrow
 	_left.visible = not narrow or _tab == 1
 	_middle.visible = not narrow or _tab == 0
-	_right.visible = not narrow or _tab == 2
+	_right.visible = (not narrow or _tab == 2) and not _stage.is_big
+	_frame.visible = shows_game
+	_to_game.visible = shows_game
+	phone_dock.get_parent().visible = narrow and Voice.is_available()
 	var gap := hole()
 	_frame.position = gap.position - Vector2.ONE * _EDGE
 	_frame.size = gap.size + Vector2.ONE * _EDGE * 2.0
 	if narrow:
-		_tabs.position = Vector2(0, _frame.size.y)
+		var top := _frame.size.y if shows_game else 0.0
+		_tabs.position = Vector2(0, top)
 		_tabs.size = Vector2(size.x, _TABS_HEIGHT)
 		for panel: Control in [_left, _middle, _right]:
-			panel.position = Vector2(0, _frame.size.y + _TABS_HEIGHT)
+			panel.position = Vector2(0, top + _TABS_HEIGHT)
 			panel.size = Vector2(size.x, size.y - panel.position.y)
 		for i in _tabs.get_child_count():
 			(_tabs.get_child(i) as Button).set_pressed_no_signal(i == _tab)
@@ -402,11 +475,12 @@ func _arrange() -> void:
 		_left.position = Vector2.ZERO
 		_left.size = Vector2(_LEFT_WIDTH, size.y)
 		_middle.position = Vector2(_LEFT_WIDTH, 0)
-		_middle.size = Vector2(size.x - _LEFT_WIDTH - _RIGHT_WIDTH, size.y)
+		_middle.size = Vector2(size.x - _LEFT_WIDTH - (0.0 if _stage.is_big else _RIGHT_WIDTH), size.y)
 		_right.position = Vector2(size.x - _RIGHT_WIDTH, _frame.size.y)
 		_right.size = Vector2(_RIGHT_WIDTH, size.y - _frame.size.y)
 	_to_game.position = gap.end - _to_game.size - Vector2(8, 8)
-	_middle_margin.add_theme_constant_override("margin_bottom", int(_VOICE_HEIGHT) if Voice.is_available() else 4)
+	_stage.fit(size.y)
+	_stage_place.size_flags_vertical = _stage.size_flags_vertical
 
 
 func _build() -> void:
@@ -437,15 +511,41 @@ func _build() -> void:
 	_build_left()
 	_build_middle()
 	var right := _add_column(_right, 12)
+	right.add_child(_docked)
+	_build_docked()
 	people_slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(people_slot)
-	right.add_child(emote_slot)
+	add_child(_share)
+	for each: VoiceDock in [dock, phone_dock]:
+		each.share_requested.connect(_share.open)
+	_stage.size_toggled.connect(func() -> void:
+		_stage.is_big = not _stage.is_big
+		_refresh_stage())
+
+
+func _build_docked() -> void:
+	_docked.theme_type_variation = "StagePanel"
+	_docked.hide()
+	var column := UiParts.column(0)
+	_docked.add_child(column)
+	_docked_picture.color = Color("0b0d13")
+	_docked_picture.custom_minimum_size.y = _DOCKED_HEIGHT
+	column.add_child(_docked_picture)
+	var margin := MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 8)
+	var row := UiParts.row()
+	row.add_child(UiParts.live_badge())
+	row.add_child(_docked_title)
+	row.add_child(UiParts.button("SCREEN_BACK_TO", null, _show_conversation.bind(_NEARBY)))
+	margin.add_child(row)
+	column.add_child(margin)
 
 
 func _build_left() -> void:
 	var column := _add_column(_left, 12)
 	var head := HBoxContainer.new()
-	var brand := _create_label("Offichat")
+	var brand := UiParts.label("Offichat")
 	brand.theme_type_variation = "BrandLabel"
 	head.add_child(brand)
 	connection_slot.custom_minimum_size = Vector2(100, 40)
@@ -483,26 +583,35 @@ func _build_left() -> void:
 	_plan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_plan.zone_chosen.connect(_choose_room)
 	list.add_child(_plan)
-	_state.theme_type_variation = "MutedLabel"
-	_state.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_state.clip_text = true
-	_state.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	column.add_child(_state)
+	# It fills the corner, without the margin of the rest.
+	var whole := column.get_parent() as Control
+	_left.remove_child(whole)
+	var parts := UiParts.column(0)
+	parts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	whole.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parts.add_child(whole)
+	parts.add_child(dock)
+	_left.add_child(parts)
 
 
 func _build_middle() -> void:
-	var column := _add_column(_middle, 16, _middle_margin)
+	var column := _add_column(_middle, 16)
 	var head := HBoxContainer.new()
-	var titles := VBoxContainer.new()
+	head.custom_minimum_size.y = 40.0
+	var titles := UiParts.row(12)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.add_theme_constant_override("separation", 0)
 	_title.theme_type_variation = "HeadLabel"
 	_subtitle.theme_type_variation = "MutedLabel"
 	for label: Label in [_title, _subtitle]:
 		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		label.clip_text = true
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.size_flags_vertical = Control.SIZE_FILL
 		titles.add_child(label)
+	_title.clip_text = false
+	_title.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_subtitle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(titles)
 	_go_back.text = "ROOM_GO_BACK"
 	_go_back.icon = preload("res://assets/ui/seat.png")
@@ -514,12 +623,16 @@ func _build_middle() -> void:
 	sound.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(sound)
 	column.add_child(head)
-	_tiles.alignment = FlowContainer.ALIGNMENT_CENTER
+	_stage_place.add_child(_stage)
+	column.add_child(_stage_place)
 	_tiles.add_theme_constant_override("h_separation", 10)
 	_tiles.add_theme_constant_override("v_separation", 10)
 	column.add_child(_tiles)
 	chat_slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(chat_slot)
+	var phone := MarginContainer.new()
+	phone.add_child(phone_dock)
+	column.add_child(phone)
 	voice_slot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	voice_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_middle.add_child(voice_slot)
@@ -554,19 +667,3 @@ func _create_heading(key: String) -> Label:
 	label.text = key
 	label.theme_type_variation = "HeadingLabel"
 	return label
-
-
-func _create_label(text: String) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	label.clip_text = true
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return label
-
-
-func _clear(rows: Node) -> void:
-	for row in rows.get_children():
-		rows.remove_child(row)
-		row.queue_free()

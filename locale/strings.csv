@@ -123,7 +123,7 @@ CAMERA_INPUT,Kamera,Camera
 SCREEN_SHARE,Ekranını paylaş: yakınındakiler görebilir,Share your screen: people around you can see it
 SCREEN_STOP,Ekran paylaşımını durdur,Stop sharing your screen
 SCREEN_OF,%s ekranını paylaşıyor,%s is sharing their screen
-SCREEN_WATCH,İzle,Watch
+SCREEN_WATCH,Ekranı izle,Watch screen
 SCREEN_CLOSE,Kapat,Close
 SCREEN_ENLARGE,Tam ekran,Full screen
 VOICE_TEST,Mikrofonu dene,Test microphone
@@ -325,3 +325,66 @@ SOUND_STEPS,Ayak sesleri,Footsteps
 SOUND_NOTICES,Mesaj ve giriş çıkış sesleri,Messages and arrivals
 SOUND_BUTTONS,Düğme tıklamaları,Button clicks
 SOUND_BUSY_HINT,Meşgulken mesaj sesleri çalmaz.,No message sounds while you are busy.
+SCREEN_TITLE,Ekran: %s,%s's screen
+SCREEN_YOURS,Senin ekranın,Your screen
+SCREEN_MUTE,Ekranın sesini kapat,Mute the screen
+SCREEN_UNMUTE,Ekranın sesini aç,Unmute the screen
+SCREEN_SOUND,Ekran sesi %%%d,Screen sound %d%%
+SCREEN_BIGGER,Büyüt,Bigger
+SCREEN_SMALLER,Küçült,Smaller
+SCREEN_POP_OUT,Ayrı pencere,Pop out
+SCREEN_STOP_WATCHING,İzlemeyi bırak,Stop watching
+SCREEN_POPPED,"Ekran, her şeyin önünde duran küçük bir pencerede.",The screen is in a small window in front of everything else.
+SCREEN_BRING_BACK,Buraya geri al,Bring it back here
+SCREEN_PAUSED,%s ile aynı yerde olmadığın için ekran duraklatıldı.,%s's screen is paused because you are not near them.
+SCREEN_GO_BACK,Yanına git,Go back
+SCREEN_BACK_TO,Ekrana dön,Back to it
+SHARING_MONITOR,Bütün ekranını paylaşıyorsun,You are sharing your whole screen
+SHARING_WINDOW,Bir pencereyi paylaşıyorsun,You are sharing a window
+SHARING_BROWSER,Bir tarayıcı sekmesini paylaşıyorsun,You are sharing a browser tab
+SHARE_TITLE,Ekranını paylaş,Share your screen
+SHARE_CHANGE,Ekranı değiştir,Change screen
+SHARE_SOUND,Sesi de paylaş,Share the sound too
+SHARE_SOUND_HINT,Video ve müzik için. En iyi bir tarayıcı sekmesi paylaşırken çalışır.,For videos and music. Works best when you share a browser tab.
+SHARE_SOUND_ON,Ses açık,Sound on
+SHARE_SOUND_ON_HINT,Ekranının sesi de gidiyor. Kapatmak için tıkla.,The sound of your screen goes along. Click to turn it off.
+SHARE_SOUND_OFF,Ses kapalı,Sound off
+SHARE_SOUND_OFF_HINT,Ekranının sesini aç,Turn the sound of your screen on
+SHARE_SOUND_NONE,Ses yok,No sound
+SHARE_SOUND_NONE_HINT,Ses paylaşılmıyor. Sesle birlikte yeniden seçmek için tıkla.,No sound is shared. Click to choose again with the sound.
+SHARE_HIDE,Önizlemeyi gizle,Hide preview
+SHARE_SHOW,Önizlemeyi göster,Show preview
+SHARE_CHOOSE,Ne paylaşacağını seç,Choose what to share
+SHARE_WHO,İzleyebilecekler: %s,Who can watch: %s
+SHARE_ALONE,Yakınında seste kimse yok. Gelenler izleyebilir.,Nobody in voice is near you yet. Whoever comes can watch.
+QUALITY_TITLE,Görüntüde en çok ne önemli?,What matters most in the picture?
+QUALITY_TEXT,Net yazı,Sharp text
+QUALITY_TEXT_HINT,"Belge ve kod için. Tam ayrıntı, saniyede 15 kare.","Documents and code. Full detail, 15 frames a second."
+QUALITY_TEXT_LONG,"Net yazı: tam ayrıntı, 15 kare","Sharp text: full detail, 15 frames"
+QUALITY_BALANCED,Dengeli,Balanced
+QUALITY_BALANCED_HINT,"İkisinden de biraz. 1080p, saniyede 30 kare.","A bit of both. 1080p, 30 frames a second."
+QUALITY_BALANCED_LONG,"Dengeli: 1080p, 30 kare","Balanced: 1080p, 30 frames"
+QUALITY_SMOOTH,Akıcı video,Smooth video
+QUALITY_SMOOTH_HINT,"Film ve oyun için. 720p, saniyede 60 kare.","Films and games. 720p, 60 frames a second."
+QUALITY_SMOOTH_LONG,"Akıcı video: 720p, 60 kare","Smooth video: 720p, 60 frames"
+WATCHERS_TITLE,Şu an izleyenler,Watching now
+WATCHERS_NONE,Henüz kimse izlemiyor,Nobody is watching yet
+WATCHERS_ONE,%s izliyor,%s is watching
+WATCHERS_MANY,%s izliyor,%s are watching
+LIST_AND,%s ve %s,%s and %s
+OTHERS,%d kişi daha,%d more
+DOES_SHARE,Ekran paylaşıyor,Sharing a screen
+DOES_WATCH,İzliyor: %s,Watching %s's screen
+DOES_TALK,Konuşuyor,Talking
+DOES_LISTEN,Dinliyor,Listening
+DOES_NOTHING,Seste değil,Not in voice
+VOICE_CONNECTED,Sese bağlısın,Voice connected
+VOICE_HEARD_BY,Seni duyan: %s,Heard by: %s
+VOICE_HEARD_BY_NOBODY,Şu an seni kimse duymuyor,Nobody hears you right now
+ME_HINT,"Durumun, profilin ve çıkış","Your status, your profile and signing out"
+ROSTER_HERE,"%s, %d","In %s, %d"
+ROSTER_ELSEWHERE,"Başka yerde, %d","Elsewhere, %d"
+CHAT_TO,%s: mesaj yaz,Message %s
+TILE_YOU,Sen,You
+PERCENT,%%%d,%d%%
+LIVE_BADGE,CANLI,LIVE

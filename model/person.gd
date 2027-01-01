@@ -15,6 +15,8 @@ var announcing := false
 var recording := false
 ## Their screen.
 var sharing := false
+## The id of the person whose screen they watch. 0 for nobody's.
+var watching := 0
 ## By an admin.
 var muted := false
 var admin := false
@@ -55,6 +57,8 @@ func apply_profile(data: Dictionary) -> void:
 	announcing = data.get("announcing", false)
 	recording = data.get("recording", false)
 	sharing = data.get("sharing", false)
+	var watched: Variant = data.get("watching")
+	watching = int(watched) if watched != null else 0
 	muted = data.get("muted", false)
 	admin = data.get("admin", false)
 	is_it = data.get("it", false)
