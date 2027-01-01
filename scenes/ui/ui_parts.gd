@@ -1,6 +1,6 @@
 class_name UiParts
 extends RefCounted
-## Small pieces that the panels of the quick interface are made of.
+## Small pieces that the panels of both interfaces are made of.
 
 const _FACES := 3
 
@@ -97,6 +97,26 @@ static func describe_activity(person: Person) -> String:
 	if person.watching != 0 and Office.people.has(person.watching):
 		return _tr("DOES_WATCH") % Office.people[person.watching].display_name
 	return ""
+
+
+## x, y, width and height in parts of the window, as the page wants them.
+static func in_parts(area: Rect2, whole: Vector2) -> Array:
+	var at := (area.position / whole).snappedf(0.0005)
+	var extent := (area.size / whole).snappedf(0.0005)
+	return [at.x, at.y, extent.x, extent.y]
+
+
+## The parts of a picture in the page that have to stay open, because something of ours is in front of it.
+static func holes_in(area: Rect2, in_front: Array[Control], viewport: Viewport) -> Array:
+	var holes := []
+	var whole := viewport.get_visible_rect().size
+	for window in viewport.get_embedded_subwindows():
+		if area.intersects(Rect2(window.position, window.size)):
+			holes.append(in_parts(Rect2(window.position, window.size), whole))
+	for control in in_front:
+		if control.is_visible_in_tree() and area.intersects(control.get_global_rect()):
+			holes.append(in_parts(control.get_global_rect(), whole))
+	return holes
 
 
 static func _tr(key: String) -> String:

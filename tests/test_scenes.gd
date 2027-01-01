@@ -35,6 +35,7 @@ func test_every_map_object_has_a_picture() -> void:
 
 func test_the_office_shows_everyone() -> void:
 	await _open_office()
+	(_scene.get_node("%Inside") as GameView).corner.show_chat("#")
 	var avatars := _scene.find_children("*", "Avatar", true, false)
 	check_equal(avatars.size(), 3)
 	check(_log_text().contains("Günaydın"), "history is in the log")
@@ -99,7 +100,8 @@ func test_the_connection_details_open_and_close() -> void:
 func test_a_tap_in_the_chat_box_keeps_it_focused() -> void:
 	await _open_office()
 	var input: LineEdit = _scene.get_node("%Chat").get_node("%Input")
-	input.grab_focus()
+	(_scene.get_node("%Inside") as GameView).corner.open()
+	await frames(2)
 	check(PhoneKeyboard.field_bottom(tree.root) > 0.8, "the chat box is near the bottom")
 
 	var tap := InputEventMouseButton.new()

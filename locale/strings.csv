@@ -39,21 +39,14 @@ PRESENCE_BUSY,Meşgul,Busy
 PRESENCE_AWAY,Uzakta,Away
 SCOPE_NEARBY,Yakındakiler,Nearby
 SCOPE_OFFICE,Tüm ofis,Whole office
-SCOPE_WHISPER,Fısıltı: %s,Whisper: %s
 CHAT_PLACEHOLDER,Mesaj yaz… (Enter),Write a message… (Enter)
 CHAT_WELCOME,Yakındakilere yazdığını yalnızca etrafındakiler duyar. Özel odalarda konuşulan odada kalır.,Only people around you hear what you say nearby. What is said in a private room stays there.
 CHAT_ME,Ben,Me
-CHAT_WHISPER_FROM,%s fısıldıyor,%s whispers
-CHAT_WHISPER_TO,%s kişisine fısıltı,Whisper to %s
 CHAT_JOINED,%s kapıdan girdi.,%s came in through the door.
 CHAT_LEFT,%s ofisten çıktı.,%s left the office.
 CHAT_NOT_FOUND,"""%s"" adında biri ofiste yok.","Nobody called ""%s"" is in the office."
 CHAT_WHISPER_USAGE,Fısıldamak için: /w isim mesaj,To whisper: /w name message
 HEARD_BY_NOBODY,Şu anda seni duyan yok,Nobody can hear you right now
-HEARD_BY,Seni duyanlar: %s,Can hear you: %s
-HEARD_BY_ALL,Ofisteki herkes görecek,Everyone in the office will see this
-HEARD_BY_ONE,Yalnızca %s görecek,Only %s will see this
-ROSTER_TITLE,Ofistekiler (%d),In the office (%d)
 ROSTER_HINT,Seçenekler için tıkla,Click for options
 ROSTER_YOU,%s (sen),%s (you)
 PRIVATE_ROOM,Özel oda,Private room
@@ -68,7 +61,6 @@ LOOK_PANTS,Alt,Bottoms
 SAVE,Kaydet,Save
 CANCEL,Vazgeç,Cancel
 SIGN_OUT,Çıkış yap,Sign out
-CONTROLS_HINT,WASD veya fare: yürü · E: etkileşim (basılı tut: daha fazlası) · Enter: yaz · 1-6: tepki · M: mikrofon,WASD or mouse: walk · E: interact (hold for more) · Enter: chat · 1-6: react · M: microphone
 ZONE_MEETINGA,Toplantı Odası A,Meeting Room A
 ZONE_MEETINGB,Toplantı Odası B,Meeting Room B
 ZONE_FOCUS,Odak Odası,Focus Room
@@ -312,7 +304,6 @@ STATE_NOT_IN_VOICE,Seste değilsin,Not in voice
 ROSTER_VISIT,Yanına git,Go there
 SCREEN_LEAVE,Ekrandan ayrıl,Leave the screen
 SCREEN_AWAY,Ekran sahibinden uzaklaştın. Yaklaşınca görüntü geri gelir.,You are too far away. The picture comes back when you are closer.
-ROSTER_SHARING,Ekranını paylaşıyor,Sharing their screen
 DO_WATCH,Ekranını izle,Watch their screen
 DO_SHARE,Ekranını paylaş,Share my screen
 DO_SHARE_STOP,Paylaşımı durdur,Stop sharing
@@ -388,3 +379,21 @@ CHAT_TO,%s: mesaj yaz,Message %s
 TILE_YOU,Sen,You
 PERCENT,%%%d,%d%%
 LIVE_BADGE,CANLI,LIVE
+MAP_TITLE,Ofis haritası,Office map
+MAP_SHORT,Harita,Map
+MAP_COUNT,%d kişi,%d here
+MAP_HINT,"Bir odaya tıkla, karakterin oraya yürüsün",Click a room and your character walks there
+MAP_GO,Git,Go
+MAP_ALONE,Şu anda ofiste başka kimse yok,Nobody else is in the office right now
+MENU_BACK,Ofise dön,Back to the office
+MENU_MAP,Harita ve kişiler,Map and people
+MENU_LEAVE,Ofisten çık ve oturumu kapat,Walk out and sign out
+HOTBAR_SHARING,Ekranını paylaşıyorsun,You are sharing
+HOTBAR_REACT,Tepkiler,Reactions
+HOTBAR_MENU,Menü,Menu
+CHAT_WRITE,Mesaj yaz,Write a message
+CHAT_HERE,Burası,Here
+BANNER_PRIVATE,Burada konuşulanı yalnızca odadakiler duyar,Only people in this room hear you
+BANNER_OPEN,Yakınındakiler seni duyar,People near you hear you
+SCREEN_TO_BOARD,Panoya dön,Back to the board
+SCREEN_WATCH_SHORT,İzle,Watch

@@ -74,6 +74,7 @@ func test_only_the_bubble_of_a_winner_is_green() -> void:
 	check(not _is_shown("Panel"), "the round is over")
 	check(_bubble_of(1).visible and _bubble_of(2).visible and not _bubble_of(3).visible, "both hands are shown")
 	check_equal((_bubble_of(1).get_theme_stylebox("panel") as StyleBoxFlat).bg_color, Avatar._HAND_COLORS["win"])
+	(_scene.get_node("%Inside") as GameView).corner.show_chat("#")
 	check((_scene.get_node("%Chat").get_node("%Log") as RichTextLabel).get_parsed_text().contains("Ben"), "the log says who won")
 	check_equal((_bubble_of(2).get_theme_stylebox("panel") as StyleBoxFlat).bg_color, Avatar._HAND_COLORS["lose"])
 

@@ -7,8 +7,6 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/chat_panel.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/ui/roster_panel.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/ui/profile_dialog.tscn" id="6"]
-[ext_resource type="Script" path="res://scenes/ui/emote_bar.gd" id="7"]
-[ext_resource type="Script" path="res://scenes/ui/room_label.gd" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/ui/connection_panel.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/ui/voice_bar.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/games/game_panel.tscn" id="11"]
@@ -18,7 +16,7 @@
 [ext_resource type="Script" path="res://scenes/ui/quick_view.gd" id="15"]
 [ext_resource type="Script" path="res://scenes/ui/action_wheel.gd" id="16"]
 [ext_resource type="Script" path="res://scenes/office/office_sounds.gd" id="17"]
-[ext_resource type="Script" path="res://scenes/ui/sound_button.gd" id="18"]
+[ext_resource type="Script" path="res://scenes/ui/game_view.gd" id="19"]
 
 [node name="OfficeScene" type="Node2D"]
 script = ExtResource("1")
@@ -61,87 +59,23 @@ anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("15")
 
-[node name="Top" type="HBoxContainer" parent="Hud"]
+[node name="Inside" type="Control" parent="Hud"]
 unique_name_in_owner = true
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_right = -16.0
-offset_top = 16.0
-grow_horizontal = 0
-theme_override_constants/separation = 8
-
-[node name="Sound" type="Button" parent="Hud/Top"]
-custom_minimum_size = Vector2(40, 40)
-layout_mode = 2
-script = ExtResource("18")
-
-[node name="People" type="Button" parent="Hud/Top"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-
-[node name="ToQuick" type="Button" parent="Hud/Top"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-focus_mode = 0
-text = "VIEW_TO_QUICK"
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("19")
 
 [node name="Connection" parent="Hud" instance=ExtResource("9")]
 unique_name_in_owner = true
 offset_left = 16.0
 offset_top = 16.0
 
-[node name="Room" type="PanelContainer" parent="Hud"]
-unique_name_in_owner = true
-offset_left = 124.0
-theme_type_variation = &"PillPanel"
-offset_top = 16.0
-mouse_filter = 2
-script = ExtResource("8")
-
-[node name="Text" type="Label" parent="Hud/Room"]
-layout_mode = 2
-
 [node name="Roster" parent="Hud" instance=ExtResource("5")]
 unique_name_in_owner = true
-visible = false
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -316.0
-offset_top = 64.0
-offset_right = -16.0
-grow_horizontal = 0
 
 [node name="Chat" parent="Hud" instance=ExtResource("4")]
 unique_name_in_owner = true
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -286.0
-offset_right = 416.0
-offset_bottom = -16.0
-grow_vertical = 0
-
-[node name="Emotes" type="HBoxContainer" parent="Hud"]
-unique_name_in_owner = true
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = -16.0
-offset_bottom = -40.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_constants/separation = 6
-script = ExtResource("7")
 
 [node name="Hands" parent="Hud" instance=ExtResource("13")]
 unique_name_in_owner = true
@@ -151,40 +85,15 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_right = -16.0
-offset_bottom = -94.0
+offset_bottom = -16.0
 grow_horizontal = 0
 grow_vertical = 0
 
-[node name="Dock" type="HBoxContainer" parent="Hud"]
-unique_name_in_owner = true
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = 46.0
-offset_right = 46.0
-offset_bottom = -40.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 8
-
-[node name="VoiceBar" parent="Hud/Dock" instance=ExtResource("10")]
+[node name="VoiceBar" parent="Hud" instance=ExtResource("10")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Interact" type="Button" parent="Hud/Dock"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-custom_minimum_size = Vector2(92, 60)
-layout_mode = 2
-size_flags_vertical = 8
-focus_mode = 0
-theme_type_variation = &"AccentButton"
-text = "E"
-
-[node name="Controls" type="Label" parent="Hud"]
+[node name="Interact" type="Button" parent="Hud"]
 unique_name_in_owner = true
 anchors_preset = 3
 anchor_left = 1.0
@@ -192,13 +101,14 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_right = -16.0
-offset_bottom = -12.0
+offset_bottom = -90.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_type_variation = &"MutedLabel"
-theme_override_colors/font_outline_color = Color(0.105882, 0.12549, 0.180392, 1)
-theme_override_constants/outline_size = 6
-text = "CONTROLS_HINT"
+auto_translate_mode = 2
+custom_minimum_size = Vector2(92, 60)
+focus_mode = 0
+theme_type_variation = &"AccentButton"
+text = "E"
 
 [node name="Game" parent="Hud" instance=ExtResource("11")]
 unique_name_in_owner = true

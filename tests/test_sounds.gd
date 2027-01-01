@@ -194,10 +194,10 @@ func test_the_ball_sounds_when_it_turns_around() -> void:
 
 
 func test_buttons_click_unless_they_have_their_own_sound() -> void:
-	var button: SoundButton = _scene.get_node("Hud/Top/Sound")
+	var button: SoundButton = _scene.get_node("%Inside").menu.find_children("*", "SoundButton", true, false)[0]
 	button.pressed.emit()
 	check_equal(_take(), _sounds(["click"]))
-	(_scene.get_node("%VoiceBar").get_node("%Microphone") as Button).pressed.emit()
+	_scene.get_node("%Inside")._hotbar._microphone.pressed.emit()
 	check_equal(_take(), _sounds([]))
 
 

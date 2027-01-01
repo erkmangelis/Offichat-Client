@@ -63,9 +63,6 @@ class FakePage:
 	func watch(id: int, title: String, _enlarge: String, _close: String, _away: String) -> void:
 		calls.append("watch %s %s" % [id, title])
 
-	func coverScreen(_on: bool) -> void:
-		pass
-
 	func placeScreens(json: String) -> void:
 		screens = JSON.parse_string(json)
 
@@ -153,32 +150,6 @@ func test_a_reconnect_joins_again() -> void:
 	check_equal(Voice._sent, "muted")
 
 
-func test_a_shared_screen_can_be_watched_and_closed() -> void:
-	_join()
-	var bar: Control = load("res://scenes/ui/voice_bar.tscn").instantiate()
-	tree.root.add_child(bar)
-	var panel: Control = bar.get_node("%Screens")
-	check(not panel.visible, "nobody shares")
-	_share(true)
-	check(panel.visible, "Ayşe shares, even if it is too far away to watch")
-	Voice.handle_report('{"screens":[2]}')
-	check_equal(_screen_buttons(bar), ["SCREEN_WATCH"])
-	_press_screen_button(bar, 0)
-	await frames(2)
-	check_equal(_page.calls, ["watch 2 " + tr("SCREEN_OF") % "Ayşe"] as Array[String])
-	Voice.handle_report('{"watching":2}')
-	check_equal(_screen_buttons(bar), ["SCREEN_LEAVE"])
-	Voice.handle_report('{"screens":[]}')
-	check_equal(_screen_buttons(bar), ["ROSTER_VISIT", "SCREEN_LEAVE"])
-	_press_screen_button(bar, 1)
-	await frames(2)
-	check_equal(_page.calls[1], "watch 0 ")
-	Voice.handle_report('{"watching":0}')
-	_share(false)
-	check(not panel.visible, "over")
-	bar.free()
-
-
 func test_watching_from_outside_joins_voice_first() -> void:
 	_share(true)
 	Voice.toggle_watch(Office.people[2])
@@ -192,15 +163,6 @@ func test_watching_from_outside_joins_voice_first() -> void:
 func _share(on: bool) -> void:
 	Office.people[2].sharing = on
 	Office.person_changed.emit(Office.people[2])
-
-
-func _screen_buttons(bar: Control) -> Array:
-	return bar.get_node("%ScreenRows").find_children("*", "Button", true, false).map(
-		func(button: Button) -> String: return button.text)
-
-
-func _press_screen_button(bar: Control, index: int) -> void:
-	(bar.get_node("%ScreenRows").find_children("*", "Button", true, false)[index] as Button).pressed.emit()
 
 
 func test_the_camera_and_the_names_under_the_pictures() -> void:

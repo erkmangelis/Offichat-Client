@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/ui/chat_panel.gd" id="1"]
 
-[node name="Chat" type="PanelContainer"]
+[node name="Chat" type="MarginContainer"]
 script = ExtResource("1")
 
 [node name="Column" type="VBoxContainer" parent="."]
@@ -18,27 +18,9 @@ scroll_following = true
 selection_enabled = true
 focus_mode = 0
 
-[node name="Listeners" type="Label" parent="Column"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text_overrun_behavior = 3
-clip_text = true
-
-[node name="Row" type="HBoxContainer" parent="Column"]
-layout_mode = 2
-
-[node name="Scope" type="Button" parent="Column/Row"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-layout_mode = 2
-focus_mode = 0
-
-[node name="Input" type="LineEdit" parent="Column/Row"]
+[node name="Input" type="LineEdit" parent="Column"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
 placeholder_text = "CHAT_PLACEHOLDER"
 max_length = 500
 keep_editing_on_text_submit = true

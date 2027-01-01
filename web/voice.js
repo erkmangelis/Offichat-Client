@@ -985,7 +985,6 @@ window.offichatVoice = (function () {
 		},
 		canRecord: () => window.offichatRecorder.isSupported(),
 		setRecording,
-		coverScreen: (on) => window.offichatScreenView.cover(on),
 		/** 0 stops watching. The texts are for the window: its title, its buttons, and what it says out of reach. */
 		watch(id, title, enlarge, close, away) {
 			watch(id ? String(id) : '', { title, enlarge, close, away });
