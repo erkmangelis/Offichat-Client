@@ -10,7 +10,7 @@ signal sign_out_requested
 const _PRESENCES: Array[String] = ["available", "busy", "away"]
 const _LIST_MAX_HEIGHT := 300.0
 
-enum _Action { VISIT, WHISPER, CALL, MUTE, UNMUTE, REMOVE }
+enum _Action { WATCH, VISIT, WHISPER, CALL, MUTE, UNMUTE, REMOVE }
 
 var _chosen: Person
 ## In the quick interface the list takes all the height there is.
@@ -85,6 +85,8 @@ func _create_row(person: Person) -> Control:
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.add_child(_create_label(tr("ROSTER_YOU") % person.display_name if is_me else person.display_name))
 	var details := PackedStringArray()
+	if person.sharing:
+		details.append(tr("ROSTER_SHARING"))
 	if person.in_call:
 		details.append(tr("ROSTER_IN_CALL"))
 	if person.hand_up:
@@ -117,6 +119,8 @@ func _create_row(person: Person) -> Control:
 func _open_menu(person: Person) -> void:
 	_chosen = person
 	_menu.clear()
+	if person.sharing and Voice.is_available():
+		_menu.add_item("SCREEN_LEAVE" if Voice.watching == person.id else "DO_WATCH", _Action.WATCH)
 	_menu.add_item("ROSTER_VISIT", _Action.VISIT)
 	_menu.add_item("ROSTER_WHISPER", _Action.WHISPER)
 	if Voice.is_available():
@@ -135,6 +139,8 @@ func _open_menu(person: Person) -> void:
 
 func _on_action(id: int) -> void:
 	match id:
+		_Action.WATCH:
+			Voice.toggle_watch(_chosen)
 		_Action.VISIT:
 			visit_requested.emit(_chosen)
 		_Action.WHISPER:

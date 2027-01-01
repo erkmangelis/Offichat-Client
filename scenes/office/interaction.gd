@@ -148,6 +148,8 @@ func best() -> Action:
 				tr("DO_SIT"), preload("res://assets/ui/seat.png"), walker.go_to.bind(seat), place - Vector2(0, 20))
 	var person := person_near()
 	if person != null and person.position.distance_to(me.position) * _PERSON_HANDICAP < shortest:
+		if person.sharing and Voice.is_available() and Voice.watching != person.id:
+			return _watch(person, person.position - Vector2(0, 42))
 		found = Action.new(
 			tr("DO_GREET") % person.display_name, Avatar.EMOTES["wave"], _emote.bind("wave"),
 			person.position - Vector2(0, 42))
@@ -159,11 +161,15 @@ func best() -> Action:
 	return found
 
 
-## For the wheel: what we can do with the person next to us, or by ourselves.
+## For the wheel: what we can do with the person next to us, or by ourselves. Reactions aren't here, because they
+## have their own keys and buttons.
 func choices() -> Array[Action]:
 	var result: Array[Action] = []
 	var person := person_near()
-	result.append(Action.new(tr("DO_WAVE"), Avatar.EMOTES["wave"], _emote.bind("wave")))
+	if Voice.is_available() and Voice.watching != 0 and Office.people.has(Voice.watching):
+		result.append(_watch(Office.people[Voice.watching]))
+	elif person != null and person.sharing and Voice.is_available():
+		result.append(_watch(person))
 	if person != null:
 		result.append(Action.new(
 			tr("ROSTER_WHISPER"), preload("res://assets/ui/chat.png"), whisper_requested.emit.bind(person)))
@@ -176,23 +182,34 @@ func choices() -> Array[Action]:
 				Talk.set_bubble.bind(not is_in)))
 	if Hands.by != 0 or Hands.can_start():
 		result.append(Action.new(tr("DO_HANDS"), Avatar.HANDS["scissors"], hands_requested.emit))
-	if person != null:
-		result.append(Action.new(tr("DO_COFFEE"), Avatar.EMOTES["coffee"], _emote.bind("coffee")))
 	var others: Array[Action] = []
+	if Voice.is_available() and not Voice.joined:
+		others.append(Action.new(tr("VOICE_JOIN"), preload("res://assets/voice/microphone.png"), Voice.join))
 	if Talk.has("raiseHand"):
 		var is_up := Office.me.hand_up
 		others.append(Action.new(
 			tr("HAND_LOWER" if is_up else "HAND_RAISE"), preload("res://assets/voice/hand.png"), Talk.raise_hand.bind(not is_up)))
 	if Voice.connected:
 		others.append(Action.new(tr("REACH_TITLE"), preload("res://assets/voice/reach.png"), reach_requested.emit))
-	others.append(Action.new(tr("DO_LIKE"), Avatar.EMOTES["thumbsUp"], _emote.bind("thumbsUp")))
-	others.append(Action.new(tr("DO_LAUGH"), Avatar.EMOTES["laugh"], _emote.bind("laugh")))
-	others.append(Action.new(tr("DO_HEART"), Avatar.EMOTES["heart"], _emote.bind("heart")))
-	others.append(Action.new(tr("DO_ASK"), Avatar.EMOTES["question"], _emote.bind("question")))
+		if Voice.can_share_screen():
+			others.append(Action.new(
+				tr("DO_SHARE_STOP" if Voice.sharing else "DO_SHARE"), preload("res://assets/voice/screen.png"),
+				Voice.toggle_sharing))
+	for presence: String in ["busy", "away", "available"]:
+		if presence != Office.me.presence:
+			others.append(Action.new(
+				tr("DO_BE_" + presence.to_upper()), load("res://assets/ui/%s.png" % presence), Net.send.bind("presence", {"presence": presence})))
+	others.append(Action.new(tr("DO_LEAVE"), preload("res://assets/ui/door.png"), leave_requested.emit))
 	for action in others:
 		if result.size() < _ACTION_COUNT:
 			result.append(action)
 	return result
+
+
+func _watch(person: Person, place := Vector2.ZERO) -> Action:
+	return Action.new(
+		tr("SCREEN_LEAVE" if Voice.watching == person.id else "DO_WATCH"), preload("res://assets/voice/screen.png"),
+		Voice.toggle_watch.bind(person), place)
 
 
 func _is_on_the_way() -> bool:

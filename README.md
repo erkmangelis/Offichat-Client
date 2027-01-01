@@ -38,6 +38,9 @@ Giriş ekranında seçilir, sonra sağ üstteki düğmelerle istediğin an deği
 Gelen herkes kapıdan girer. Çıkan kişi kapıya yürüyüp öyle kaybolur; bağlantısı kopan önce birkaç saniye soluk hâlde
 bekler ve o sırada dönerse yerinde kalır.
 
+Ekranını paylaşan kişi haritada, listelerde ve ses düğmelerinin üstündeki satırda görünür; oradan izlemeye başlar ya da
+ayrılırsın. Uzaklaşınca görüntü durur, yaklaşınca kendiliğinden geri gelir.
+
 ## Testler
 
 ```bash

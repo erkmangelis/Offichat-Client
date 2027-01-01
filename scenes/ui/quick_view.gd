@@ -73,6 +73,7 @@ func _ready() -> void:
 	Office.person_left.connect(_refresh_channels.unbind(1))
 	Office.person_joined.connect(_refresh_channels.unbind(1))
 	Voice.changed.connect(_refresh)
+	Voice.screens_changed.connect(_refresh)
 	_on_entered()
 	_arrange()
 
@@ -274,7 +275,24 @@ func _create_person(person: Person) -> Control:
 	var text := _create_label(tr("ROSTER_YOU") % person.display_name if person == Office.me else person.display_name)
 	text.theme_type_variation = "MutedLabel"
 	row.add_child(text)
+	if person.sharing:
+		row.add_child(_create_screen_button(person))
 	return row
+
+
+## Shows that this person shares their screen. A click starts or stops watching it.
+func _create_screen_button(person: Person) -> Control:
+	var button := Button.new()
+	button.icon = preload("res://assets/voice/screen.png")
+	button.flat = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for color: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_disabled_color"]:
+		button.add_theme_color_override(color, Avatar.SPEAKING_COLOR)
+	button.disabled = person == Office.me
+	button.tooltip_text = "SCREEN_LEAVE" if Voice.watching == person.id else "DO_WATCH"
+	button.pressed.connect(Voice.toggle_watch.bind(person), CONNECT_DEFERRED)
+	return button
 
 
 func _refresh_header() -> void:
@@ -314,7 +332,8 @@ func _refresh_tiles() -> void:
 			people = people.filter(func(person: Person) -> bool: return Voice.cameras.has(person.id))
 	var signature := ""
 	for person in people:
-		signature += "%d %s %s %s|" % [person.id, person.display_name, person.voice, person.hand_up]
+		signature += "%d %s %s %s %s %s|" % [
+			person.id, person.display_name, person.voice, person.hand_up, person.sharing, Voice.watching == person.id]
 	if signature == _tiles_shown:
 		return
 	_tiles_shown = signature
@@ -351,6 +370,8 @@ func _create_tile(person: Person, extent: Vector2) -> Control:
 			picture.texture = icon
 			picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 			row.add_child(picture)
+	if person.sharing:
+		row.add_child(_create_screen_button(person))
 	column.add_child(row)
 	tile.add_child(column)
 	return tile

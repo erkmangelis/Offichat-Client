@@ -8,6 +8,8 @@ window.offichatScreenView = (function () {
 	const CLOSE = 'M3 3l10 10M13 3L3 13';
 
 	let view = null;
+	// The part that zooms. It holds the picture, or a text while there is none.
+	let stage = null;
 
 	function button(label, shape, onClick) {
 		const made = document.createElement('button');
@@ -19,14 +21,14 @@ window.offichatScreenView = (function () {
 		return made;
 	}
 
-	function toggleFullscreen(video) {
+	function toggleFullscreen() {
 		if (document.fullscreenElement) {
 			document.exitFullscreen();
 		} else if (view.requestFullscreen) {
 			view.requestFullscreen().catch(() => {});
 		} else {
 			// iPhones only enlarge videos.
-			video.webkitEnterFullscreen?.();
+			stage.querySelector('video')?.webkitEnterFullscreen?.();
 		}
 	}
 
@@ -56,7 +58,8 @@ window.offichatScreenView = (function () {
 		}
 	}
 
-	function makeZoomable(frame, video) {
+	function makeZoomable(frame) {
+		const zoomed = stage;
 		let zoom = 1;
 		// How far the picture is moved, in pixels.
 		let x = 0;
@@ -69,7 +72,7 @@ window.offichatScreenView = (function () {
 			const mostY = (frame.clientHeight * (zoom - 1)) / 2;
 			x = Math.min(Math.max(newX, -mostX), mostX);
 			y = Math.min(Math.max(newY, -mostY), mostY);
-			video.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+			zoomed.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
 			frame.style.cursor = zoom > 1 ? 'grab' : '';
 		}
 
@@ -128,6 +131,7 @@ window.offichatScreenView = (function () {
 		}
 		view.remove();
 		view = null;
+		stage = null;
 	}
 
 	// The full screen takes the keyboard away from the game, so give it back.
@@ -138,7 +142,8 @@ window.offichatScreenView = (function () {
 	});
 
 	return {
-		show(video, texts, onClose) {
+		/** Opens the window, still empty. */
+		show(texts, onClose) {
 			hide();
 			view = document.createElement('div');
 			view.id = 'screen-view';
@@ -149,16 +154,32 @@ window.offichatScreenView = (function () {
 			const bar = document.createElement('div');
 			bar.append(
 				title,
-				button(texts.enlarge, ENLARGE, () => toggleFullscreen(video)),
+				button(texts.enlarge, ENLARGE, toggleFullscreen),
 				button(texts.close, CLOSE, onClose));
 			makeDraggable(bar);
 			const frame = document.createElement('div');
 			frame.className = 'frame';
-			frame.append(video);
-			frame.addEventListener('dblclick', () => toggleFullscreen(video));
-			makeZoomable(frame, video);
+			stage = document.createElement('div');
+			stage.className = 'stage';
+			frame.append(stage);
+			frame.addEventListener('dblclick', toggleFullscreen);
+			makeZoomable(frame);
 			view.append(bar, frame);
 			document.body.append(view);
+		},
+		cover(on) {
+			if (view) {
+				view.style.visibility = on ? 'hidden' : '';
+			}
+		},
+		/** Where the window is and how far it is zoomed stays. Without a video it shows the text. */
+		setPicture(video, text = '') {
+			if (!stage) {
+				return;
+			}
+			const note = document.createElement('p');
+			note.textContent = text;
+			stage.replaceChildren(video ?? note);
 		},
 		hide,
 	};

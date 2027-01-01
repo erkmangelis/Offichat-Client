@@ -6,6 +6,8 @@ signal changed
 signal speaking_changed
 signal devices_changed
 signal screens_changed
+## We want to see something of theirs, but are too far away.
+signal approach_requested(person: Person)
 signal test_changed
 signal recording_changed
 ## Someone we hear, or we ourselves, said this. Until it is final, the next one replaces it.
@@ -26,6 +28,8 @@ var speaking: Array[int] = []
 var sharing := false
 var screens: Array[int] = []
 var watching := 0
+## Whose screen we watch as soon as we are in voice. 0 for nobody's.
+var _to_watch := 0
 ## Whose cameras the page shows, ours included.
 var cameras: Array[int] = []
 ## Who may hear us right now, as the server said.
@@ -103,6 +107,7 @@ func leave() -> void:
 	deafened = false
 	sharing = false
 	watching = 0
+	_to_watch = 0
 	loss = -1.0
 	delay = -1
 	speaking.clear()
@@ -272,7 +277,27 @@ func watch(id: int) -> void:
 	var title := ""
 	if Office.people.has(id):
 		title = tr("SCREEN_OF") % Office.people[id].display_name
-	page.watch(id, title, tr("SCREEN_ENLARGE"), tr("SCREEN_CLOSE"))
+	page.watch(id, title, tr("SCREEN_ENLARGE"), tr("SCREEN_CLOSE"), tr("SCREEN_AWAY"))
+
+
+## The window with the screen is always above the game. This hides it while something else needs the place.
+func cover_screen(on: bool) -> void:
+	if page != null:
+		page.coverScreen(on)
+
+
+## Starts or stops watching that person's screen. Joins voice and walks there when that is needed.
+func toggle_watch(person: Person) -> void:
+	if watching == person.id:
+		watch(0)
+		return
+	if connected:
+		watch(person.id)
+	else:
+		_to_watch = person.id
+		join()
+	if not screens.has(person.id) and not Office.listeners().has(person):
+		approach_requested.emit(person)
 
 
 func ask_for_devices() -> void:
@@ -344,7 +369,11 @@ func handle_report(json: String) -> void:
 	for key: String in ["connected", "microphone", "camera", "sharing"]:
 		if report.has(key):
 			_update()
-			return
+			break
+	if connected and _to_watch != 0:
+		var id := _to_watch
+		_to_watch = 0
+		watch(id)
 
 
 func _on_call_changed() -> void:

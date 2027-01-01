@@ -118,10 +118,13 @@ func test_the_wheel_knows_who_is_near() -> void:
 	var labels: Array = (_scene.get_node("%Interaction") as Interaction).choices().map(
 		func(action: Interaction.Action) -> String: return action.label)
 	check(labels.has(tr("ROSTER_WHISPER")) and labels.has(tr("DO_HANDS")), "with somebody")
+	for emote: String in Avatar.EMOTES:
+		check((_scene.get_node("%Interaction") as Interaction).choices().all(
+			func(action: Interaction.Action) -> bool: return action.icon != Avatar.EMOTES[emote]), "they have keys")
 	Office.me.position = Office.map.center_of(Vector2i(2, 25))
 	labels = (_scene.get_node("%Interaction") as Interaction).choices().map(
 		func(action: Interaction.Action) -> String: return action.label)
-	check(not labels.has(tr("ROSTER_WHISPER")) and labels.size() > 4, "alone")
+	check(not labels.has(tr("ROSTER_WHISPER")) and labels.size() > 3, "alone")
 
 
 func test_a_click_on_a_room_walks_there_and_sits_down() -> void:

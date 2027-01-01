@@ -278,18 +278,12 @@ CONNECTION_LOST,Bağlantı koptu…,Connection lost…
 ZONE_OUTSIDE,Dışarısı,Outside
 DO_SIT,Otur,Sit
 DO_STAND,Kalk,Stand up
-DO_COFFEE,Kahve ısmarla,Offer a coffee
 DO_TAKE_COFFEE,Kahve al,Have a coffee
 DO_GREET,%s: selam ver,Greet %s
 DO_LEAVE,Ofisten çık,Leave the office
-DO_WAVE,El salla,Wave
 DO_BUBBLE,Baloncuk aç,Start a bubble
 DO_BUBBLE_LEAVE,Balondan çık,Leave the bubble
 DO_HANDS,Taş kağıt makas,Rock paper scissors
-DO_LIKE,Beğen,Like
-DO_LAUGH,Gül,Laugh
-DO_HEART,Kalp,Heart
-DO_ASK,Soru,Question
 VIEW_TO_QUICK,Hızlı görünüm,Quick view
 VIEW_TO_GAME,Oyuna geç,Go to the game
 VIEW_QUICK,Hızlı kullanım,Quick view
@@ -316,6 +310,15 @@ CHANNEL_HINT,Ofisteki herkes görür,Everyone in the office sees this
 STATE_IN_VOICE,Ses bağlı · %s,In voice · %s
 STATE_NOT_IN_VOICE,Seste değilsin,Not in voice
 ROSTER_VISIT,Yanına git,Go there
+SCREEN_LEAVE,Ekrandan ayrıl,Leave the screen
+SCREEN_AWAY,Ekran sahibinden uzaklaştın. Yaklaşınca görüntü geri gelir.,You are too far away. The picture comes back when you are closer.
+ROSTER_SHARING,Ekranını paylaşıyor,Sharing their screen
+DO_WATCH,Ekranını izle,Watch their screen
+DO_SHARE,Ekranını paylaş,Share my screen
+DO_SHARE_STOP,Paylaşımı durdur,Stop sharing
+DO_BE_BUSY,Meşgulüm,I'm busy
+DO_BE_AWAY,Uzaktayım,I'm away
+DO_BE_AVAILABLE,Müsaitim,I'm available
 SOUND_TITLE,Ses efektleri,Sound effects
 SOUND_VOLUME,Ses düzeyi,Volume
 SOUND_STEPS,Ayak sesleri,Footsteps
