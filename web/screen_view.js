@@ -1,5 +1,5 @@
-// Shows a shared screen. In the game it is a window that can be dragged by its title. In the quick interface the
-// game says where the picture goes, and draws the buttons itself. There our own screen can be seen as well.
+// Shows a shared screen. The game says where the picture goes, and draws the buttons itself. Our own screen can be
+// seen as well. Until the game says so, it is a window that can be dragged by its title.
 // The wheel or two fingers zoom in, and then the picture can be dragged.
 // The style is in shell.html. voice.js decides what it shows.
 window.offichatScreenView = (function () {
@@ -13,28 +13,42 @@ window.offichatScreenView = (function () {
 	let stage = null;
 	// The preview of our own screen.
 	let own = null;
-	// Where the pictures go, {watched, own, holes}, each [x, y, width, height] in parts of the page. The holes are
-	// what the game shows in front of them. Null for the window.
+	// Where the pictures go, {watched, own, holes, passive}, each [x, y, width, height] in parts of the page. The holes
+	// are what the game shows in front of them. Clicks go through passive ones. Null for the window.
 	let places = null;
-	let isCovered = false;
 
-	/** The page is always above the game, so the game's menus need openings to be seen through. */
+
+	/**
+	 * The page is always above the game, so what the game shows in front of a picture needs openings. They may lie over
+	 * each other, so the edges of all of them make a grid, and only the cells outside of them stay.
+	 */
 	function cut([left, top, width, height], holes) {
-		const x = (part) => Math.round(part * window.innerWidth);
-		const y = (part) => Math.round(part * window.innerHeight);
-		const open = holes.filter((hole) =>
-			hole[0] < left + width && hole[0] + hole[2] > left && hole[1] < top + height && hole[1] + hole[3] > top);
+		const wide = Math.ceil(width * window.innerWidth);
+		const high = Math.ceil(height * window.innerHeight);
+		const inside = (value, most) => Math.min(Math.max(Math.round(value), 0), most);
+		const open = holes.map((hole) => ({
+			from: inside((hole[0] - left) * window.innerWidth, wide),
+			to: inside((hole[0] + hole[2] - left) * window.innerWidth, wide),
+			down: inside((hole[1] - top) * window.innerHeight, high),
+			end: inside((hole[1] + hole[3] - top) * window.innerHeight, high),
+		})).filter((hole) => hole.to > hole.from && hole.end > hole.down);
 		if (open.length === 0) {
 			return '';
 		}
-		const box = (from, down, wide, high) => `M${from} ${down}h${wide}v${high}h${-wide}z`;
-		return `path(evenodd, "${box(0, 0, x(width) + 1, y(height) + 1)}${open.map((hole) => {
-			// Only where it covers the picture, because outside of it evenodd would turn around.
-			const from = Math.max(hole[0], left);
-			const down = Math.max(hole[1], top);
-			return box(x(from - left), y(down - top),
-				x(Math.min(hole[0] + hole[2], left + width) - from) + 1, y(Math.min(hole[1] + hole[3], top + height) - down) + 1);
-		}).join('')}")`;
+		const edges = (most, ...keys) =>
+			[...new Set([0, most, ...open.flatMap((hole) => keys.map((key) => hole[key]))])].sort((a, b) => a - b);
+		const columns = edges(wide, 'from', 'to');
+		const rows = edges(high, 'down', 'end');
+		let path = '';
+		for (let y = 0; y + 1 < rows.length; y++) {
+			for (let x = 0; x + 1 < columns.length; x++) {
+				if (!open.some((hole) =>
+					hole.from <= columns[x] && hole.to > columns[x] && hole.down <= rows[y] && hole.end > rows[y])) {
+					path += `M${columns[x]} ${rows[y]}H${columns[x + 1]}V${rows[y + 1]}H${columns[x]}z`;
+				}
+			}
+		}
+		return `path("${path || 'M0 0z'}")`;
 	}
 
 	/** Hidden pictures keep their size, because LiveKit stops fetching those without any. */
@@ -46,7 +60,8 @@ window.offichatScreenView = (function () {
 			element.classList.toggle('placed', Boolean(places));
 			element.removeAttribute('style');
 		}
-		element.style.visibility = isCovered || (places && !place) ? 'hidden' : '';
+		element.style.visibility = places && !place ? 'hidden' : '';
+		element.style.pointerEvents = places?.passive ? 'none' : '';
 		element.style.clipPath = place ? cut(place, places.holes ?? []) : '';
 		if (place) {
 			[element.style.left, element.style.top, element.style.width, element.style.height] =
@@ -218,10 +233,6 @@ window.offichatScreenView = (function () {
 			makeZoomable(frame);
 			view.append(bar, frame);
 			document.body.append(view);
-			arrangeAll();
-		},
-		cover(on) {
-			isCovered = on;
 			arrangeAll();
 		},
 		place(newPlaces) {

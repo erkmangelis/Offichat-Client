@@ -20,7 +20,8 @@ godot --path . -- --server=https://ofis.example.com
 | WASD, ok tuşları veya fareyle tıklama | Yürü |
 | E | En olası iş: otur, kalk, oyunu aç, kapıyı çal, selam ver, kahve al, ofisten çık |
 | E basılı | Diğer seçenekler bir çarkta; 1-6 ya da fareyle seç, Esc ile kapat |
-| Enter / Esc | Sohbete yaz / bırak |
+| Enter | Sohbete yaz |
+| Esc | Açık olanı kapat; açık bir şey yoksa menü |
 | 1-6 | Tepki ver |
 | M | Seste mikrofonu aç / kapat; bas konuş açıksa konuşmak için basılı tut |
 | F3 veya sol üstteki ping | Bağlantı istatistiklerini aç / kapat |
@@ -30,17 +31,20 @@ godot --path . -- --server=https://ofis.example.com
 
 Giriş ekranında seçilir, sonra sağ üstteki düğmelerle istediğin an değişir:
 
-- **Oyun içi:** ofiste kendin yürürsün; tek etkileşim tuşu E'dir (`scenes/office/interaction.gd`).
+- **Oyun içi:** ofiste kendin yürürsün; tek etkileşim tuşu E'dir (`scenes/office/interaction.gd`). Altta tek sıra düğme,
+  solda sohbet, sağ üstte canlı harita vardır; haritaya tıklayınca büyür, bir odaya ya da kişiye tıklayınca karakterin
+  oraya yürür (`scenes/ui/game_view.gd`, piksel çerçeveler `scenes/ui/game_theme.gd`).
 - **Hızlı kullanım:** solda yazı kanalları, odalar (liste ya da kat planı) ve ses düğmeleri, ortada paylaşılan ekran ve
-  sohbet, köşede canlı oyun. Bir odaya
-  tıklayınca karakterin yürüyüp oturur, sesli sohbete bağlanırsın; oda kilitliyse kapıyı çalar
-  (`scenes/ui/quick_view.gd`, `scenes/office/guide.gd`). Dik tutulan telefonda bunlar sekme olur.
+  sohbet, köşede canlı oyun. Bir odaya tıklayınca karakterin yürüyüp oturur, sesli sohbete bağlanırsın; oda kilitliyse
+  kapıyı çalar (`scenes/ui/quick_view.gd`, `scenes/office/guide.gd`). Dik tutulan telefonda bunlar sekme olur.
 
 Gelen herkes kapıdan girer. Çıkan kişi kapıya yürüyüp öyle kaybolur; bağlantısı kopan önce birkaç saniye soluk hâlde
 bekler ve o sırada dönerse yerinde kalır.
 
-Ekranını paylaşan kişi haritada, listelerde ve ses düğmelerinin üstündeki satırda görünür; oradan izlemeye başlar ya da
-ayrılırsın. Uzaklaşınca görüntü durur, yaklaşınca kendiliğinden geri gelir.
+Ekranını paylaşan kişi haritada ve listelerde görünür; oradan izlemeye başlar ya da ayrılırsın. Uzaklaşınca görüntü durur, yaklaşınca kendiliğinden geri gelir.
+
+Oyunun içinde paylaşılan ekran toplantı odasının panosunda asılıdır (`scenes/ui/screen_boards.gd`): tıklayınca büyür, Esc
+ile panoya döner. Pano olmayan yerde haritanın altında küçük durur.
 
 Hızlı kullanımda ekran ortada açılır (`scenes/ui/screen_stage.gd`): kimlerin izlediği, ekranın kendi ses düzeyi, büyütme,
 ayrı pencere ve tam ekran oradadır. Görüntüyü sayfa çizer, yerini oyun söyler (`web/screen_view.js`). Paylaşan kişi
@@ -90,8 +94,8 @@ balonu, el kaldırma, oda kilidi. Yöneticiler aynı panelde her birini herkes i
 
 ## Ses efektleri
 
-Adımlar, kapı, mesajlar, aramalar, tepkiler, oyunlar ve düğmeler ses çıkarır. Sağ üstteki hoparlör düğmesi (hızlı
-görünümde sohbetin üstünde) ses düzeyini ve adım, mesaj, düğme seslerini ayarlar. Başkalarının sesleri uzaklaştıkça
+Adımlar, kapı, mesajlar, aramalar, tepkiler, oyunlar ve düğmeler ses çıkarır. Hoparlör düğmesi (oyunda Esc
+menüsünde, hızlı görünümde sohbetin üstünde) ses düzeyini ve adım, mesaj, düğme seslerini ayarlar. Başkalarının sesleri uzaklaştıkça
 kısılır ve özel odanın dışına çıkmaz; *Meşgul* iken mesaj ve giriş çıkış sesleri çalmaz. Ayak sesleri başta
 kapalıdır. Hızlı görünümde yalnızca arayüz sesleri (mesaj, arama, mikrofon, kapı çalma, düğme) çalar; oyunun içindeki
 sesler (`Sounds.IN_GAME`) susar.

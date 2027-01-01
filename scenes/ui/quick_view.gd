@@ -113,7 +113,7 @@ func camera_places() -> Dictionary:
 	var whole := get_viewport_rect().size
 	for id in Voice.cameras:
 		if _tiles_by_id.has(id):
-			places[str(id)] = _in_parts(_tiles_by_id[id].get_global_rect(), whole)
+			places[str(id)] = UiParts.in_parts(_tiles_by_id[id].get_global_rect(), whole)
 	return places
 
 
@@ -126,24 +126,9 @@ func screen_places() -> Dictionary:
 		return places
 	var whole := get_viewport_rect().size
 	var area := _docked_picture.get_global_rect() if _docked.visible else _stage.picture_rect()
-	places["own" if person == Office.me else "watched"] = _in_parts(area, whole)
-	for window in get_viewport().get_embedded_subwindows():
-		_add_hole(places["holes"], Rect2(window.position, window.size), area, whole)
-	for control: Control in in_front + ([_share] as Array[Control]):
-		if control.is_visible_in_tree():
-			_add_hole(places["holes"], control.get_global_rect(), area, whole)
+	places["own" if person == Office.me else "watched"] = UiParts.in_parts(area, whole)
+	places["holes"] = UiParts.holes_in(area, in_front + ([_share] as Array[Control]), get_viewport())
 	return places
-
-
-func _add_hole(holes: Array, hole: Rect2, area: Rect2, whole: Vector2) -> void:
-	if hole.intersects(area):
-		holes.append(_in_parts(hole, whole))
-
-
-func _in_parts(area: Rect2, whole: Vector2) -> Array:
-	var at := (area.position / whole).snappedf(0.0005)
-	var extent := (area.size / whole).snappedf(0.0005)
-	return [at.x, at.y, extent.x, extent.y]
 
 
 func open_whisper(person: Person) -> void:

@@ -60,11 +60,11 @@ func test_a_button_appears_near_a_table() -> void:
 	tree.root.add_child(_node)
 	var button: Button = _node.get_child(0)
 	_node._process(0.0)
-	check(not button.text.contains(tr("GAME_CONNECT_FOUR")), "far away")
+	check(_node.hint() != tr("GAME_CONNECT_FOUR"), "far away")
 	var tables := Office.map.items.filter(func(item: OfficeMap.Item) -> bool: return item.game == "connectFour")
 	Office.me.position = (tables[0] as OfficeMap.Item).center(16) + Vector2(0, 20)
 	_node._process(0.0)
-	check(button.visible and button.text.contains(tr("GAME_CONNECT_FOUR")), "next to it")
+	check(button.visible and _node.hint() == tr("GAME_CONNECT_FOUR"), "next to it")
 
 
 func test_every_game_on_the_map_has_a_board_and_a_name() -> void:

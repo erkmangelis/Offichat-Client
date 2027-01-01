@@ -8,6 +8,7 @@ signal wheel_closed
 signal whisper_requested(person: Person)
 signal hands_requested
 signal reach_requested
+signal share_requested
 signal leave_requested
 
 ## In tiles. A little less than what the server accepts for games.
@@ -28,8 +29,8 @@ class Action:
 	var run: Callable
 	## Where on the map it is, for the button above it.
 	var place: Vector2
-	## Without a button above it.
-	var is_quiet := false
+	## With the button below it. Only inside the game, because it would always be there.
+	var is_below := false
 
 	func _init(new_label: String, new_icon: Texture2D, new_run: Callable, new_place := Vector2.ZERO) -> void:
 		label = new_label
@@ -46,12 +47,20 @@ var is_wheel_open := false
 var _held := -1.0
 var _best: Action
 var _button := Button.new()
+var _row := UiParts.row()
+var _key := ChatCorner.key_label("E")
+var _text := UiParts.whole_label("")
 
 
 func _ready() -> void:
 	z_index = 20
 	_button.focus_mode = Control.FOCUS_NONE
-	_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_button.theme = GameTheme.get_theme()
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.position = Vector2(12, 7)
+	_row.add_child(_key)
+	_row.add_child(_text)
+	_button.add_child(_row)
 	_button.pressed.connect(tap)
 	_button.hide()
 	add_child(_button)
@@ -66,14 +75,16 @@ func _process(delta: float) -> void:
 			_held = -1.0
 			wheel_requested.emit(choices())
 	_best = best() if Games.table < 0 and not is_wheel_open and not _is_on_the_way() else null
-	_button.visible = _best != null and not _best.is_quiet
+	_button.visible = _best != null and (has_key or not _best.is_below)
 	if not _button.visible:
 		return
-	_button.text = ("E   " if has_key else "") + _best.label
-	_button.reset_size()
+	_key.visible = has_key
+	_text.text = _best.label
+	_row.size = _row.get_combined_minimum_size()
+	_button.size = _row.size + _row.position * 2.0
 	# The map is drawn larger than the interface.
 	scale = Vector2.ONE / get_viewport().get_camera_2d().zoom if get_viewport().get_camera_2d() != null else Vector2.ONE
-	position = _best.place - Vector2(_button.size.x / 2.0, _button.size.y) * scale
+	position = _best.place - Vector2(_button.size.x / 2.0, 0.0 if _best.is_below else _button.size.y) * scale
 
 
 ## What a tap would do now, for the button on the screen.
@@ -135,8 +146,9 @@ func best() -> Action:
 	if me.pose == "sit":
 		# The button would always be there, above somebody who only sits.
 		if found == null or found.icon != preload("res://assets/ui/game.png"):
-			found = Action.new(tr("DO_STAND"), preload("res://assets/ui/seat.png"), walker.stand_up)
-			found.is_quiet = true
+			found = Action.new(tr("DO_STAND"), preload("res://assets/ui/seat.png"), walker.stand_up,
+				me.position + Vector2(0, 18))
+			found.is_below = true
 		return found
 
 	var seat: Variant = Walker.seat_near()
@@ -195,7 +207,7 @@ func choices() -> Array[Action]:
 		if Voice.can_share_screen():
 			others.append(Action.new(
 				tr("DO_SHARE_STOP" if Voice.sharing else "DO_SHARE"), preload("res://assets/voice/screen.png"),
-				Voice.toggle_sharing))
+				Voice.toggle_sharing if Voice.sharing else share_requested.emit))
 	for presence: String in ["busy", "away", "available"]:
 		if presence != Office.me.presence:
 			others.append(Action.new(

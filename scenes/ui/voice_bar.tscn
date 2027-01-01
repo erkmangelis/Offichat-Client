@@ -1,19 +1,11 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/voice_bar.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/voice/microphone.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/voice/headphones.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/voice/settings.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/voice/leave.png" id="5"]
-[ext_resource type="Texture2D" path="res://assets/voice/screen.png" id="6"]
-[ext_resource type="Texture2D" path="res://assets/voice/camera.png" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/ui/voice_settings.tscn" id="8"]
-[ext_resource type="Texture2D" path="res://assets/voice/announce.png" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/ui/call_panel.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/ui/captions_panel.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://scenes/ui/talk_panel.tscn" id="12"]
 [ext_resource type="Script" path="res://scenes/ui/door_panel.gd" id="13"]
-[ext_resource type="Texture2D" path="res://assets/voice/reach.png" id="14"]
 
 [node name="VoiceBar" type="VBoxContainer"]
 mouse_filter = 2
@@ -35,15 +27,6 @@ layout_mode = 2
 size_flags_horizontal = 4
 script = ExtResource("13")
 
-[node name="Screens" type="PanelContainer" parent="."]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-
-[node name="ScreenRows" type="VBoxContainer" parent="Screens"]
-unique_name_in_owner = true
-layout_mode = 2
-
 [node name="Settings" parent="." instance=ExtResource("8")]
 unique_name_in_owner = true
 visible = false
@@ -53,103 +36,3 @@ layout_mode = 2
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-
-[node name="Row" type="CenterContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Join" type="Button" parent="Row"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 46)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "VOICE_JOIN_HINT"
-text = "VOICE_JOIN"
-icon = ExtResource("2")
-
-[node name="Controls" type="HBoxContainer" parent="Row"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Microphone" type="Button" parent="Row/Controls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "VOICE_MICROPHONE_OPEN"
-icon = ExtResource("2")
-icon_alignment = 1
-expand_icon = true
-
-[node name="Sound" type="Button" parent="Row/Controls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "VOICE_DEAFEN"
-icon = ExtResource("3")
-icon_alignment = 1
-expand_icon = true
-
-[node name="ShowTalk" type="Button" parent="Row/Controls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
-layout_mode = 2
-focus_mode = 0
-icon = ExtResource("14")
-icon_alignment = 1
-expand_icon = true
-
-[node name="Camera" type="Button" parent="Row/Controls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "CAMERA_OPEN"
-icon = ExtResource("7")
-icon_alignment = 1
-expand_icon = true
-
-[node name="Share" type="Button" parent="Row/Controls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "SCREEN_SHARE"
-icon = ExtResource("6")
-icon_alignment = 1
-expand_icon = true
-
-[node name="Announce" type="Button" parent="Row/Controls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "ANNOUNCE_START"
-icon = ExtResource("9")
-icon_alignment = 1
-expand_icon = true
-
-[node name="ShowSettings" type="Button" parent="Row/Controls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "VOICE_SETTINGS"
-icon = ExtResource("4")
-icon_alignment = 1
-expand_icon = true
-
-[node name="Leave" type="Button" parent="Row/Controls"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(46, 46)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "VOICE_LEAVE"
-icon = ExtResource("5")
-icon_alignment = 1
-expand_icon = true

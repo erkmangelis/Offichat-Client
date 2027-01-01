@@ -1,7 +1,8 @@
 class_name ScreenStage
 extends VBoxContainer
 ## The shared screen in the middle of the quick interface, with its controls: what we watch, a preview of what we
-## share, and who else shares. The pictures themselves are in the page, so this only keeps their place.
+## share, and who else shares. Inside the game it is the large view of a screen that hangs on a wall there. The
+## pictures themselves are in the page, so this only keeps their place.
 
 signal size_toggled
 
@@ -20,6 +21,10 @@ const _ICON_VOLUME_OFF := preload("res://assets/ui/volume_off.png")
 const _QUALITIES: Array[String] = ["text", "balanced", "smooth"]
 const _STOP_COLOR := Color("ff9a94")
 
+## Inside the game. It has only the screen then, and the size button puts it back on the wall.
+var is_theatre := false
+## What that button says.
+var back_text := "SCREEN_TO_BOARD"
 ## Whether it takes the place of everything else in the middle.
 var is_big := false
 ## Whether we look at our own screen although we watch somebody else's.
@@ -75,6 +80,13 @@ func shown_person() -> Person:
 	return Office.me if can_show_own else null
 
 
+## Which one it is when there are both.
+func look_at_own(on: bool) -> void:
+	_shows_own = on
+	_hides_preview = _hides_preview and not on
+	refresh()
+
+
 ## Whether the picture can be seen right now, and not only words in its place.
 func has_picture() -> bool:
 	var person := shown_person()
@@ -93,6 +105,12 @@ func fit(height: float) -> void:
 	_picture.custom_minimum_size.y = 120.0 if is_big else roundf(minf(size.x * 9.0 / 16.0, height * _MOST_HEIGHT))
 
 
+## The same for the large view inside the game, which is as large as the window allows.
+func fit_theatre(extent: Vector2) -> void:
+	_picture.custom_minimum_size = extent.floor()
+	size = Vector2.ZERO
+
+
 ## Cheap when nothing changed, so that it can be called often.
 func refresh() -> void:
 	if not is_node_ready() or Office.me == null:
@@ -107,7 +125,7 @@ func refresh() -> void:
 	var now := str([
 		TranslationServer.get_locale(), person.id if person != null else 0, has_picture(), is_big, _hides_preview,
 		Voice.watching, Voice.sharing, Voice.popped, Voice.surface, Voice.screen_sound, Voice.screen_quality,
-		Voice.screen_muted, size.x > _WIDE, size.x > _WIDER, Voice.joined])
+		Voice.screen_muted, back_text, size.x > _WIDE, size.x > _WIDER, Voice.joined])
 	for other: Person in others + ([person] as Array[Person]):
 		if other != null:
 			now += "|%d %s" % [other.id, other.display_name]
@@ -144,7 +162,7 @@ static func title_of(person: Person) -> String:
 ## Those around us whose screen we don't watch yet.
 func _others() -> Array[Person]:
 	var result: Array[Person] = []
-	if Voice.is_available():
+	if Voice.is_available() and not is_theatre:
 		for person in Office.listeners():
 			if person.sharing and person.id != Voice.watching:
 				result.append(person)
@@ -236,10 +254,7 @@ func _fill_bar(is_own: bool) -> void:
 	_volume_text.custom_minimum_size.x = 38.0
 	_bar.add_child(_volume_text)
 	_show_volume(volume.value)
-	_add_to_bar(
-		"SCREEN_SMALLER" if is_big else "SCREEN_BIGGER",
-		preload("res://assets/ui/smaller.png") if is_big else preload("res://assets/ui/bigger.png"),
-		size_toggled.emit)
+	_add_size_button()
 	if has_picture() or Voice.popped:
 		if Voice.can_pop_out() and not Voice.popped:
 			_add_to_bar("SCREEN_POP_OUT", preload("res://assets/ui/pop_out.png"), Voice.pop_out, "", _WIDER)
@@ -264,8 +279,19 @@ func _fill_own_bar() -> void:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bar.add_child(gap)
-	_add_to_bar("SHARE_HIDE", _ICON_EYE, _hide_preview.bind(true), "", _WIDER)
+	if is_theatre:
+		_add_size_button()
+	else:
+		_add_to_bar("SHARE_HIDE", _ICON_EYE, _hide_preview.bind(true), "", _WIDER)
 	_add_to_bar("DO_SHARE_STOP", _ICON_CLOSE, Voice.toggle_sharing, "DangerButton")
+
+
+func _add_size_button() -> void:
+	var is_large := is_big or is_theatre
+	_add_to_bar(
+		back_text if is_theatre else "SCREEN_SMALLER" if is_big else "SCREEN_BIGGER",
+		preload("res://assets/ui/smaller.png") if is_large else preload("res://assets/ui/bigger.png"),
+		size_toggled.emit)
 
 
 ## The text is only there above the given width.

@@ -366,12 +366,6 @@ func watch(id: int) -> void:
 	page.watch(id, title, tr("SCREEN_ENLARGE"), tr("SCREEN_CLOSE"), tr("SCREEN_AWAY"))
 
 
-## The window with the screen is always above the game. This hides it while something else needs the place.
-func cover_screen(on: bool) -> void:
-	if page != null:
-		page.coverScreen(on)
-
-
 ## Starts or stops watching that person's screen. Joins voice and walks there when that is needed.
 func toggle_watch(person: Person) -> void:
 	if watching == person.id:

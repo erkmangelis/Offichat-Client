@@ -1,12 +1,14 @@
 class_name ChatPanel
-extends PanelContainer
-## The chat log, and a box that always shows who will read what is typed in it.
+extends MarginContainer
+## The log of one conversation, and a box that says who will read what is typed in it. Both interfaces have tabs or a
+## list for the conversations, and tell this which one is open.
 
-const _SCOPE_COLORS: Dictionary[String, Color] = {
-	ChatMessage.NEARBY: Color("e8ebf2"),
-	ChatMessage.OFFICE: Color("8fc1ff"),
-	ChatMessage.WHISPER: Color("f0a6dc"),
-}
+## Something new is in the log, whichever conversation it is from.
+signal line_added(line: Line)
+## Esc was pressed in the box, or Enter while it was empty.
+signal left
+
+const _TEXT_COLOR := Color("e8ebf2")
 const _NOTE_COLOR := Color("98a2ba")
 const _ERROR_COLOR := Color("ff9a94")
 const _MAX_LINES := 300
@@ -29,19 +31,17 @@ var _scope := ChatMessage.NEARBY
 var _whisper_to: Person
 ## The text channel that we write to. "" is the first one.
 var _channel := ""
-## In the quick interface the log has one conversation at a time, and there is no button for the scope.
-var _is_single := false
 var _lines: Array[Line] = []
+## Whether the old messages are being added.
+var _is_filling := false
 
 @onready var _log: RichTextLabel = %Log
-@onready var _listeners: Label = %Listeners
-@onready var _scope_button: Button = %Scope
 @onready var _input: LineEdit = %Input
 
 
 func _ready() -> void:
-	_scope_button.pressed.connect(_on_scope_pressed)
 	_input.text_submitted.connect(_on_submitted)
+	_input.gui_input.connect(_on_input_event)
 	Office.entered.connect(_show_history)
 	Office.chat_received.connect(_add_message)
 	Hands.shown.connect(_on_hands_shown)
@@ -55,17 +55,12 @@ func _ready() -> void:
 	_show_history()
 
 
-func _process(_delta: float) -> void:
-	if Office.me != null:
-		_listeners.text = _describe_listeners()
-
-
-func _shortcut_input(event: InputEvent) -> void:
-	if _input.has_focus() and event.is_action_pressed("leave_chat"):
+## Before the box itself sees the key, because that would only stop the typing and keep the focus.
+func _on_input_event(event: InputEvent) -> void:
+	if event.is_action_pressed("leave_chat"):
+		_input.accept_event()
 		_input.release_focus()
-		if not _is_single:
-			_set_scope(ChatMessage.NEARBY)
-		get_viewport().set_input_as_handled()
+		left.emit()
 
 
 func focus_input() -> void:
@@ -74,22 +69,9 @@ func focus_input() -> void:
 
 ## Shows only this conversation from now on, and writes to it.
 func show_only(scope: String, channel := "", person: Person = null) -> void:
-	_is_single = true
-	_scope_button.hide()
-	_listeners.hide()
 	_channel = channel
-	_set_scope(scope, person)
-	_redraw()
-
-
-## Everything in one log again.
-func show_all() -> void:
-	_is_single = false
-	_scope_button.show()
-	_listeners.show()
-	set_hint("")
-	_channel = ""
-	_set_scope(ChatMessage.NEARBY)
+	_scope = scope
+	_whisper_to = person
 	_redraw()
 
 
@@ -98,64 +80,17 @@ func set_hint(text: String) -> void:
 	_input.placeholder_text = text if text != "" else "CHAT_PLACEHOLDER"
 
 
-func whisper_to(person: Person) -> void:
-	_set_scope(ChatMessage.WHISPER, person)
-	focus_input()
-
-
-func _on_scope_pressed() -> void:
-	# Nearby first, and then the text channels one after the other.
-	if _scope != ChatMessage.OFFICE:
-		_channel = ""
-		_set_scope(ChatMessage.OFFICE)
-		return
-	var next := maxi(Office.text_channels.find(_channel), 0) + 1
-	if next < Office.text_channels.size():
-		_channel = Office.text_channels[next]
-		_set_scope(ChatMessage.OFFICE)
-	else:
-		_set_scope(ChatMessage.NEARBY)
-
-
 static func channel_title(channel: String) -> String:
 	if channel == "" and not Office.text_channels.is_empty():
 		channel = Office.text_channels[0]
 	return "#" + channel if channel != "" else String(TranslationServer.translate("SCOPE_OFFICE"))
 
 
-func _set_scope(scope: String, person: Person = null) -> void:
-	_scope = scope
-	_whisper_to = person
-	_refresh_scope()
-
-
-func _refresh_scope() -> void:
-	match _scope:
-		ChatMessage.NEARBY:
-			_scope_button.text = tr("SCOPE_NEARBY")
-		ChatMessage.OFFICE:
-			_scope_button.text = channel_title(_channel)
-		ChatMessage.WHISPER:
-			_scope_button.text = tr("SCOPE_WHISPER") % _whisper_to.display_name.left(12)
-	_scope_button.add_theme_color_override("font_color", _SCOPE_COLORS[_scope])
-
-
-func _describe_listeners() -> String:
-	match _scope:
-		ChatMessage.OFFICE:
-			return tr("HEARD_BY_ALL")
-		ChatMessage.WHISPER:
-			return tr("HEARD_BY_ONE") % _whisper_to.display_name
-	var names := PackedStringArray()
-	for person in Office.listeners():
-		names.append(person.display_name)
-	return tr("HEARD_BY_NOBODY") if names.is_empty() else tr("HEARD_BY") % ", ".join(names)
-
-
 func _on_submitted(text: String) -> void:
 	text = text.strip_edges()
 	if text == "":
 		_input.release_focus()
+		left.emit()
 		return
 	_input.clear()
 
@@ -191,8 +126,6 @@ func _send(scope: String, text: String, person: Person) -> void:
 
 func _on_person_left(person: Person) -> void:
 	add_note(tr("CHAT_LOST" if person.is_lost else "CHAT_LEFT") % person.display_name)
-	if _whisper_to == person and not _is_single:
-		_set_scope(ChatMessage.NEARBY)
 
 
 func _on_hands_shown(hands: Array) -> void:
@@ -205,15 +138,11 @@ func _on_hands_shown(hands: Array) -> void:
 
 func _show_history() -> void:
 	_lines.clear()
+	_is_filling = true
 	add_note(tr("CHAT_WELCOME"))
 	for message in Office.history:
 		_add_message(message)
-	# After a reconnect everyone is a new object, so an old whisper target no longer counts.
-	if _is_single:
-		_refresh_scope()
-	else:
-		_channel = ""
-		_set_scope(ChatMessage.NEARBY)
+	_is_filling = false
 	_redraw()
 
 
@@ -233,6 +162,8 @@ func add_note(text: String, color := _NOTE_COLOR) -> void:
 
 func _add(line: Line) -> void:
 	_lines.append(line)
+	if not _is_filling:
+		line_added.emit(line)
 	if _lines.size() > _MAX_LINES:
 		_lines.pop_front()
 	if not _belongs_here(line):
@@ -252,7 +183,7 @@ func _redraw() -> void:
 
 ## Whether the line is part of the conversation that we look at.
 func _belongs_here(line: Line) -> bool:
-	if not _is_single or line.is_ours:
+	if line.is_ours:
 		return true
 	if line.message == null:
 		return _scope == ChatMessage.OFFICE and _channel == ""
@@ -266,18 +197,7 @@ func _draw_line(line: Line) -> void:
 	var message := line.message
 	var is_mine := Office.me != null and message.from == Office.me.id
 	var title := tr("CHAT_ME") if is_mine else message.sender_name
-	if _is_single:
-		_write_apart(title, message)
-		return
-	if message.scope == ChatMessage.WHISPER:
-		if is_mine:
-			var receiver: Person = Office.people.get(message.to)
-			title = tr("CHAT_WHISPER_TO") % (receiver.display_name if receiver != null else "?")
-		else:
-			title = tr("CHAT_WHISPER_FROM") % message.sender_name
-	elif message.scope == ChatMessage.OFFICE:
-		title += " · " + channel_title(message.channel)
-	_write(title + ":  ", message.text, _SCOPE_COLORS[message.scope])
+	_write_apart(title, message)
 
 
 ## The face, and next to it the name and the time above the text.
@@ -303,7 +223,7 @@ func _write_apart(title: String, message: ChatMessage) -> void:
 	_log.pop()
 	_log.pop()
 	_log.newline()
-	_log.push_color(_SCOPE_COLORS[ChatMessage.NEARBY])
+	_log.push_color(_TEXT_COLOR)
 	_log.add_text(message.text)
 	_log.pop()
 	_log.pop()
