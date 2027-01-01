@@ -4,7 +4,7 @@ extends Node2D
 
 const _AUTH_SCENE := "res://scenes/auth/auth_screen.tscn"
 ## Above the field that we type in, in the quick interface.
-const _HANDS_BOTTOM := -124.0
+const _VOICE_BOTTOM := -72.0
 const _AUTH_SCREEN := preload("res://scenes/auth/auth_screen.gd")
 const _AVATAR_SCENE := preload("res://scenes/office/avatar.tscn")
 
@@ -21,6 +21,7 @@ var _is_quick := false
 var _homes: Dictionary[Control, Dictionary] = {}
 var _faces := HBoxContainer.new()
 var _camera_places := {}
+var _screen_places: Variant = null
 
 @onready var _map_view: MapView = %MapView
 @onready var _walker: Walker = %Walker
@@ -89,7 +90,14 @@ func _ready() -> void:
 	_quick.chat = _chat
 	_quick.guide = _guide
 	_quick.game_requested.connect(show_view.bind("game"))
-	for panel: Control in [_chat, _roster, _voice_bar, _emotes, _hands, _connection]:
+	_quick.in_front.assign(_voice_bar.get_children())
+	_quick.in_front.append_array([_profile, _banner, %Game] as Array[Control])
+	for dock: VoiceDock in [_quick.dock, _quick.phone_dock]:
+		dock.reach_requested.connect(_voice_bar.toggle_talk)
+		dock.settings_requested.connect(_voice_bar.toggle_settings)
+		dock.profile_requested.connect(_profile.open)
+		dock.sign_out_requested.connect(_on_sign_out)
+	for panel: Control in [_chat, _roster, _voice_bar, _connection]:
 		_homes[panel] = _describe_place(panel)
 	get_window().size_changed.connect(_fit_window)
 	_on_entered()
@@ -104,19 +112,16 @@ func _process(_delta: float) -> void:
 	if Office.me != null:
 		_place_camera()
 		_place_cameras()
-		if _is_quick:
-			_make_room_for_screens()
+		_place_screens()
 		_interact.text = "E" if _interaction.hint() == "" else "E\n" + _interaction.hint()
 
 
-## The rows about shared screens push the conversation up, instead of covering where we type.
-func _make_room_for_screens() -> void:
-	var height := int(_voice_bar.screens_height())
-	if height == _quick.chat_slot.get_theme_constant("margin_bottom"):
-		return
-	_quick.chat_slot.add_theme_constant_override("margin_bottom", height)
-	_hands.offset_bottom = _HANDS_BOTTOM - height
-	_hands.offset_top = _hands.offset_bottom
+## In the quick interface the picture of a screen is a part of it. In the game it is a window.
+func _place_screens() -> void:
+	var places: Variant = _quick.screen_places() if _is_quick else null
+	if places != _screen_places:
+		_screen_places = places
+		Voice.place_screens(places)
 
 
 ## "quick" or "game". People can go from one to the other at any time.
@@ -129,26 +134,21 @@ func show_view(view: String) -> void:
 	_wheel.close()
 	_interaction.has_key = not quick
 	_walker.keys_on = not quick
-	_hands.offers_start = quick
-	for part: Control in [%Top, %Interact, %Controls]:
+	_voice_bar.is_quick = quick
+	for part: Control in [%Top, %Interact, %Controls, _emotes, _hands]:
 		part.visible = not quick
 	_room.is_on = not quick
 	if quick:
 		_move_to(_chat, _quick.chat_slot)
 		_move_to(_roster, _quick.people_slot)
-		_move_to(_emotes, _quick.emote_slot)
 		_move_to(_connection, _quick.connection_slot)
 		_connection.position = Vector2.ZERO
-		for panel: Control in [_hands, _voice_bar]:
-			_move_to(panel, _quick.voice_slot)
-		_voice_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10)
-		_hands.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
-		_hands.offset_bottom = _HANDS_BOTTOM - _quick.chat_slot.get_theme_constant("margin_bottom")
-		_hands.offset_top = _hands.offset_bottom
-		for panel: Control in [_voice_bar, _hands]:
-			panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_move_to(_voice_bar, _quick.voice_slot)
+		_voice_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		_voice_bar.offset_bottom = _VOICE_BOTTOM
+		_voice_bar.offset_top = _VOICE_BOTTOM
+		_voice_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_voice_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_hands.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		_roster.show()
 	else:
 		for panel in _homes:
@@ -291,7 +291,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_microphone"):
 		Voice.press_microphone()
-	elif not _hands.handle_key(event):
+	elif not _is_quick and not _hands.handle_key(event):
 		_emotes.handle_key(event)
 
 

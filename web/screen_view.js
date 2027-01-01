@@ -1,4 +1,5 @@
-// The window over the game that shows a shared screen. It can be dragged by its title and made full screen.
+// Shows a shared screen. In the game it is a window that can be dragged by its title. In the quick interface the
+// game says where the picture goes, and draws the buttons itself. There our own screen can be seen as well.
 // The wheel or two fingers zoom in, and then the picture can be dragged.
 // The style is in shell.html. voice.js decides what it shows.
 window.offichatScreenView = (function () {
@@ -10,6 +11,53 @@ window.offichatScreenView = (function () {
 	let view = null;
 	// The part that zooms. It holds the picture, or a text while there is none.
 	let stage = null;
+	// The preview of our own screen.
+	let own = null;
+	// Where the pictures go, {watched, own, holes}, each [x, y, width, height] in parts of the page. The holes are
+	// what the game shows in front of them. Null for the window.
+	let places = null;
+	let isCovered = false;
+
+	/** The page is always above the game, so the game's menus need openings to be seen through. */
+	function cut([left, top, width, height], holes) {
+		const x = (part) => Math.round(part * window.innerWidth);
+		const y = (part) => Math.round(part * window.innerHeight);
+		const open = holes.filter((hole) =>
+			hole[0] < left + width && hole[0] + hole[2] > left && hole[1] < top + height && hole[1] + hole[3] > top);
+		if (open.length === 0) {
+			return '';
+		}
+		const box = (from, down, wide, high) => `M${from} ${down}h${wide}v${high}h${-wide}z`;
+		return `path(evenodd, "${box(0, 0, x(width) + 1, y(height) + 1)}${open.map((hole) => {
+			// Only where it covers the picture, because outside of it evenodd would turn around.
+			const from = Math.max(hole[0], left);
+			const down = Math.max(hole[1], top);
+			return box(x(from - left), y(down - top),
+				x(Math.min(hole[0] + hole[2], left + width) - from) + 1, y(Math.min(hole[1] + hole[3], top + height) - down) + 1);
+		}).join('')}")`;
+	}
+
+	/** Hidden pictures keep their size, because LiveKit stops fetching those without any. */
+	function arrange(element, place) {
+		if (!element) {
+			return;
+		}
+		if (element.classList.contains('placed') !== Boolean(places)) {
+			element.classList.toggle('placed', Boolean(places));
+			element.removeAttribute('style');
+		}
+		element.style.visibility = isCovered || (places && !place) ? 'hidden' : '';
+		element.style.clipPath = place ? cut(place, places.holes ?? []) : '';
+		if (place) {
+			[element.style.left, element.style.top, element.style.width, element.style.height] =
+				place.map((part) => `${part * 100}%`);
+		}
+	}
+
+	function arrangeAll() {
+		arrange(view, places?.watched);
+		arrange(own, places?.own);
+	}
 
 	function button(label, shape, onClick) {
 		const made = document.createElement('button');
@@ -24,6 +72,8 @@ window.offichatScreenView = (function () {
 	function toggleFullscreen() {
 		if (document.fullscreenElement) {
 			document.exitFullscreen();
+		} else if (!view) {
+			return;
 		} else if (view.requestFullscreen) {
 			view.requestFullscreen().catch(() => {});
 		} else {
@@ -35,7 +85,7 @@ window.offichatScreenView = (function () {
 	function makeDraggable(bar) {
 		let grip = null;
 		bar.addEventListener('pointerdown', (event) => {
-			if (event.target.closest('button') || document.fullscreenElement) {
+			if (event.target.closest('button') || document.fullscreenElement || places) {
 				return;
 			}
 			const place = view.getBoundingClientRect();
@@ -134,6 +184,8 @@ window.offichatScreenView = (function () {
 		stage = null;
 	}
 
+	window.addEventListener('resize', arrangeAll);
+
 	// The full screen takes the keyboard away from the game, so give it back.
 	document.addEventListener('fullscreenchange', () => {
 		if (!document.fullscreenElement) {
@@ -166,10 +218,36 @@ window.offichatScreenView = (function () {
 			makeZoomable(frame);
 			view.append(bar, frame);
 			document.body.append(view);
+			arrangeAll();
 		},
 		cover(on) {
-			if (view) {
-				view.style.visibility = on ? 'hidden' : '';
+			isCovered = on;
+			arrangeAll();
+		},
+		place(newPlaces) {
+			places = newPlaces;
+			arrangeAll();
+		},
+		/** The preview of our own screen, or null. Only seen where place() puts it. */
+		setOwn(video) {
+			own?.remove();
+			own = null;
+			if (video) {
+				own = document.createElement('div');
+				own.id = 'own-screen';
+				own.style.visibility = 'hidden';
+				own.append(video);
+				document.body.append(own);
+				arrangeAll();
+			}
+		},
+		toggleFullscreen,
+		/** Moves the picture to a small window above all others, or back. */
+		async togglePopOut() {
+			if (document.pictureInPictureElement) {
+				await document.exitPictureInPicture();
+			} else {
+				await stage?.querySelector('video')?.requestPictureInPicture();
 			}
 		},
 		/** Where the window is and how far it is zoomed stays. Without a video it shows the text. */

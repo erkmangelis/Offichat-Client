@@ -14,6 +14,12 @@ window.offichatVoice = (function () {
 	const BLUR = 'vendor/background-blur-0.9.1/';
 	// More would be a lot of traffic, and nobody can follow them.
 	const MOST_SCREENS = 3;
+	// What matters most in the picture of our screen. No width means all there is.
+	const SCREEN_QUALITIES = {
+		text: { hint: 'detail', frames: 15, bitrate: 3_000_000, keep: 'maintain-resolution' },
+		balanced: { hint: '', width: 1920, height: 1080, frames: 30, bitrate: 4_000_000, keep: 'balanced' },
+		smooth: { hint: 'motion', width: 1280, height: 720, frames: 60, bitrate: 4_000_000, keep: 'maintain-framerate' },
+	};
 	const PASS = '{"t":"voicePass"';
 	const HEARING = '{"t":"hearing"';
 	const CALL = '{"t":"call"';
@@ -51,11 +57,16 @@ window.offichatVoice = (function () {
 	// Whether we are close enough to get its picture, and what the office knows about our own screen.
 	let isWatchedNear = false;
 	let isSharing = false;
+	// Whose screen the office knows that we see right now.
+	let toldWatched = '';
 	// Person id to {volume, pan} of everyone we hear, and the ids of those who may hear us.
 	let hearing = new Map();
 	let heardBy = [];
 	// What the person chose, kept in this browser. Volumes are by person id.
-	const preferences = { pushToTalk: false, stereo: false, blur: false, captions: false, volumes: {}, ...load('offichat.voice') };
+	const preferences = {
+		pushToTalk: false, stereo: false, blur: false, captions: false, volumes: {},
+		screenVolume: 0.7, screenSound: true, screenQuality: 'text', ...load('offichat.voice'),
+	};
 	const chosenDevices = { audioinput: '', audiooutput: '', videoinput: '' };
 
 	function load(key) {
@@ -129,7 +140,8 @@ window.offichatVoice = (function () {
 		const own = preferences.volumes[participant.identity] ?? 1;
 		const volume = deafened || !heard ? 0 : heard.volume * own;
 		participant.setVolume(volume);
-		participant.setVolume(volume, 'screen_share_audio');
+		// Like a film that we watch: as loud as we want it, however far away the person is.
+		participant.setVolume(deafened || !heard ? 0 : preferences.screenVolume, 'screen_share_audio');
 		const panner = participant.getTrackPublication('microphone')?.track?.offichatPanner;
 		if (panner && heard) {
 			// Never fully to one side, which nobody is used to from real rooms.
@@ -273,6 +285,9 @@ window.offichatVoice = (function () {
 				document.body.append(element);
 				updateRecording();
 			} else if (participant.identity === watched) {
+				for (const event of ['enterpictureinpicture', 'leavepictureinpicture']) {
+					element.addEventListener?.(event, () => report({ popped: event.startsWith('enter') }));
+				}
 				window.offichatScreenView.setPicture(element);
 			}
 		});
@@ -286,7 +301,10 @@ window.offichatVoice = (function () {
 			}
 			if (publication.source === 'screen_share') {
 				// Also when it was stopped with the browser's own button.
+				reportOwnScreen();
 				tellSharing(false);
+			} else if (publication.source === 'screen_share_audio') {
+				reportOwnScreen();
 			} else if (wanted[publication.source] && publication !== endedCamera) {
 				wanted[publication.source] = false;
 				report({ [publication.source]: false, error: `${publication.source}_failed` });
@@ -319,7 +337,9 @@ window.offichatVoice = (function () {
 		updateCaptions();
 		watched = '';
 		isSharing = false;
+		toldWatched = '';
 		window.offichatScreenView.hide();
+		window.offichatScreenView.setOwn(null);
 		window.offichatCameraView.show([]);
 		if (old) {
 			old.remoteParticipants.forEach((participant) => participant.trackPublications.forEach(
@@ -329,7 +349,7 @@ window.offichatVoice = (function () {
 			mixer = null;
 			encrypter.terminate();
 			encrypter = null;
-			report({ connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0, cameras: [] });
+			report({ connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0, popped: false, cameras: [] });
 		}
 	}
 
@@ -405,13 +425,28 @@ window.offichatVoice = (function () {
 		room?.remoteParticipants.get(id)?.getTrackPublication('screen_share_audio')?.setSubscribed(on);
 	}
 
+	function tellServer(message) {
+		if (server?.readyState === window.WebSocket.OPEN) {
+			server.send(JSON.stringify(message));
+		}
+	}
+
 	/** Everyone in the office sees who shares, also those who can't watch it from where they are. */
 	function tellSharing(on) {
 		report({ sharing: on });
-		if (on !== isSharing && server?.readyState === window.WebSocket.OPEN) {
-			server.send(JSON.stringify({ t: 'shareScreen', on }));
+		if (on !== isSharing) {
+			tellServer({ t: 'shareScreen', on });
 		}
 		isSharing = on;
+	}
+
+	/** And who watches, but only while we get the picture. */
+	function tellWatching() {
+		const now = isWatchedNear ? watched : '';
+		if (now !== toldWatched) {
+			toldWatched = now;
+			tellServer(now ? { t: 'watchScreen', id: Number(now) } : { t: 'watchScreen' });
+		}
 	}
 
 	/**
@@ -430,6 +465,8 @@ window.offichatVoice = (function () {
 				isWatchedNear = !isWatchedNear;
 				fetchScreen(watched, isWatchedNear);
 				window.offichatScreenView.setPicture(null, isWatchedNear ? '' : watchedTexts.away);
+				report({ popped: false });
+				tellWatching();
 			}
 		}
 		report({ screens: screens.map(Number) });
@@ -449,7 +486,117 @@ window.offichatVoice = (function () {
 			window.offichatScreenView.setPicture(null, isWatchedNear ? '' : texts.away);
 			fetchScreen(watched, isWatchedNear);
 		}
-		report({ watching: Number(watched) });
+		tellWatching();
+		report({ watching: Number(watched), popped: false });
+	}
+
+	function captureOptions() {
+		const { hint, width = 0, height = 0, frames } = SCREEN_QUALITIES[preferences.screenQuality];
+		return {
+			...(hint ? { contentHint: hint } : {}),
+			resolution: { width, height, frameRate: frames },
+			audio: preferences.screenSound && {
+				echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+				// Or people would hear themselves, when the sound of the whole computer is shared.
+				restrictOwnAudio: true,
+			},
+			systemAudio: preferences.screenSound ? 'include' : 'exclude',
+			// Sharing this very page would play everyone's voices back to them.
+			selfBrowserSurface: 'exclude',
+		};
+	}
+
+	function ownScreen(source = 'screen_share') {
+		return room?.localParticipant.getTrackPublication(source);
+	}
+
+	/** Shows it to us as well, and tells the game what it is and whether its sound goes along. */
+	function reportOwnScreen() {
+		const track = ownScreen()?.track;
+		if (track?.attachedElements?.length === 0) {
+			const video = track.attach();
+			video.muted = true;
+			window.offichatScreenView.setOwn(video);
+		} else if (!track) {
+			window.offichatScreenView.setOwn(null);
+		}
+		const sound = ownScreen('screen_share_audio');
+		report({
+			surface: track?.mediaStreamTrack?.getSettings?.().displaySurface ?? '',
+			screenSound: !sound?.track ? 'none' : sound.isMuted ? 'off' : 'on',
+		});
+	}
+
+	/** Also works while we share. */
+	async function applyScreenQuality() {
+		const track = ownScreen()?.track;
+		if (!track?.sender) {
+			return;
+		}
+		const { hint, width = 7680, height = 4320, frames, bitrate, keep } = SCREEN_QUALITIES[preferences.screenQuality];
+		track.mediaStreamTrack.contentHint = hint;
+		await track.mediaStreamTrack.applyConstraints({
+			width: { max: width }, height: { max: height }, frameRate: { max: frames },
+		});
+		const parameters = track.sender.getParameters();
+		parameters.degradationPreference = keep;
+		parameters.encodings.forEach((encoding, i) => {
+			encoding.maxFramerate = frames;
+			// The smaller pictures before it are for people who see it small.
+			if (i === parameters.encodings.length - 1) {
+				encoding.maxBitrate = bitrate;
+			}
+		});
+		await track.sender.setParameters(parameters);
+	}
+
+	function reportScreenError(error) {
+		// Closing the browser's question is an answer too, and not a mistake. When the computer itself
+		// forbids it, browsers say "by system".
+		if (error?.name === 'NotAllowedError' && !/system/i.test(error.message)) {
+			return;
+		}
+		console.warn('Voice:', error);
+		report({ error: error?.name === 'NotAllowedError' ? 'screen_blocked' : 'screen_failed' });
+	}
+
+	/** Shares something else without a break, so that those who watch stay. */
+	async function changeScreen() {
+		const current = room;
+		const video = ownScreen()?.track;
+		if (!video) {
+			return;
+		}
+		try {
+			const self = current.localParticipant;
+			const tracks = await self.createScreenTracks(captureOptions());
+			if (current !== room || ownScreen()?.track !== video) {
+				// It ended while we were choosing.
+				tracks.forEach((track) => track.stop());
+				return;
+			}
+			const newSound = tracks.find((track) => track.kind === 'audio');
+			const sound = ownScreen('screen_share_audio')?.track;
+			await video.replaceTrack(tracks.find((track) => track.kind === 'video').mediaStreamTrack, false);
+			if (newSound && sound) {
+				await sound.replaceTrack(newSound.mediaStreamTrack, false);
+				await sound.unmute();
+			} else if (newSound) {
+				await self.publishTrack(newSound, { audioPreset: window.LivekitClient.AudioPresets.musicStereo });
+			} else if (sound) {
+				await self.unpublishTrack(sound);
+			}
+			await applyScreenQuality();
+		} catch (error) {
+			reportScreenError(error);
+		}
+		reportOwnScreen();
+	}
+
+	async function setScreenSound(on) {
+		const sound = ownScreen('screen_share_audio');
+		await (on ? sound?.unmute() : sound?.mute());
+		reportOwnScreen();
 	}
 
 	async function shareScreen(on) {
@@ -462,29 +609,19 @@ window.offichatVoice = (function () {
 			return;
 		}
 		try {
+			const { frames, bitrate } = SCREEN_QUALITIES[preferences.screenQuality];
 			// The browser asks which screen or window it should be, and offers its sound where it can.
-			await current.localParticipant.setScreenShareEnabled(on, {
-				contentHint: 'detail',
-				audio: {
-					echoCancellation: false, noiseSuppression: false, autoGainControl: false,
-					// Or people would hear themselves, when the sound of the whole computer is shared.
-					restrictOwnAudio: true,
-				},
-				systemAudio: 'include',
-				// Sharing this very page would play everyone's voices back to them.
-				selfBrowserSurface: 'exclude',
-			}, { audioPreset: window.LivekitClient.AudioPresets.musicStereo });
+			await current.localParticipant.setScreenShareEnabled(on, captureOptions(), {
+				audioPreset: window.LivekitClient.AudioPresets.musicStereo,
+				screenShareEncoding: { maxBitrate: bitrate, maxFramerate: frames },
+			});
 			if (current === room) {
+				reportOwnScreen();
 				tellSharing(current.localParticipant.isScreenShareEnabled);
+				await applyScreenQuality();
 			}
 		} catch (error) {
-			// Closing the browser's question is an answer too, and not a mistake. When the computer itself
-			// forbids it, browsers say "by system".
-			const isCancelled = error?.name === 'NotAllowedError' && !/system/i.test(error.message);
-			if (!isCancelled) {
-				console.warn('Voice:', error);
-				report({ error: error?.name === 'NotAllowedError' ? 'screen_blocked' : 'screen_failed' });
-			}
+			reportScreenError(error);
 		}
 	}
 
@@ -825,6 +962,21 @@ window.offichatVoice = (function () {
 		// Phones can't share their screen from a web page.
 		canShareScreen: () => Boolean(navigator.mediaDevices?.getDisplayMedia),
 		shareScreen,
+		changeScreen,
+		setScreenSound,
+		/** From 0 to 1, for the screen that we watch. Voices have their own. */
+		setScreenVolume(volume) {
+			preferences.screenVolume = volume;
+			savePreferences();
+			room?.remoteParticipants.forEach(applyVolume);
+		},
+		canPopOut: () => Boolean(document.pictureInPictureEnabled),
+		popOut() {
+			window.offichatScreenView.togglePopOut().catch((error) => console.warn('Voice:', error));
+		},
+		enlargeScreen: () => window.offichatScreenView.toggleFullscreen(),
+		/** As JSON: {watched, own}, each [x, y, width, height] in parts of the page, or null for a window. */
+		placeScreens: (json) => window.offichatScreenView.place(JSON.parse(json)),
 		// The desktop app has the names for it, but no service behind them.
 		canCaption: () => !window.offichatDesktop && window.offichatCaptions.isSupported(),
 		/** Like "tr-TR": what we speak. */
@@ -842,6 +994,9 @@ window.offichatVoice = (function () {
 		setPreference(name, on) {
 			preferences[name] = on;
 			savePreferences();
+			if (name === 'screenQuality') {
+				applyScreenQuality().catch((error) => console.warn('Voice:', error));
+			}
 			if (name === 'captions') {
 				updateCaptions();
 			}

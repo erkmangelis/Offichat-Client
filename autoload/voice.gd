@@ -28,6 +28,12 @@ var speaking: Array[int] = []
 var sharing := false
 var screens: Array[int] = []
 var watching := 0
+## Whether that screen is in a small window above all others.
+var popped := false
+## What we share: "monitor", "window", "browser" or "" when that is not known.
+var surface := ""
+## Whether its sound goes along: "on", "off", or "none" when there is none to send.
+var screen_sound := "none"
 ## Whose screen we watch as soon as we are in voice. 0 for nobody's.
 var _to_watch := 0
 ## Whose cameras the page shows, ours included.
@@ -49,6 +55,12 @@ var stereo := false
 var blur := false
 var captions := false
 var volumes := {}
+## How loud the screen is that we watch, from 0 to 1, and whether it is muted for now.
+var screen_volume := 0.7
+var screen_muted := false
+## How we share: "text", "balanced" or "smooth", and whether with the sound.
+var screen_quality := "text"
+var wants_screen_sound := true
 ## While we try the microphone: how loud it is, from 0 to 1.
 var testing := false
 var level := 0.0
@@ -107,6 +119,9 @@ func leave() -> void:
 	deafened = false
 	sharing = false
 	watching = 0
+	popped = false
+	surface = ""
+	screen_sound = "none"
 	_to_watch = 0
 	loss = -1.0
 	delay = -1
@@ -143,6 +158,9 @@ func load_preferences() -> void:
 	blur = saved["blur"]
 	captions = saved["captions"] and page.canCaption()
 	volumes = saved["volumes"]
+	screen_volume = saved.get("screenVolume", screen_volume)
+	screen_quality = saved.get("screenQuality", screen_quality)
+	wants_screen_sound = saved.get("screenSound", wants_screen_sound)
 
 
 ## The microphone key or button went down.
@@ -272,7 +290,75 @@ func toggle_sharing() -> void:
 		page.shareScreen(not sharing)
 
 
-## Shows that person's screen in a window over the game, see web/screen_view.js. 0 closes it.
+## Shares something else, and whoever watches keeps watching.
+func change_screen() -> void:
+	page.changeScreen()
+
+
+## Works before sharing and during it.
+func set_screen_quality(quality: String) -> void:
+	screen_quality = quality
+	page.setPreference("screenQuality", quality)
+	screens_changed.emit()
+
+
+## For the next time we choose what to share.
+func set_wants_screen_sound(on: bool) -> void:
+	wants_screen_sound = on
+	page.setPreference("screenSound", on)
+
+
+## While we share. A screen that was shared without its sound has to be chosen again for it.
+func toggle_screen_sound() -> void:
+	if screen_sound == "none":
+		set_wants_screen_sound(true)
+		change_screen()
+	else:
+		page.setScreenSound(screen_sound == "off")
+
+
+func set_screen_volume(volume: float) -> void:
+	screen_muted = false
+	screen_volume = volume
+	page.setScreenVolume(volume)
+
+
+func toggle_screen_muted() -> void:
+	screen_muted = not screen_muted
+	page.setScreenVolume(0.0 if screen_muted else screen_volume)
+
+
+func can_pop_out() -> bool:
+	return page != null and page.canPopOut()
+
+
+## Moves the screen that we watch to a small window above all others, or back.
+func pop_out() -> void:
+	page.popOut()
+
+
+func enlarge_screen() -> void:
+	page.enlargeScreen()
+
+
+## Where the pictures go: "watched" and "own" to a place, and "holes" for what is in front of them. Without
+## any, the screen that we watch is in a window over the game.
+func place_screens(places: Variant) -> void:
+	if page != null:
+		page.placeScreens(JSON.stringify(places))
+
+
+## Those who watch this person's screen.
+func watchers_of(person: Person) -> Array[Person]:
+	var result: Array[Person] = []
+	if person.sharing:
+		for other: Person in Office.people.values():
+			if other.watching == person.id:
+				result.append(other)
+	return result
+
+
+## Shows that person's screen, see web/screen_view.js. 0 closes it.
 func watch(id: int) -> void:
 	var title := ""
 	if Office.people.has(id):
@@ -336,9 +422,15 @@ func handle_report(json: String) -> void:
 		screens.assign(report["screens"])
 	if report.has("watching"):
 		watching = report["watching"]
+	if report.has("popped"):
+		popped = report["popped"]
+	if report.has("surface"):
+		surface = report["surface"]
+	if report.has("screenSound"):
+		screen_sound = report["screenSound"]
 	if report.has("cameras"):
 		cameras.assign(report["cameras"])
-	if report.has("screens") or report.has("watching"):
+	if report.has("screens") or report.has("watching") or report.has("popped") or report.has("surface"):
 		screens_changed.emit()
 	if report.has("devices"):
 		devices.assign(report["devices"])

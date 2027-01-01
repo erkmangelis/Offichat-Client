@@ -76,6 +76,7 @@ func focus_input() -> void:
 func show_only(scope: String, channel := "", person: Person = null) -> void:
 	_is_single = true
 	_scope_button.hide()
+	_listeners.hide()
 	_channel = channel
 	_set_scope(scope, person)
 	_redraw()
@@ -85,9 +86,16 @@ func show_only(scope: String, channel := "", person: Person = null) -> void:
 func show_all() -> void:
 	_is_single = false
 	_scope_button.show()
+	_listeners.show()
+	set_hint("")
 	_channel = ""
 	_set_scope(ChatMessage.NEARBY)
 	_redraw()
+
+
+## What the empty box says. "" is for the usual.
+func set_hint(text: String) -> void:
+	_input.placeholder_text = text if text != "" else "CHAT_PLACEHOLDER"
 
 
 func whisper_to(person: Person) -> void:
@@ -272,8 +280,18 @@ func _draw_line(line: Line) -> void:
 	_write(title + ":  ", message.text, _SCOPE_COLORS[message.scope])
 
 
-## The name and the time above the text.
+## The face, and next to it the name and the time above the text.
 func _write_apart(title: String, message: ChatMessage) -> void:
+	_log.push_table(2)
+	_log.set_table_column_expand(0, false)
+	_log.set_table_column_expand(1, true)
+	_log.push_cell()
+	_log.set_cell_padding(Rect2(0, 4, 12, 10))
+	var sender: Person = Office.people.get(message.from)
+	_log.add_image(FacePicture.of(sender.look if sender != null else null))
+	_log.pop()
+	_log.push_cell()
+	_log.set_cell_padding(Rect2(0, 0, 0, 10))
 	_log.push_color(_NAME_COLOR)
 	_log.push_bold()
 	_log.add_text(title)
@@ -285,10 +303,12 @@ func _write_apart(title: String, message: ChatMessage) -> void:
 	_log.pop()
 	_log.pop()
 	_log.newline()
-	_write("", message.text, _SCOPE_COLORS[ChatMessage.NEARBY])
-	_log.push_font_size(6)
-	_log.newline()
+	_log.push_color(_SCOPE_COLORS[ChatMessage.NEARBY])
+	_log.add_text(message.text)
 	_log.pop()
+	_log.pop()
+	_log.pop()
+	_log.newline()
 
 
 ## add_text never reads BBCode, so nobody can format or fake a line by typing tags.

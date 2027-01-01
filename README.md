@@ -31,7 +31,8 @@ godot --path . -- --server=https://ofis.example.com
 Giriş ekranında seçilir, sonra sağ üstteki düğmelerle istediğin an değişir:
 
 - **Oyun içi:** ofiste kendin yürürsün; tek etkileşim tuşu E'dir (`scenes/office/interaction.gd`).
-- **Hızlı kullanım:** solda yazı kanalları ve odalar (liste ya da kat planı), ortada sohbet, köşede canlı oyun. Bir odaya
+- **Hızlı kullanım:** solda yazı kanalları, odalar (liste ya da kat planı) ve ses düğmeleri, ortada paylaşılan ekran ve
+  sohbet, köşede canlı oyun. Bir odaya
   tıklayınca karakterin yürüyüp oturur, sesli sohbete bağlanırsın; oda kilitliyse kapıyı çalar
   (`scenes/ui/quick_view.gd`, `scenes/office/guide.gd`). Dik tutulan telefonda bunlar sekme olur.
 
@@ -40,6 +41,10 @@ bekler ve o sırada dönerse yerinde kalır.
 
 Ekranını paylaşan kişi haritada, listelerde ve ses düğmelerinin üstündeki satırda görünür; oradan izlemeye başlar ya da
 ayrılırsın. Uzaklaşınca görüntü durur, yaklaşınca kendiliğinden geri gelir.
+
+Hızlı kullanımda ekran ortada açılır (`scenes/ui/screen_stage.gd`): kimlerin izlediği, ekranın kendi ses düzeyi, büyütme,
+ayrı pencere ve tam ekran oradadır. Görüntüyü sayfa çizer, yerini oyun söyler (`web/screen_view.js`). Paylaşan kişi
+önizlemesini görür; paylaşırken ekranı, sesi ve görüntü kalitesini değiştirebilir (`scenes/ui/share_dialog.gd`).
 
 ## Testler
 

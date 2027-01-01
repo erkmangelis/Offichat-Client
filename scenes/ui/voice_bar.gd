@@ -15,6 +15,14 @@ const _ICON_COLORS: Array[String] = ["icon_normal_color", "icon_hover_color", "i
 const _ON_COLOR := Color("5fcf80")
 const _OFF_COLOR := Color("f0716b")
 
+## In the quick interface the buttons are in VoiceDock and the screens in ScreenStage. Calls, knocks, captions and
+## the panels stay here.
+var is_quick := false:
+	set(value):
+		is_quick = value
+		(%Row as Control).visible = not is_quick
+		_refresh_screens()
+
 @onready var _join: Button = %Join
 @onready var _controls: Control = %Controls
 @onready var _microphone: Button = %Microphone
@@ -42,8 +50,8 @@ func _ready() -> void:
 	_announce.pressed.connect(Voice.toggle_announcing)
 	Office.person_changed.connect(_refresh.unbind(1))
 	(%Leave as Button).pressed.connect(Voice.leave)
-	(%ShowSettings as Button).pressed.connect(_toggle_settings)
-	_show_talk.pressed.connect(_toggle_talk)
+	(%ShowSettings as Button).pressed.connect(toggle_settings)
+	_show_talk.pressed.connect(toggle_talk)
 	Talk.changed.connect(_refresh)
 	Voice.changed.connect(_refresh)
 	Voice.screens_changed.connect(_refresh_screens)
@@ -97,7 +105,7 @@ func _refresh_screens() -> void:
 	for row in _screen_rows.get_children():
 		row.free()
 	_screens.hide()
-	if Office.me == null or not Voice.is_available():
+	if Office.me == null or not Voice.is_available() or is_quick:
 		return
 	var people := Office.people.values().filter(
 		func(person: Person) -> bool: return person.sharing and person != Office.me)
@@ -143,11 +151,6 @@ func _add_button(row: Control, text: String, on_press: Callable) -> void:
 	row.add_child(button)
 
 
-## How much room the rows about shared screens take above the buttons.
-func screens_height() -> float:
-	return _screens.size.y + get_theme_constant("separation") if visible and _screens.visible else 0.0
-
-
 ## Opens the choices of who hears us.
 func open_talk() -> void:
 	if Voice.connected:
@@ -155,11 +158,11 @@ func open_talk() -> void:
 		_talk.show()
 
 
-func _toggle_settings() -> void:
+func toggle_settings() -> void:
 	_talk.hide()
 	_settings.visible = not _settings.visible
 
 
-func _toggle_talk() -> void:
+func toggle_talk() -> void:
 	_settings.hide()
 	_talk.visible = not _talk.visible

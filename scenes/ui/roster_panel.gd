@@ -10,14 +10,22 @@ signal sign_out_requested
 const _PRESENCES: Array[String] = ["available", "busy", "away"]
 const _LIST_MAX_HEIGHT := 300.0
 
+const _CHECK_SECONDS := 0.3
+
 enum _Action { WATCH, VISIT, WHISPER, CALL, MUTE, UNMUTE, REMOVE }
 
 var _chosen: Person
+var _places := ""
+var _wait := 0.0
 ## In the quick interface the list takes all the height there is.
+## It groups the people by where they are, and leaves out what is about us.
 var fills := false:
 	set(value):
 		fills = value
 		_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if fills else Control.SIZE_FILL
+		# These are in the corner at the bottom left there, see VoiceDock.
+		for part: Control in [_title, _presence, %Buttons]:
+			part.visible = not fills
 		_refresh()
 
 @onready var _title: Label = %Title
@@ -44,6 +52,25 @@ func _ready() -> void:
 	_refresh()
 
 
+## People walk from room to room without any message about it.
+func _process(delta: float) -> void:
+	_wait -= delta
+	if not fills or _wait > 0.0 or Office.me == null or not is_visible_in_tree():
+		return
+	_wait = _CHECK_SECONDS
+	var places := ""
+	for person: Person in Office.people.values():
+		places += _room_of(person) + "|"
+	if places != _places:
+		_places = places
+		_refresh()
+
+
+func _room_of(person: Person) -> String:
+	var zone := Office.map.area_at(person.position)
+	return zone.title() if zone != null else ""
+
+
 func _refresh() -> void:
 	if Office.me == null:
 		return
@@ -58,9 +85,28 @@ func _refresh() -> void:
 		if (a == Office.me) != (b == Office.me):
 			return a == Office.me
 		return a.display_name.naturalnocasecmp_to(b.display_name) < 0)
+	if fills:
+		var room := _room_of(Office.me)
+		var here := people.filter(func(person: Person) -> bool: return _room_of(person) == room)
+		var elsewhere := people.filter(func(person: Person) -> bool: return not here.has(person))
+		_add_group(tr("ROSTER_HERE") % [room, here.size()], here)
+		_add_group(tr("ROSTER_ELSEWHERE") % elsewhere.size(), elsewhere)
+	else:
+		for person: Person in people:
+			_list.add_child(_create_row(person))
+	_scroll.custom_minimum_size.y = 60.0 if fills else minf(_list.get_combined_minimum_size().y, _LIST_MAX_HEIGHT)
+
+
+func _add_group(title: String, people: Array) -> void:
+	if people.is_empty():
+		return
+	var heading := _create_label(title)
+	heading.theme_type_variation = "HeadingLabel"
+	heading.custom_minimum_size.y = 28.0
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_list.add_child(heading)
 	for person: Person in people:
 		_list.add_child(_create_row(person))
-	_scroll.custom_minimum_size.y = 60.0 if fills else minf(_list.get_combined_minimum_size().y, _LIST_MAX_HEIGHT)
 
 
 func _create_row(person: Person) -> Control:
@@ -78,6 +124,11 @@ func _create_row(person: Person) -> Control:
 	face.person = person
 	row.add_child(face)
 	row.move_child(face, 0)
+	if fills:
+		# On the edge of the face, which leaves more room for the texts.
+		row.remove_child(dot)
+		face.add_child(dot)
+		dot.position = face.custom_minimum_size - Vector2(10, 10)
 
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -85,7 +136,10 @@ func _create_row(person: Person) -> Control:
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.add_child(_create_label(tr("ROSTER_YOU") % person.display_name if is_me else person.display_name))
 	var details := PackedStringArray()
-	if person.sharing:
+	if fills:
+		var activity := UiParts.describe_activity(person)
+		details.append(activity if activity != "" else _room_of(person))
+	elif person.sharing:
 		details.append(tr("ROSTER_SHARING"))
 	if person.in_call:
 		details.append(tr("ROSTER_IN_CALL"))
@@ -105,6 +159,8 @@ func _create_row(person: Person) -> Control:
 		label.theme_type_variation = "MutedLabel"
 		texts.add_child(label)
 	row.add_child(texts)
+	if fills and person.sharing:
+		row.add_child(UiParts.live_badge())
 
 	if not is_me:
 		row.tooltip_text = "ROSTER_HINT"

@@ -39,7 +39,7 @@ class Action:
 
 
 var walker: Walker
-## Off in the quick interface. The button above things still works there.
+## Off in the quick interface. The button above things still works there, but not the one above people.
 var has_key := true
 var is_wheel_open := false
 
@@ -147,7 +147,8 @@ func best() -> Action:
 			found = Action.new(
 				tr("DO_SIT"), preload("res://assets/ui/seat.png"), walker.go_to.bind(seat), place - Vector2(0, 20))
 	var person := person_near()
-	if person != null and person.position.distance_to(me.position) * _PERSON_HANDICAP < shortest:
+	# The quick interface has lists for everything about people.
+	if has_key and person != null and person.position.distance_to(me.position) * _PERSON_HANDICAP < shortest:
 		if person.sharing and Voice.is_available() and Voice.watching != person.id:
 			return _watch(person, person.position - Vector2(0, 42))
 		found = Action.new(

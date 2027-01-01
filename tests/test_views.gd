@@ -10,6 +10,8 @@ var _scene: Node
 func tear_down() -> void:
 	if _scene != null:
 		_scene.free()
+	Voice.leave()
+	Voice.page = null
 	Settings.view = "game"
 	Office.leave()
 
@@ -143,6 +145,17 @@ func test_a_click_on_a_room_walks_there_and_sits_down() -> void:
 	check_equal(Office.map.tile_at(Office.me.position), start)
 
 
+func test_leaving_a_room_that_we_chose_outside_ends_in_the_open_office() -> void:
+	await _open("quick")
+	var guide: Guide = _scene.get_node("%Guide")
+	guide.go_to_zone(_zone("meetingA"))
+	_walk(12.0)
+	guide._desk = Vector2i(0, 0)
+	guide.go_back()
+	_walk(12.0)
+	check_equal(Office.map.area_at(Office.me.position).id, "openOffice")
+
+
 func test_a_locked_room_makes_us_knock() -> void:
 	await _open("quick", {"lockedRooms": ["meetingA"]})
 	var guide: Guide = _scene.get_node("%Guide")
@@ -195,3 +208,78 @@ func test_the_panels_go_back_to_where_they_were() -> void:
 	await frames(2)
 	check_equal(chat.get_global_rect(), before)
 	check_equal((_scene.get_node("%VoiceBar") as Control).get_parent().name, &"Dock")
+
+
+## Someone near us shares their screen, and somebody else watches it.
+func _open_with_a_screen() -> Array:
+	Voice.page = load("res://tests/test_voice.gd").FakePage.new()
+	var players: Array = load_json("res://tests/fixtures/welcome.json")["players"]
+	players[1].merge({"voice": "live", "sharing": true, "x": players[0]["x"], "y": players[0]["y"]}, true)
+	players[2].merge({"voice": "muted", "watching": 2.0}, true)
+	await _open("quick", {"players": players, "voice": true})
+	Voice.join()
+	Voice.handle_report('{"connected":true,"screens":[2]}')
+	var quick: QuickView = _scene.get_node("%Quick")
+	quick._show_conversation("nearby")
+	quick._process(1.0)
+	return [quick, quick._stage, Voice.page]
+
+
+func _texts(root: Node) -> Array:
+	return root.find_children("*", "", true, false).filter(
+		func(node: Node) -> bool: return (node is Label or node is Button) and (node as Control).is_visible_in_tree()
+		).map(func(node: Node) -> String: return node.get("text"))
+
+
+func test_a_screen_is_offered_and_then_in_the_middle() -> void:
+	var opened := await _open_with_a_screen()
+	var quick: QuickView = opened[0]
+	var stage: ScreenStage = opened[1]
+	check(_texts(stage).has("SCREEN_WATCH") and _texts(stage).has(tr("WATCHERS_ONE") % "Mehmet Ali"), "offered")
+	check_equal(quick.screen_places()["watched"], null)
+	Voice.handle_report('{"watching":2}')
+	quick._process(1.0)
+	await frames(2)
+	check(not _texts(stage).has("SCREEN_WATCH") and _texts(stage).has("1"), "one watches, as far as we know")
+	var place: Array = opened[2].screens["watched"]
+	check(place[2] > 0.3 and place[3] > 0.2, "in the page")
+
+	stage._open_watchers(stage._strip.get_child(2), Office.people[2])
+	check_equal(quick.screen_places()["holes"].size(), 1, "the list can be seen")
+	stage._watchers.hide()
+	quick._show_conversation("#")
+	quick._process(1.0)
+	check(quick._docked.visible and not stage.is_visible_in_tree(), "beside the channel")
+	quick._show_conversation("nearby")
+	stage.size_toggled.emit()
+	check(stage.is_big and not quick._right.visible and not quick._tiles.visible, "bigger")
+	_scene.show_view("game")
+	await frames(2)
+	check_equal(opened[2].screens, null, "a window again")
+
+
+func test_a_screen_out_of_reach_offers_the_way_back() -> void:
+	var opened := await _open_with_a_screen()
+	Voice.handle_report('{"watching":2}')
+	Voice.handle_report('{"screens":[]}')
+	(opened[0] as QuickView)._process(1.0)
+	check(_texts(opened[1]).has("SCREEN_GO_BACK"), "paused")
+	check_equal((opened[0] as QuickView).screen_places()["watched"], null)
+
+
+func test_our_own_screen_has_a_preview_that_can_be_hidden() -> void:
+	var opened := await _open_with_a_screen()
+	Voice.handle_report('{"sharing":true,"surface":"window","screenSound":"none"}')
+	(opened[0] as QuickView)._process(1.0)
+	check(_texts(opened[1]).has(tr("SHARING_WINDOW")) and _texts(opened[1]).has("SCREEN_WATCH"), "both")
+	check((opened[0] as QuickView).screen_places()["own"] != null, "in the page")
+	opened[1]._hide_preview(true)
+	check(_texts(opened[1]).has("SHARE_SHOW"), "hidden")
+	check_equal((opened[0] as QuickView).screen_places()["own"], null)
+
+
+func test_the_quick_view_has_no_game_controls() -> void:
+	await _open("quick")
+	check(not (_scene.get_node("%Emotes") as Control).visible and not (_scene.get_node("%Hands") as Control).visible, "none")
+	_scene.show_view("game")
+	check((_scene.get_node("%Emotes") as Control).visible, "but the game has")

@@ -7,11 +7,12 @@ class FakePage:
 	var calls: Array[String] = []
 	var names := {}
 	var places := {}
+	var screens: Variant = null
 
 	func getPreferences() -> String:
 		return '{"pushToTalk":false,"stereo":false,"blur":false,"captions":false,"volumes":{"2":0.5}}'
 
-	func setPreference(preference: String, on: bool) -> void:
+	func setPreference(preference: String, on: Variant) -> void:
 		calls.append("%s %s" % [preference, on])
 
 	func setPersonVolume(id: int, volume: float) -> void:
@@ -64,6 +65,21 @@ class FakePage:
 
 	func coverScreen(_on: bool) -> void:
 		pass
+
+	func placeScreens(json: String) -> void:
+		screens = JSON.parse_string(json)
+
+	func changeScreen() -> void:
+		calls.append("change")
+
+	func setScreenSound(on: bool) -> void:
+		calls.append("sound %s" % on)
+
+	func setScreenVolume(volume: float) -> void:
+		calls.append("volume %s" % volume)
+
+	func canPopOut() -> bool:
+		return true
 
 	func setDeafened(on: bool) -> void:
 		calls.append("deafened %s" % on)
@@ -396,3 +412,22 @@ func test_captions_replace_unfinished_ones() -> void:
 	panel._process(10.0)
 	check(not panel.visible, "gone after a while")
 	panel.free()
+
+
+func test_what_goes_along_with_our_screen() -> void:
+	_join()
+	_page.calls.clear()
+	Voice.handle_report('{"sharing":true,"surface":"browser","screenSound":"on"}')
+	Voice.toggle_screen_sound()
+	Voice.handle_report('{"surface":"browser","screenSound":"none"}')
+	Voice.toggle_screen_sound()
+	check_equal(_page.calls, ["sound false", "screenSound true", "change"] as Array[String], "has to be chosen again")
+
+
+func test_muting_a_screen_remembers_how_loud_it_was() -> void:
+	_join()
+	_page.calls.clear()
+	Voice.set_screen_volume(0.4)
+	Voice.toggle_screen_muted()
+	Voice.toggle_screen_muted()
+	check_equal(_page.calls, ["volume 0.4", "volume 0.0", "volume 0.4"] as Array[String])

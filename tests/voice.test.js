@@ -114,6 +114,7 @@ function openPage(stored = {}) {
 		location: { host: 'office.example' },
 		addEventListener() {},
 		offichatScreenView: {
+			setOwn(video) { page.own = video; },
 			show(texts, onClose) { page.shown = { element: null, texts, onClose }; },
 			setPicture(element, text) { Object.assign(page.shown, { element, text }); },
 			hide() { page.shown = null; },
@@ -219,7 +220,7 @@ test('losing the server ends voice, and the microphone comes back with it', asyn
 	socket.dispatchEvent(new Event('close'));
 	assert.deepEqual(page.rooms[0].log.at(-1), ['disconnect']);
 	assert.deepEqual(page.reports.at(-1), {
-		connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0, cameras: [],
+		connected: false, microphone: false, camera: false, speaking: [], sharing: false, screens: [], watching: 0, popped: false, cameras: [],
 	});
 	await page.enter();
 	await settle();
@@ -272,14 +273,14 @@ test('sound is always fetched, and a screen only while we watch it', async () =>
 
 	page.voice.watch(2, 'Ali', 'Enlarge', 'Close');
 	assert.equal(screen.subscribed, true);
-	assert.deepEqual(page.reports.at(-1), { watching: 2 });
+	assert.deepEqual(page.reports.at(-1), { watching: 2, popped: false });
 	const element = {};
 	room.handlers.TrackSubscribed({ kind: 'video', attach: () => element }, screen, ali);
 	assert.equal(page.shown.element, element);
 	page.shown.onClose();
 	assert.equal(screen.subscribed, false);
 	assert.equal(page.shown, null);
-	assert.deepEqual(page.reports.at(-1), { watching: 0 });
+	assert.deepEqual(page.reports.at(-1), { watching: 0, popped: false });
 });
 
 test('walking away from a screen only pauses it, and its end closes it', async () => {
@@ -305,7 +306,7 @@ test('walking away from a screen only pauses it, and its end closes it', async (
 	ali.trackPublications.delete('screen_share');
 	room.handlers.TrackUnpublished();
 	assert.equal(page.shown, null);
-	assert.deepEqual(page.reports.slice(-2), [{ watching: 0 }, { screens: [] }]);
+	assert.deepEqual(page.reports.slice(-2), [{ watching: 0, popped: false }, { screens: [] }]);
 });
 
 test('a screen that is too far away can be opened and waits for us', async () => {
@@ -331,6 +332,58 @@ test('the office hears that we share, and that we stopped', async () => {
 	page.voice.shareScreen(false);
 	await settle();
 	assert.deepEqual(told(), [true, false]);
+});
+
+test('the office hears whose screen we see, and only while we see it', async () => {
+	const page = openPage();
+	const socket = await page.enter();
+	const [room] = page.rooms;
+	room.publish(room.meet('2'), 'screen_share');
+	const told = () => socket.sent.filter(({ t }) => t === 'watchScreen').map(({ id }) => id);
+	page.voice.watch(2, 'Ali', '', '', '');
+	assert.deepEqual(told(), [], 'too far away');
+	socket.say(hearing({ id: 2, volume: 1 }));
+	assert.deepEqual(told(), [2]);
+	socket.say(hearing());
+	assert.deepEqual(told(), [2, undefined]);
+	socket.say(hearing({ id: 2, volume: 1 }));
+	page.voice.watch(0);
+	assert.deepEqual(told(), [2, undefined, 2, undefined]);
+});
+
+test('the screen can be changed while sharing, with its sound', async () => {
+	const page = openPage();
+	await page.enter();
+	const self = page.rooms[0].localParticipant;
+	const publications = {};
+	const track = (kind, raw) => ({
+		kind, mediaStreamTrack: raw, attachedElements: [], stop() { this.stopped = true; },
+		attach() { this.attachedElements.push({}); return this.attachedElements[0]; },
+		async replaceTrack(next) { this.mediaStreamTrack = next; },
+		async unmute() {},
+	});
+	self.getTrackPublication = (source) => publications[source];
+	self.publishTrack = async (added) => { publications.screen_share_audio = { track: added, isMuted: false }; };
+	self.unpublishTrack = async () => { delete publications.screen_share_audio; };
+	publications.screen_share = { track: track('video', 'one') };
+	let offered = [track('video', 'two'), track('audio', 'film')];
+	self.createScreenTracks = async () => offered;
+	await page.voice.changeScreen();
+	assert.equal(publications.screen_share.track.mediaStreamTrack, 'two');
+	assert.ok(page.own, 'we see it too');
+	assert.equal(page.reports.at(-1).screenSound, 'on');
+	offered = [track('video', 'three')];
+	await page.voice.changeScreen();
+	assert.equal(publications.screen_share.track.mediaStreamTrack, 'three');
+	assert.equal(page.reports.at(-1).screenSound, 'none');
+
+	const late = [track('video', 'four')];
+	self.createScreenTracks = async () => {
+		delete publications.screen_share;
+		return late;
+	};
+	await page.voice.changeScreen();
+	assert.ok(late[0].stopped, 'sharing ended while choosing');
 });
 
 test('ending our screen is not a microphone problem, and closing the question is no error', async () => {
@@ -424,7 +477,7 @@ test('left and right only when wanted', async () => {
 	assert.equal(track.nodes[0].value, 0.4);
 });
 
-test('the sound of a screen is only fetched while watching, and is as loud as the person', async () => {
+test('the sound of a screen is only fetched while watching, and is as loud as we want it', async () => {
 	const page = openPage();
 	const socket = await page.enter();
 	const [room] = page.rooms;
@@ -433,7 +486,9 @@ test('the sound of a screen is only fetched while watching, and is as loud as th
 	const sound = room.publish(ali, 'screen_share_audio');
 	socket.say(hearing({ id: 2, volume: 0.5 }));
 	assert.equal(sound.subscribed, false);
-	assert.equal(ali.screenVolume, 0.5);
+	assert.equal(ali.screenVolume, 0.7);
+	page.voice.setScreenVolume(0.3);
+	assert.deepEqual([ali.screenVolume, ali.volume], [0.3, 0.5]);
 	page.voice.watch(2, 'Ali', '', '');
 	assert.ok(picture.subscribed && sound.subscribed);
 	page.voice.watch(0);
