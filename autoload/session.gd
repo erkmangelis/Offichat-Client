@@ -22,15 +22,24 @@ func register(username: String, password: String, display_name: String) -> Strin
 	})
 
 
+## Signs in with the code that Google's page ended with.
+func finish_google(code: String) -> String:
+	return await _request_token("/api/auth/google/finish", {"code": code})
+
+
 func sign_out() -> void:
-	var token := Settings.token
+	if Settings.token == "":
+		return
+	# The request has the token in it before it waits for the answer.
+	request(HTTPClient.METHOD_POST, "/api/auth/logout")
 	Settings.token = ""
-	if token != "":
-		await _post("/api/auth/logout", {}, ["Authorization: Bearer " + token])
+	Settings.office = 0
 
 
 func _request_token(path: String, body: Dictionary) -> String:
-	var response := await _post(path, body)
+	# Whoever had an account open here before has nothing to do with this.
+	Settings.token = ""
+	var response := await request(HTTPClient.METHOD_POST, path, body)
 	if response.has("token"):
 		Settings.token = response["token"]
 		return ""
@@ -39,28 +48,37 @@ func _request_token(path: String, body: Dictionary) -> String:
 
 ## Turns an error code from the server into a translation key.
 static func error_key(code: String) -> String:
+	if code == "signed_out":
+		return "ENDED_SIGNED_OUT"
 	var key := "ERROR_" + code.to_upper()
 	return key if TranslationServer.translate(key) != key else "ERROR_UNKNOWN"
 
 
-## Returns the JSON object that the server answered with, or {"code": "no_server"}.
-func _post(path: String, body: Dictionary, headers: PackedStringArray = []) -> Dictionary:
-	var request := HTTPRequest.new()
-	request.timeout = _TIMEOUT_SECONDS
-	add_child(request)
-	headers.append("Content-Type: application/json")
-	var error := request.request(
-		Settings.server_url + path, headers, HTTPClient.METHOD_POST, JSON.stringify(body))
+## Asks the server for something, as the person who is signed in. Returns the JSON object that it answered with. When
+## it has a "code", that is what went wrong: "no_server" if nobody answered.
+func request(method: HTTPClient.Method, path: String, body: Variant = null) -> Dictionary:
+	var http := HTTPRequest.new()
+	http.timeout = _TIMEOUT_SECONDS
+	add_child(http)
+	var headers := PackedStringArray()
+	if Settings.token != "":
+		headers.append("Authorization: Bearer " + Settings.token)
+	if body != null:
+		headers.append("Content-Type: application/json")
+	var error := http.request(Settings.server_url + path, headers, method, JSON.stringify(body) if body != null else "")
 	if error != OK:
-		request.queue_free()
+		http.queue_free()
 		return {"code": "no_server"}
 
-	var result: Array = await request.request_completed
-	request.queue_free()
+	var result: Array = await http.request_completed
+	http.queue_free()
 	if result[0] != HTTPRequest.RESULT_SUCCESS:
 		return {"code": "no_server"}
-	var response_body: PackedByteArray = result[3]
-	if response_body.is_empty():
-		return {}
-	var parsed: Variant = JSON.parse_string(response_body.get_string_from_utf8())
-	return parsed if parsed is Dictionary else {}
+	var status: int = result[1]
+	var bytes: PackedByteArray = result[3]
+	var parsed: Variant = null if bytes.is_empty() else JSON.parse_string(bytes.get_string_from_utf8())
+	if status >= 400:
+		var code := str(parsed.get("code", "")) if parsed is Dictionary else ""
+		return {"code": code if code != "" else "signed_out" if status == 401 else "unknown"}
+	# What is a list has no name of its own.
+	return parsed if parsed is Dictionary else {"list": parsed} if parsed is Array else {}

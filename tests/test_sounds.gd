@@ -15,6 +15,7 @@ func set_up() -> void:
 	Office.handle_message(load_json("res://tests/fixtures/welcome.json"))
 	_scene = load("res://scenes/office/office.tscn").instantiate()
 	tree.root.add_child(_scene)
+	_forget_the_wait()
 	Sounds._played_at.clear()
 	Sounds.played.connect(_on_played)
 
@@ -33,10 +34,16 @@ func _on_played(sound: String, _loudness: float) -> void:
 	_heard.append(sound)
 
 
+## Opening the office can take longer than a second on a slow computer, and sounds are skipped after such a long frame.
+func _forget_the_wait() -> void:
+	Sounds._frame_at = Time.get_ticks_msec()
+
+
 func _take() -> Array[String]:
 	var result := _heard.duplicate()
 	_heard.clear()
 	Sounds._played_at.clear()
+	_forget_the_wait()
 	return result
 
 

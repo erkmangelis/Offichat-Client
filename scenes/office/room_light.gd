@@ -25,6 +25,9 @@ const _GLOW := 0.75
 ## The lamps and ceiling lights that cast shadows, and how bright they are now.
 var lights: Array[IndoorLight] = []
 
+## What is written next to the door.
+var door_sign := DoorView.SIGN
+
 ## Shows the picture of the light, multiplied with what is below.
 var _shade := Sprite2D.new()
 var _view := SubViewport.new()
@@ -137,8 +140,9 @@ func _draw_glow() -> void:
 				Color(lamp[2] as Color, _GLOW * _light.lamps))
 			if item.type == "door":
 				# The sign is lit as well.
-				_glow.draw_rect(Rect2(DoorView.SIGN_AREA.position + Vector2(
-					item.tiles.position.x, item.tiles.end.y) * _map.tile_size, DoorView.SIGN_AREA.size), Color(0.6, 0.55, 0.4) * _light.lamps)
+				var area := DoorView.sign_area(door_sign)
+				area.position += Vector2(item.tiles.position.x, item.tiles.end.y) * _map.tile_size
+				_glow.draw_rect(area, Color(0.6, 0.55, 0.4) * _light.lamps)
 
 
 func _draw_bulbs() -> void:

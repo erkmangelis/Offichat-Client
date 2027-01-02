@@ -7,12 +7,12 @@ signal quick_requested
 signal profile_requested
 signal settings_requested
 signal reach_requested
-signal sign_out_requested
 signal emote_chosen(emote: String)
 
 const _EDGE := 14.0
 const _MAP_WIDTH := 224.0
 const _NARROW_MAP_WIDTH := 110.0
+const _OFFICE_WIDTH := 250.0
 const _THEATRE_TOP := 20.0
 ## What is above and below the picture of a large screen: its controls, and the buttons of the game.
 const _THEATRE_REST := 345.0
@@ -32,6 +32,8 @@ var covers: Array[Control] = []
 var corner := ChatCorner.new()
 var map := MapDialog.new()
 var menu := GameMenu.new()
+## At the top left: which office this is.
+var office := OfficeButton.new()
 
 var _boards := ScreenBoards.new()
 var _top := UiParts.row(10)
@@ -58,7 +60,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_top()
-	for part: Control in [_boards, _top, _shade, corner, voice_slot, _hotbar, _banner, _stage]:
+	for part: Control in [_boards, _top, office, _shade, corner, voice_slot, _hotbar, _banner, _stage]:
 		add_child(part)
 	_shade.color = Color(0.05, 0.055, 0.08, 0.55)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -94,7 +96,6 @@ func _ready() -> void:
 	menu.profile_requested.connect(profile_requested.emit)
 	menu.settings_requested.connect(settings_requested.emit)
 	menu.quick_requested.connect(quick_requested.emit)
-	menu.sign_out_requested.connect(sign_out_requested.emit)
 	map.zone_chosen.connect(func(zone: OfficeMap.Zone) -> void: guide.go_to_zone(zone))
 	map.person_chosen.connect(func(person: Person) -> void: guide.go_to_person(person))
 	Voice.screens_changed.connect(_on_screens_changed)
@@ -151,7 +152,7 @@ func screen_places() -> Dictionary:
 	var places := {"watched": null, "own": null, "holes": [], "passive": not _stage.visible}
 	if is_covered():
 		return places
-	var hud: Array[Control] = [_hotbar, corner, voice_slot]
+	var hud: Array[Control] = [_hotbar, corner, voice_slot, office]
 	hud.append_array(in_front)
 	if _banner.is_shown():
 		hud.append(_banner)
@@ -326,6 +327,9 @@ func _arrange() -> void:
 	var is_narrow := size.x < size.y
 	_top.reset_size()
 	_top.position = Vector2(size.x - _top.size.x - _EDGE, _EDGE)
+	office.custom_minimum_size.x = minf(_OFFICE_WIDTH, _top.position.x - _EDGE * 2.0)
+	office.reset_size()
+	office.position = Vector2(_EDGE, _EDGE)
 	var width := _NARROW_MAP_WIDTH if is_narrow else _MAP_WIDTH
 	if Office.map != null:
 		_mini_map.custom_minimum_size = Vector2(width, roundf(width * Office.map.size.y / Office.map.size.x))

@@ -155,7 +155,7 @@ ENDED_REMOVED,Bir yönetici seni ofisten çıkardı. 10 dakika sonra tekrar gele
 ERROR_PERSON_BUSY,Bu kişi şu anda meşgul.,That person is busy right now.
 ERROR_CALL_DECLINED,Araman reddedildi.,Your call was declined.
 ERROR_CALL_MISSED,Araman cevaplanmadı.,Nobody answered your call.
-ERROR_NOT_ALLOWED,Bunu yalnızca yöneticiler yapabilir.,Only admins can do that.
+ERROR_NOT_ALLOWED,Rolün buna izin vermiyor.,Your role does not allow that.
 ERROR_VOICE_UNSUPPORTED,Bu tarayıcı sesi şifreleyemediği için sesli sohbete katılamaz. Tarayıcını güncelle.,This browser can't encrypt voice so it can't join. Please update it.
 CAPTIONS,Söylediklerimi altyazı olarak göster,Show what I say as captions
 CAPTIONS_HINT,"Seni duyanlar altyazıyı görür. Tarayıcın bunun için sesini üreticisine (Google, Apple) gönderebilir.",People who hear you can read it. Your browser may send your voice to its maker (Google or Apple) for this.
@@ -389,7 +389,6 @@ MAP_GO,Git,Go
 MAP_ALONE,Şu anda ofiste başka kimse yok,Nobody else is in the office right now
 MENU_BACK,Ofise dön,Back to the office
 MENU_MAP,Harita ve kişiler,Map and people
-MENU_LEAVE,Ofisten çık ve oturumu kapat,Walk out and sign out
 HOTBAR_SHARING,Ekranını paylaşıyorsun,You are sharing
 HOTBAR_REACT,Tepkiler,Reactions
 HOTBAR_MENU,Menü,Menu
@@ -399,3 +398,222 @@ BANNER_PRIVATE,Burada konuşulanı yalnızca odadakiler duyar,Only people in thi
 BANNER_OPEN,Yakınındakiler seni duyar,People near you hear you
 SCREEN_TO_BOARD,Panoya dön,Back to the board
 SCREEN_WATCH_SHORT,İzle,Watch
+ERROR_OFFICE_NOT_FOUND,Böyle bir ofis yok ya da sana açık değil.,There is no such office or it isn't open to you.
+ERROR_INVALID_OFFICE_NAME,Ofisin adı 1-24 karakter olmalı.,Use 1-24 characters for the name of the office.
+ERROR_INVALID_TEMPLATE,Bu şablon bulunamadı. Başka birini seç.,That template wasn't found. Choose another one.
+ERROR_INVALID_ROLE,Rolün adı 1-24 karakter olmalı.,Use 1-24 characters for the name of the role.
+ERROR_INVALID_INVITATION,Bu davet böyle hazırlanamaz.,An invitation can't be made like that.
+ERROR_INVALID_NOTE,Notun en fazla 120 karakter olabilir.,Your note can be up to 120 characters.
+ERROR_INVALID_LAYOUT,"Bu düzen kaydedilemedi. Kapının önü açık olmalı, eşyalar da üst üste gelmemeli.","This layout couldn't be saved. The way from the door has to be free, and things can't overlap."
+ERROR_LAYOUT_CHANGED,Sen düzenlerken başka biri yeni bir düzen kaydetti.,Somebody else saved a new layout while you were editing.
+ERROR_TOO_MANY_OFFICES,En fazla üç ofis açabilirsin.,You can open up to three offices.
+ERROR_TOO_MANY,Bundan daha fazla eklenemez. Önce birini kaldır.,No more of these can be added. Remove one first.
+ERROR_OFFICE_FULL,Bu ofis dolu.,This office is full.
+ERROR_INVITATION_GONE,"Bu davet geçerli değil. Süresi dolmuş, kullanılmış ya da iptal edilmiş olabilir.","This invitation doesn't work. It may have ended, been used or been cancelled."
+ERROR_ALREADY_MEMBER,Zaten bu ofistesin.,You already belong to this office.
+ERROR_ASKED_RECENTLY,Az önce sordun. On dakika sonra yeniden sorabilirsin.,You asked a moment ago. You can ask again in ten minutes.
+ERROR_OWNER_STAYS,Ofisin sahibi ayrılamaz. Önce ofisi birine devret.,The owner can't leave. Hand the office over to somebody first.
+ERROR_GOOGLE_FAILED,Google ile giriş tamamlanamadı. Yeniden dene.,Signing in with Google didn't finish. Try again.
+ERROR_GOOGLE_TAKEN,Bu Google hesabı başka bir Offichat hesabına bağlı.,That Google account belongs to another Offichat account.
+ENDED_NO_ACCESS,Artık bu ofise girme hakkın yok.,You can't enter this office any more.
+ENDED_OFFICE_CLOSED,Bu ofis kapandı.,This office was closed.
+ENDED_OFFICE_FULL,Bu ofis şu anda dolu.,This office is full right now.
+ROLE_OWNER,Sahip,Owner
+ROLE_ADMIN,Yönetici,Admin
+ROLE_MEMBER,Üye,Member
+ROLE_GUEST,Konuk,Guest
+ROLE_CUSTOM,Rol,Role
+RIGHT_INVITE,İnsan davet etme,Invite people
+RIGHT_ANSWER_REQUESTS,Katılma isteklerini yanıtlama,Answer join requests
+RIGHT_EDIT_OFFICE,Ofisi düzenleme,Edit the office
+RIGHT_ANNOUNCE,Herkese seslenme,Speak to everyone
+RIGHT_MODERATE,Susturma ve çıkarma,Mute and remove people
+RIGHT_CHANGE_ROLES,Rolleri değiştirme,Change roles
+ENTRY_TITLE,Kimler girebilir?,Who may come in?
+ENTRY_INVITED,Yalnızca davet edilenler,Invited people only
+ENTRY_INVITED_ABOUT,Ofisin aramada çıkmaz. Bağlantı ve kodu sen gönderirsin.,Your office is not in the search. You send links and codes.
+ENTRY_ASK,Herkes sorabilir,Anyone can ask
+ENTRY_ASK_ABOUT,İnsanlar ofisi bulur ve kapıyı çalar. İçeriden biri onları alır.,People find it and knock. Somebody inside lets them in.
+ENTRY_OPEN,Herkese açık,Open to everyone
+ENTRY_OPEN_ABOUT,İnsanlar ofisi bulur ve doğrudan içeri girer.,People find it and walk straight in.
+STREET_TITLE,Senin sokağın,Your street
+STREET_ABOUT,Üye olduğun her ofisin burada bir kapısı var. Birine gir ya da kendi ofisini aç.,"Every office you belong to has a door here. Walk into one, or open your own."
+PLOT_TITLE,Boş arsa,Free plot
+PLOT_OPEN,Ofis aç,Open an office
+PLOT_MORE,%d ofis daha açabilirsin,You can open %d more
+PLOT_NONE,Açabileceğin kadar ofisin var,You have as many offices as you can open
+ASKED_WAITING,%s ofisinin kapısını çaldın. Cevap bekleniyor.,You knocked at %s. Waiting for an answer.
+ASKED_DECLINED,"%s: şu an uygun değil dediler. Daha sonra yeniden sorabilirsin.","%s said that it isn't a good time. You can ask again later."
+INSIDE_NOBODY,içeride kimse yok,nobody inside
+INSIDE_ONE,içeride 1 kişi,1 person inside
+INSIDE_MANY,içeride %d kişi,%d people inside
+OFFICE_WAITING,KAPIDA %d,%d AT THE DOOR
+OFFICE_GO_IN,İçeri gir,Go in
+OFFICE_WALK_IN,İçeri gir,Walk in
+OFFICE_WALK_INTO,%s ofisine gir,Walk into %s
+OFFICE_ASK,Katılmak iste,Ask to join
+OFFICE_KNOCK,Kapıyı çal,Knock
+OFFICE_MANAGE,Ofisi yönet,Manage the office
+OFFICE_PEOPLE,Ofistekiler,People of the office
+OFFICE_INVITE,Davet et,Invite people
+OFFICE_EDIT,Ofisi düzenle,Edit the office
+OFFICE_LEAVE,Sokağa çık,Out to the street
+OFFICE_REBUILT,Ofis yeniden düzenlendi.,The office has a new layout.
+OFFICE_QUIT,Üyelikten ayrıl,Give up membership
+OFFICE_QUIT_TITLE,%s üyeliğinden ayrılıyor musun?,Give up your membership of %s?
+OFFICE_QUIT_ABOUT,Kapısı sokağından kalkar. Dönmek için yeni bir davet gerekir.,Its door goes away from your street. You need a new invitation to come back.
+OFFICE_TOPIC,Ofis ne için? (aramada görünür),What is it for? (shown in the search)
+OFFICE_TOPIC_HINT,"Örneğin, yan yana çalışan oyun yapımcıları","For example, game makers who work side by side"
+OFFICE_SAVED,Kaydedildi.,Saved.
+OFFICE_HAND_OVER,Devret,Hand it over
+OFFICE_CLOSE,Ofisi kapat,Close this office
+OFFICE_CLOSE_TITLE,%s kapatılsın mı?,Close %s?
+OFFICE_CLOSE_ABOUT,"Ofis, düzeni, rolleri ve davetleriyle birlikte herkes için kapanır. Bu geri alınamaz.","The office closes for everyone, with its layout, roles and invitations. This can't be taken back."
+HAND_OVER_TITLE,Ofis kime geçsin?,Who should get the office?
+HAND_OVER_ABOUT,Seçtiğin kişi ofisin sahibi olur. Sen yönetici olarak kalırsın.,Whoever you choose becomes the owner. You stay as an admin.
+HAND_OVER_NOBODY,Ofiste senden başka kimse yok.,Nobody else belongs to this office.
+HAND_OVER_SURE,Ofis %s adlı kişiye geçsin mi?,Hand the office over to %s?
+HAND_OVER_SURE_ABOUT,Geri almak için yeni sahibin sana devretmesi gerekir.,"To get it back, the new owner has to hand it over to you."
+CREATE_TITLE,Ofisini aç,Open your office
+CREATE_NAME,Kapıdaki ad,Name on the door
+CREATE_NAME_HINT,"Örneğin, Kuzey Stüdyo","For example, Kuzey Studio"
+CREATE_OPEN,%s açılsın,Open %s
+CREATE_OPEN_NAMELESS,Ofisi aç,Open the office
+TEMPLATE_STUDIO,Stüdyo,Studio
+TEMPLATE_STUDIO_ABOUT,"Küçük bir ekip için: 4 masa, toplantı odası, mutfak ve oturma köşesi.","For a small team: 4 desks, a meeting room, a kitchen and a sofa corner."
+TEMPLATE_STARTUP,Girişim,Startup
+TEMPLATE_STARTUP_ABOUT,"Büyüyen bir ekip için: 10 masa, toplantı odası, odak odası, mutfak ve dinlenme alanı.","For a growing team: 10 desks, a meeting room, a focus room, a kitchen and a lounge."
+TEMPLATE_LOUNGE,Salon,Lounge
+TEMPLATE_LOUNGE_ABOUT,"Bir topluluk için: kahve köşesi, sahne, oyunlar ve sessiz bir oda.","For a community: a coffee bar, a stage, games and a quiet room."
+TEMPLATE_HQ,Merkez,Headquarters
+TEMPLATE_HQ_ABOUT,"Bildiğin ofis: iki toplantı odası, 14 masa, oyunlar ve dinlenme alanı.","The office you know: two meeting rooms, 14 desks, games and a lounge."
+TEMPLATE_EMPTY,Boş,Empty
+TEMPLATE_EMPTY_ABOUT,Dört duvar ve bir kapı. Gerisi sana kalmış.,Four walls and a door. Everything else is up to you.
+TEMPLATE_LATER,Her şeyi sonra değiştirebilirsin.,You can change everything later.
+FIND_TITLE,Ofis bul,Find an office
+FIND_HINT,Ada ya da konuya göre ara,Search by name or topic
+FIND_OPEN,herkese açık,open to everyone
+FIND_ASK,biri seni içeri alır,somebody lets you in
+FIND_MEMBER,üyesin,you belong to it
+FIND_NOTHING,"Bu adla bulunabilen bir ofis yok. Yalnızca davet edilenlere açık olabilir; içeriden birinden bağlantı ya da kod iste.","No office with that name can be found. It may be open to invited people only, so ask somebody inside for a link or a code."
+ASK_WHO,Kimsin? Kapıda bunu görecekler.,Who are you? They see this at the door.
+KNOCKED,Kapıyı çaldın. Cevap bekleniyor.,You knocked. Waiting for an answer.
+AT_THE_DOOR,%s kapıda,%s is at the door
+INVITE_CODE_HINT,Davet kodu,Invitation code
+INVITE_JOIN,Katıl,Join
+INVITE_TITLE,Davet et,Invite people
+INVITE_CODE,Kod,Code
+INVITE_COPY,Bağlantıyı kopyala,Copy link
+INVITE_COPIED,Kopyalandı,Copied
+INVITE_ROLE,Katılacağı rol,They join as
+INVITE_ENDS,Geçerlilik,Ends after
+INVITE_USES,Kullanım,Can be used
+INVITE_DAYS_7,7 gün,7 days
+INVITE_DAYS_1,1 gün,1 day
+INVITE_DAYS_0,Süresiz,Never
+INVITE_USES_25,25 kez,25 times
+INVITE_USES_1,Bir kez,Once
+INVITE_USES_0,Sınırsız,No limit
+INVITE_ABOUT,Bu bağlantıyı alan herkes süresi dolana kadar girebilir. Ofisi yönet > Davetler bölümünden iptal edebilirsin.,"Anyone with this link can come in until it ends. You can cancel it under Manage the office, Invitations."
+INVITED_BY,%s seni davet etti,%s invited you
+INVITED_AS,Katılacağın rol: %s,Your role there: %s
+INVITATION_ROLE,"Katılacağı rol: %s, %s","Joins as %s, %s"
+INVITATION_USED_OF,%d kez kullanıldı (en fazla %d),used %d of %d times
+INVITATION_USED,%d kez kullanıldı,used %d times
+INVITATION_BY,"Davet eden %s, %s","By %s, %s"
+INVITATION_NO_END,süresiz,doesn't end
+INVITATION_ENDS,%d gün içinde biter,ends in %d days
+INVITATION_ENDS_SOON,bir günden az kaldı,ends in less than a day
+INVITATION_CANCEL,İptal et,Cancel it
+INVITATION_NEW,Yeni davet,New invitation
+MANAGE_PEOPLE,Kişiler,People
+MANAGE_REQUESTS,Katılma istekleri,Join requests
+MANAGE_ROLES,Roller,Roles
+MANAGE_INVITATIONS,Davetler,Invitations
+MANAGE_OFFICE,Ofis,Office
+MANAGE_REMOVE,Çıkar,Remove
+MANAGE_DECLINE,Geri çevir,Decline
+MANAGE_NO_REQUESTS,Bekleyen kimse yok. Kapıyı çalanlar hem burada hem kapıda görünür.,Nobody is waiting. People who knock show up here and at the door.
+MANAGE_NO_INVITATIONS,Geçerli bir davet yok.,No invitation is active.
+REMOVE_TITLE,%s ofisten çıkarılsın mı?,Remove %s from the office?
+REMOVE_ABOUT,Üyeliği biter. Yeniden girmek için davet gerekir.,They stop belonging to it. They need an invitation to come back.
+ROLES_MAY,Yapabildikleri,May do
+ROLE_NEW_HINT,"Yeni rol, örneğin Takım lideri","New role, for example Team lead"
+ROLE_ADD,Rol ekle,Add role
+ROLE_NAME,Rolün adı,Name of the role
+ROLE_CHANGE,Bu rolü değiştir,Change this role
+ROLE_REMOVE,Rolü kaldır,Remove this role
+ROLE_REMOVE_ABOUT,Kaldırırsan bu roldeki kişiler üye olur.,"If you remove it, whoever has this role becomes a member."
+GOOGLE_CONTINUE,Google ile devam et,Continue with Google
+GOOGLE_OR,ya da kullanıcı adınla,or with your username
+GOOGLE_CODE,Tarayıcıda çıkan kod,The code from your browser
+GOOGLE_CONNECT,Google'ı bağla,Connect Google
+GOOGLE_CONNECTED,Google bağlandı. Artık onunla da girebilirsin.,Google is connected. You can sign in with it now.
+EDIT_LOADING,Ofis yükleniyor…,Loading the office…
+EDIT_TITLE,Düzenleniyor: %s,Editing %s
+EDIT_UNDO,Geri al (Ctrl+Z),Undo (Ctrl+Z)
+EDIT_SAVE,Kaydet ve gir,Save and go in
+EDIT_TURN,Döndür,Turn
+EDIT_REMOVE,Kaldır,Remove
+EDIT_SHOW_ROOMS,Odaları göster,Show rooms
+EDIT_CLOSER,Yakınlaş,Closer
+EDIT_FARTHER,Uzaklaş,Farther
+EDIT_BLOCKED,Kapıdan içeri giren yol kapalı. Önünü aç.,The way in from the door is blocked. Clear it.
+EDIT_HINT_SELECT,"Soldan bir eşya seç ya da oradakini sürükle.","Pick furniture, or drag what is already there."
+EDIT_HINT_SELECTED,Sürükle ya da ok tuşlarını kullan.,"Drag it, or use the arrow keys."
+EDIT_HINT_PLACE,Duracağı yere tıkla. Yeşilse sığar; kırmızıysa dolu.,"Click where it should stand. Green fits, red is taken."
+EDIT_HINT_WALL,Duvar örmek için sürükle.,Drag to build a wall.
+EDIT_HINT_FLOOR,Zemini boyamak için sürükle. Duvarları da kaldırır.,Drag to paint the floor. It also takes walls down.
+EDIT_HINT_ERASE,Kaldırmak istediğin eşyaya tıkla.,Click a thing to take it away.
+EDIT_HINT_ROOM,"Yeni oda için sürükle ya da değiştirmek istediğine tıkla.","Drag for a new room, or click one to change it."
+EDIT_ROOM_NEW,Yeni oda,New room
+EDIT_ROOM_NAME,Odanın adı,Name of the room
+EDIT_ROOM_PRIVATE,Özel oda,Private room
+EDIT_ROOM_PRIVATE_ABOUT,Özel odada konuşulanı yalnızca içindekiler duyar. Boyutunu değiştirmek için sarı köşeyi sürükle.,Only people inside hear what is said in a private room. Drag the yellow corner to change its size.
+EDIT_ROOM_OVERLAPS,Özel bir oda başka bir özel odayla ya da girişle üst üste gelemez.,A private room can't overlap another private room or the entrance.
+EDIT_CANCEL_TITLE,Değişiklikler silinsin mi?,Throw the changes away?
+EDIT_CANCEL_ABOUT,Kaydetmediğin her şey gider.,Everything that you didn't save is lost.
+EDIT_CANCEL_YES,Sil ve çık,Throw away
+EDIT_CHANGED_TITLE,Ofis bu arada değişti,The office changed in the meantime
+EDIT_CHANGED_ABOUT,Başka biri yeni bir düzen kaydetti. Yenisini yüklersen senin değişikliklerin gider.,"Somebody else saved a new layout. If you load it, your changes are lost."
+EDIT_CHANGED_LOAD,Yenisini yükle,Load the new one
+TOOL_SELECT,Taşı,Move
+TOOL_WALL,Duvar,Wall
+TOOL_FLOOR,Zemin,Floor
+TOOL_ERASE,Sil,Erase
+TOOL_ROOM,Odalar,Rooms
+FLOOR_WOOD,Ahşap,Wood
+FLOOR_CARPET,Halı,Carpet
+FLOOR_TILES,Karo,Tile
+FLOOR_LOUNGE,Salon,Lounge
+GOODS_WORK,İş,Work
+GOODS_REST,Dinlenme,Rest
+GOODS_KITCHEN,Mutfak,Kitchen
+GOODS_GAMES,Oyun,Games
+ITEM_DESK,Masa,Desk
+ITEM_CHAIR,Sandalye,Chair
+ITEM_BOOKSHELF,Kitaplık,Bookshelf
+ITEM_WHITEBOARD,Beyaz tahta,Whiteboard
+ITEM_MEETING_TABLE,Toplantı masası,Meeting table
+ITEM_ROUND_TABLE,Küçük masa,Small table
+ITEM_SOFA,Kanepe,Sofa
+ITEM_ARMCHAIR,Koltuk,Armchair
+ITEM_COFFEE_TABLE,Sehpa,Coffee table
+ITEM_RUG,Kilim,Rug
+ITEM_STAGE,Sahne,Stage
+ITEM_PLANT,Bitki,Plant
+ITEM_LAMP,Lamba,Lamp
+ITEM_COUNTER,Tezgâh,Counter
+ITEM_COFFEE_MACHINE,Kahve makinesi,Coffee machine
+ITEM_FRIDGE,Buzdolabı,Fridge
+ITEM_WATER_COOLER,Su sebili,Water cooler
+ITEM_TIC_TAC_TOE_TABLE,XOX,Tic-tac-toe
+ITEM_CONNECT_FOUR_TABLE,Dörtle,Connect four
+ITEM_PONG_TABLE,Pong,Pong
+ITEM_DRAWING_BOARD,Çizim tahtası,Drawing board
+ITEM_ARCADE,Atari,Arcade
+ITEM_TAG_FLAG,Ebelemece bayrağı,Tag flag
+ZONE_COFFEEBAR,Kahve Köşesi,Coffee Bar
+ZONE_QUIETROOM,Sessiz Oda,Quiet Room
+NOT_NOW,Şimdi değil,Not now
+ASKED_LET_IN,%s seni içeri aldı. Kapısı artık sokağında.,%s let you in. Its door is on your street now.

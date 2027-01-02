@@ -45,6 +45,8 @@ var _closed: Array[String] = []
 
 func _ready() -> void:
 	Net.message_received.connect(handle_message)
+	# Nothing is closed in a new map yet.
+	Office.rebuilt.connect(func() -> void: _closed.clear())
 	Office.person_left.connect(func(person: Person) -> void: _forget_knock(person.id))
 
 

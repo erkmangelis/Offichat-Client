@@ -17,6 +17,9 @@ const _FINAL_CLOSE_CODES: Dictionary[int, String] = {
 	4002: "ENDED_VERSION",
 	4003: "ENDED_ELSEWHERE",
 	4005: "ENDED_REMOVED",
+	4006: "ENDED_NO_ACCESS",
+	4007: "ENDED_OFFICE_CLOSED",
+	4008: "ENDED_OFFICE_FULL",
 }
 
 ## A frame this long means that the app was asleep.
@@ -27,6 +30,7 @@ var stats := ConnectionStats.new()
 var _socket: WebSocketPeer
 ## The last connection, until the server knows that we left. Otherwise it would think that the connection broke.
 var _closing: WebSocketPeer
+var _office := 0
 var _said_hello := false
 var _attempt := 0
 var _retry_in := 0.0
@@ -37,7 +41,9 @@ func _ready() -> void:
 	set_process(false)
 
 
-func open() -> void:
+## Goes into an office. 0 is for the first office of the server.
+func open(office := 0) -> void:
+	_office = office
 	_is_open = true
 	_attempt = 0
 	stats = ConnectionStats.new()
@@ -93,7 +99,10 @@ func _process(delta: float) -> void:
 		WebSocketPeer.STATE_OPEN:
 			if not _said_hello:
 				_said_hello = true
-				send("hello", {"version": PROTOCOL_VERSION, "token": Settings.token})
+				var hello := {"version": PROTOCOL_VERSION, "token": Settings.token}
+				if _office != 0:
+					hello["office"] = _office
+				send("hello", hello)
 			_read_messages()
 			_ping()
 		WebSocketPeer.STATE_CLOSED:

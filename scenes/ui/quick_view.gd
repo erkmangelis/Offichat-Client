@@ -36,6 +36,8 @@ var dock := VoiceDock.new()
 var phone_dock := VoiceDock.new(true)
 
 ## Which conversation is open: "nearby", "#" and a text channel, or "@" and the id of a person.
+## Which office this is, and what we may do about it.
+var office := OfficeButton.new()
 var _open := ""
 var _unread: Dictionary[String, int] = {}
 var _whispers: Array[int] = []
@@ -76,6 +78,7 @@ func _ready() -> void:
 	resized.connect(_arrange)
 	visibility_changed.connect(_refresh)
 	Office.entered.connect(_on_entered)
+	Office.rebuilt.connect(_on_entered)
 	Office.chat_received.connect(_on_chat_received)
 	Office.person_left.connect(_refresh_channels.unbind(1))
 	Office.person_joined.connect(_refresh_channels.unbind(1))
@@ -530,9 +533,8 @@ func _build_docked() -> void:
 func _build_left() -> void:
 	var column := _add_column(_left, 12)
 	var head := HBoxContainer.new()
-	var brand := UiParts.label("Offichat")
-	brand.theme_type_variation = "BrandLabel"
-	head.add_child(brand)
+	office.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(office)
 	connection_slot.custom_minimum_size = Vector2(100, 40)
 	connection_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	connection_slot.z_index = 5

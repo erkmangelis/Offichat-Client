@@ -3,6 +3,12 @@ extends Node
 ## listen to its signals; only messages from the server change it, except for our own position.
 
 signal entered
+## Somebody saved another layout while we are inside. "map" is new, and people may stand elsewhere.
+signal rebuilt
+## The name of the office, or what we may do in it.
+signal changed
+## Who waits at the door.
+signal requests_changed
 signal person_joined(person: Person)
 signal person_left(person: Person)
 signal person_changed(person: Person)
@@ -14,6 +20,10 @@ signal error_received(key: String)
 signal call_changed
 signal call_missed(person: Person)
 
+## Null on servers that only have one office.
+var info: OfficeInfo
+## Who asks to come in. Only those who may answer get to know.
+var requests: Array[JoinRequest] = []
 var map: OfficeMap
 var walk_speed := 90.0
 var nearby_radius := 96.0
@@ -47,6 +57,18 @@ func leave() -> void:
 	history.clear()
 	me = null
 	map = null
+	info = null
+	requests.clear()
+
+
+## Whether our role has a right, see OfficeInfo.RIGHTS.
+func may(right: String) -> bool:
+	return info != null and info.role.may(right)
+
+
+## What is written at the door.
+func title() -> String:
+	return info.name if info != null else "Offichat"
 
 
 ## Talking with others, wherever they are. They hear only each other, and nobody else hears them. During a
@@ -103,6 +125,14 @@ func handle_message(message: Dictionary) -> void:
 			chat_received.emit(ChatMessage.from_message(message))
 		"call":
 			_handle_call(message)
+		"office":
+			info = OfficeInfo.from_message(message["office"])
+			changed.emit()
+		"layout":
+			_handle_layout(message)
+		"requests":
+			requests = JoinRequest.list_from(message["waiting"])
+			requests_changed.emit()
 		"error":
 			error_received.emit(Session.error_key(message["code"]))
 
@@ -139,6 +169,8 @@ func find_person(display_name: String) -> Person:
 
 func _handle_welcome(message: Dictionary) -> void:
 	map = OfficeMap.from_message(message["map"])
+	info = OfficeInfo.from_message(message["office"]) if message.get("office") is Dictionary else null
+	requests = JoinRequest.list_from(message.get("requests", []))
 	walk_speed = message["walkSpeed"]
 	nearby_radius = message["nearbyRadius"]
 	has_voice = message.get("voice", false)
@@ -156,6 +188,17 @@ func _handle_welcome(message: Dictionary) -> void:
 	for data: Dictionary in message["history"]:
 		history.append(ChatMessage.from_message(data))
 	entered.emit()
+
+
+func _handle_layout(message: Dictionary) -> void:
+	map = OfficeMap.from_message(message["map"])
+	if info != null:
+		info.layout_version = int(message["layoutVersion"])
+	for place: Dictionary in message["places"]:
+		var person: Person = people.get(int(place["id"]))
+		if person != null:
+			person.apply_move(place)
+	rebuilt.emit()
 
 
 func _handle_call(message: Dictionary) -> void:

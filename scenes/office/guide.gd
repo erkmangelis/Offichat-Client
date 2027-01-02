@@ -19,6 +19,7 @@ var _desk: Variant = null
 
 func _ready() -> void:
 	Office.entered.connect(cancel)
+	Office.rebuilt.connect(cancel)
 
 
 func _process(_delta: float) -> void:

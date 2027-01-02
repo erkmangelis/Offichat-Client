@@ -56,6 +56,12 @@ func _ready() -> void:
 	_arrange()
 
 
+## The name of an office that somebody was invited to.
+func show_sign(text: String) -> void:
+	_map_view.door_sign = text
+	_light.door_sign = text
+
+
 func _process(delta: float) -> void:
 	_wait -= delta
 	if _wait <= 0.0:

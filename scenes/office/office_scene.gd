@@ -4,15 +4,18 @@ extends Node2D
 ## panels around voice move from one to the other.
 
 const _AUTH_SCENE := "res://scenes/auth/auth_screen.tscn"
+const _STREET_SCENE := "res://scenes/street/street.tscn"
 ## Above the field that we type in, in the quick interface.
 const _VOICE_BOTTOM := -72.0
 const _AUTH_SCREEN := preload("res://scenes/auth/auth_screen.gd")
+const _STREET := preload("res://scenes/street/street.gd")
 const _AVATAR_SCENE := preload("res://scenes/office/avatar.tscn")
 
 const _GAME_ZOOM := 3.0
 const _QUICK_ZOOM := 2.0
 const _MAP_MARGIN := 4.0
-const _CONNECTION_PLACE := Vector2(16, 16)
+## Below the name of the office.
+const _CONNECTION_PLACE := Vector2(16, 84)
 const _HANDS_BOTTOM := -16.0
 ## Above the button for touchscreens.
 const _HANDS_BOTTOM_GAP := 90.0
@@ -20,6 +23,8 @@ const _HANDS_BOTTOM_GAP := 90.0
 var _avatars: Dictionary[int, Avatar] = {}
 ## People who left and are still walking to the door.
 var _leavers: Dictionary[int, Avatar] = {}
+var _dialogs := OfficeDialogs.new()
+var _visitors := DoorVisitors.new()
 var _is_quick := false
 var _camera_places := {}
 var _screen_places: Variant = null
@@ -46,6 +51,8 @@ var _screen_places: Variant = null
 
 func _ready() -> void:
 	Office.entered.connect(_on_entered)
+	Office.rebuilt.connect(_on_rebuilt)
+	Office.changed.connect(_show_sign)
 	Office.person_joined.connect(_add_avatar)
 	Office.person_left.connect(_on_person_left)
 	Office.person_changed.connect(func(person: Person) -> void: _avatars[person.id].refresh())
@@ -70,7 +77,7 @@ func _ready() -> void:
 	_interaction.hands_requested.connect(_hands.toggle)
 	_interaction.reach_requested.connect(_voice_bar.toggle_talk)
 	_interaction.share_requested.connect(_inside.share)
-	_interaction.leave_requested.connect(_on_sign_out)
+	_interaction.leave_requested.connect(_to_street)
 	_wheel.closed.connect(func() -> void: _interaction.is_wheel_open = false)
 	_interact.button_down.connect(_interaction.press)
 	_interact.button_up.connect(_interaction.release)
@@ -90,7 +97,15 @@ func _ready() -> void:
 	_inside.profile_requested.connect(_profile.open)
 	_inside.settings_requested.connect(_voice_bar.toggle_settings)
 	_inside.reach_requested.connect(_voice_bar.toggle_talk)
-	_inside.sign_out_requested.connect(_on_sign_out)
+	_inside.menu.leave_requested.connect(_to_street)
+	_inside.menu.invite_requested.connect(_dialogs.invite)
+	_inside.menu.manage_requested.connect(_dialogs.manage)
+	_inside.menu.edit_requested.connect(_dialogs.edit)
+	for button: OfficeButton in [_inside.office, _quick.office]:
+		button.leave_requested.connect(_to_street)
+		button.invite_requested.connect(_dialogs.invite)
+		button.manage_requested.connect(_dialogs.manage)
+		button.edit_requested.connect(_dialogs.edit)
 	_inside.emote_chosen.connect(_send_emote)
 	_inside.map.more_requested.connect(_roster.open_menu)
 	_inside.in_front = [_banner, %Game, _hands, _connection, _interact] as Array[Control]
@@ -98,11 +113,20 @@ func _ready() -> void:
 	var hud := _wheel.get_parent()
 	hud.add_child(_inside.dialogs)
 	hud.move_child(_inside.dialogs, _wheel.get_index())
+	hud.add_child(_dialogs)
+	_inside.in_front.append_array(_dialogs.panels())
+	_quick.in_front.append_array(_dialogs.panels())
+	_visitors.map_view = _map_view
+	_visitors.light = _light
+	add_child(_visitors)
 	_move_to(_roster, _quick.people_slot)
 	_hands.theme = GameTheme.get_theme()
 	get_window().size_changed.connect(_fit_window)
 	_on_entered()
 	show_view(Settings.view)
+	if Offices.invites_on_arrival:
+		Offices.invites_on_arrival = false
+		_dialogs.invite()
 
 
 func _exit_tree() -> void:
@@ -111,6 +135,8 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	if Office.me != null:
+		_walker.keys_on = not _is_quick and not _dialogs.is_open()
+		_interaction.visible = not _dialogs.is_open()
 		_place_camera()
 		_place_cameras()
 		_place_screens()
@@ -120,6 +146,8 @@ func _process(_delta: float) -> void:
 ## Both interfaces say where the pictures of shared screens go.
 func _place_screens() -> void:
 	var places := _quick.screen_places() if _is_quick else _inside.screen_places()
+	if _dialogs.is_open():
+		places.merge({"watched": null, "own": null}, true)
 	if places != _screen_places:
 		_screen_places = places
 		Voice.place_screens(places)
@@ -202,6 +230,9 @@ func _send_emote(emote: String) -> void:
 ## On the open floor the pictures hang above the people we see. In a private room, in a call or during a
 ## game they are in a row on top.
 func _place_cameras() -> void:
+	if _dialogs.is_open():
+		_send_camera_places({})
+		return
 	if _is_quick:
 		_send_camera_places(_quick.camera_places())
 		return
@@ -245,6 +276,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().gui_release_focus()
 		_guide.cancel()
 		_walker.go_to(Office.map.tile_at(get_canvas_transform().affine_inverse() * click.position))
+	elif _dialogs.is_open():
+		# Its own keys are for the dialog alone.
+		if event.is_action_pressed("leave_chat"):
+			_dialogs.close()
+			get_viewport().set_input_as_handled()
 	elif _wheel.handle_key(event):
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("open_chat"):
@@ -274,16 +310,36 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Runs on arrival and again after every reconnect, when everything may have changed.
 func _on_entered() -> void:
 	_banner.hide()
+	_show_map()
+	_walker.stop()
+	_walker.resend()
+	_come_in()
+
+
+## Everybody stays, and may stand elsewhere.
+func _on_rebuilt() -> void:
+	_show_map()
+	_walker.stop()
+	_sounds.play_door("door_open")
+
+
+func _show_map() -> void:
 	_avatars.clear()
 	_leavers.clear()
+	_map_view.has_street_around = true
+	_map_view.door_sign = Office.title()
+	_light.door_sign = Office.title()
 	_map_view.show_map(Office.map)
 	_light.show_map(Office.map)
 	_map_view.show_lights(_light.lights)
 	for person: Person in Office.people.values():
 		_add_avatar(person)
-	_walker.stop()
-	_walker.resend()
-	_come_in()
+	_visitors.refresh()
+
+
+func _show_sign() -> void:
+	_map_view.door_sign = Office.title()
+	_light.door_sign = Office.title()
 
 
 ## We start outside, in front of the door, and walk to where we were before or to the entrance.
@@ -359,16 +415,30 @@ func _on_hands_shown(hands: Array) -> void:
 			_avatars[id].show_hand(hand["hand"], hand["outcome"])
 
 
-func _on_sign_out() -> void:
+## Out through the door. We stay signed in.
+func _to_street() -> void:
 	_sounds.play_door("door_close")
-	Session.sign_out()
 	_leave("")
 
 
+func _on_sign_out() -> void:
+	_sounds.play_door("door_close")
+	Session.sign_out()
+	_leave("ENDED_SIGNED_OUT_BY_US")
+
+
 func _leave(reason: String) -> void:
+	var is_out := reason in ["ENDED_SIGNED_OUT", "ENDED_SIGNED_OUT_BY_US", "ENDED_VERSION"]
 	if reason == "ENDED_SIGNED_OUT":
 		Settings.token = ""
-	_AUTH_SCREEN.farewell = reason
+	if reason == "ENDED_SIGNED_OUT_BY_US":
+		reason = ""
+	Settings.office = 0
+	if is_out:
+		_AUTH_SCREEN.farewell = reason
+		Offices.forget()
+	else:
+		_STREET.farewell = reason
 	Voice.leave()
 	Office.leave()
-	get_tree().change_scene_to_file(_AUTH_SCENE)
+	get_tree().change_scene_to_file(_AUTH_SCENE if is_out else _STREET_SCENE)
