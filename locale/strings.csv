@@ -737,3 +737,48 @@ DESKS_RULE,Masaları kim dağıtır?,Who hands out desks?
 DESKS_RULE_ANYONE,Üyeler boş bir masayı kendileri seçer,Members pick a free desk themselves
 DESKS_RULE_GIVEN,Masaları yalnızca ofisi düzenleyebilenler verir,Only people who edit the office hand out desks
 NOTE_TOO_MANY,Bu masada yeni nota yer yok. Sahibi birkaçını okuyunca yeniden dene.,There is no room for another note. Try again when the owner has read some.
+ERROR_INVALID_PET,Hayvana 1 ile 16 harf arasında bir ad ver.,Give the pet a name of up to 16 letters.
+MANAGE_PET,Hayvan,Pet
+PET_IS_SLEEPING,Sepetinde uyuyor,Napping in the basket
+PET_IS_WANDERING,Etrafta geziniyor,Looking around
+PET_IS_RESTING,Dinleniyor,Taking a break
+PET_IS_EATING,Mama yiyor,Eating
+PET_IS_PLAYING,Oynuyor,Playing
+PET_IS_STAYING,Beklemesi söylenen yerde,Waiting where it was told to
+PET_IS_VISITING,%s ile takılıyor,Keeping %s company
+PET_IS_VISITING_YOU,Seninle takılıyor,Keeping you company
+PET_IS_GREETING,%s geldi diye seviniyor,Saying hello to %s
+PET_IS_GREETING_YOU,Geldin diye seviniyor,Saying hello to you
+PET_IS_FOLLOWING,Peşinden gidiyor: %s,Following %s
+PET_IS_FOLLOWING_YOU,Peşinden geliyor,Following you
+PET_IS_LOVED,%s onu seviyor,Being stroked by %s
+PET_IS_LOVED_YOU,Onu seviyorsun,Happy to see you
+PET_STROKE,Sev,Stroke
+PET_STROKE_NAME,Sev: %s,Stroke %s
+PET_COME,Benimle gel,Come along
+PET_STAY,Burada kal,Stay here
+PET_SETTINGS,Hayvan ayarları,Pet settings
+PET_GO_TO,%s yanına git,Go to %s
+PET_KIND,Hangi hayvan?,Which animal?
+PET_KIND_CAT,Kedi,Cat
+PET_KIND_DOG,Köpek,Dog
+PET_KIND_FOX,Tilki,Fox
+PET_COAT,Rengi,Its coat
+PET_COAT_ORANGE,Turuncu,Orange
+PET_COAT_GREY,Gri,Grey
+PET_COAT_BLACK,Siyah,Black
+PET_COAT_BROWN,Kahverengi,Brown
+PET_COAT_WHITE,Beyaz,White
+PET_COAT_RED,Kızıl,Red
+PET_COAT_SNOW,Kar beyazı,Snow
+PET_HABIT_CAT,"Uykuyu sever, canı isterse gelir.","Loves its naps, and comes when it feels like it."
+PET_HABIT_DOG,Yalnız kalmayı sevmez ve kapıdan girene koşar.,"Doesn't like to be alone, and runs to whoever comes in."
+PET_HABIT_FOX,"Meraklıdır, oynamadan duramaz.","Curious, and always up for a game."
+PET_NAME,Adı,Its name
+PET_ABOUT,"Ofiste kendi başına yaşar: uyur, mama yer, gezer, insanların yanına oturur. Yanına gidince sevebilir ya da peşine takabilirsin.","It lives its own life in the office: it sleeps, eats, wanders and sits with people. Next to it, you can stroke it or have it follow you."
+PET_BRING_HOME,Ofise getir,Bring it home
+PET_SAVED,Kaydedildi.,Saved.
+PET_CAME_HOME,%s artık burada yaşıyor.,%s lives here now.
+PET_GOODBYE,Başka yuva bul,Find it another home
+PET_GOODBYE_TITLE,%s gitsin mi?,Say goodbye to %s?
+PET_GOODBYE_ABOUT,Ofisten hemen ayrılır. İstediğin zaman yeni bir hayvan getirebilirsin.,It leaves the office right away. You can bring another pet whenever you like.

@@ -8,7 +8,7 @@ signal edit_requested(id: int)
 ## We don't belong to it any more, or it is closed.
 signal gone
 
-const _TABS: Array[String] = ["people", "requests", "roles", "desks", "invitations", "office"]
+const _TABS: Array[String] = ["people", "requests", "roles", "desks", "pet", "invitations", "office"]
 const _ERROR_COLOR := Color("ff9a94")
 const _RED_TEXT := Color("ffb3b1")
 
@@ -88,6 +88,8 @@ func _may_see(name_: String) -> bool:
 			return _info.role.may("changeRoles")
 		"desks":
 			return _info.role.may("editOffice") and _data.has("desks")
+		"pet":
+			return _info.role.may("editOffice")
 		"invitations":
 			return _info.role.may("invite")
 	return true
@@ -117,6 +119,8 @@ func _refresh() -> void:
 			_show_roles()
 		"desks":
 			_show_desks()
+		"pet":
+			_show_pet()
 		"invitations":
 			_show_invitations()
 		"office":
@@ -339,6 +343,19 @@ func _show_desks() -> void:
 	var map := await Offices.map_of(office, _info.layout_version)
 	if is_instance_valid(shown) and shown.is_inside_tree() and not map.is_empty():
 		shown.show_desks(map, _data["desks"], _data.get("handsOutDesks", false))
+
+
+func _show_pet() -> void:
+	var pet := Pet.from_message(_data["pet"]) if _data.get("pet") is Dictionary else null
+	var shown := PetTab.new(pet)
+	shown.chosen.connect(func(wanted: Pet) -> void:
+		var is_new := pet == null or pet.kind != wanted.kind
+		_do(HTTPClient.METHOD_PUT, "/pet", {"kind": wanted.kind, "coat": wanted.coat, "name": wanted.name},
+			tr("PET_CAME_HOME") % wanted.name if is_new else tr("PET_SAVED")))
+	shown.goodbye.connect(func() -> void:
+		_ask(tr("PET_GOODBYE_TITLE") % pet.name, tr("PET_GOODBYE_ABOUT"), "PET_GOODBYE", func() -> void:
+			_do(HTTPClient.METHOD_DELETE, "/pet")))
+	_rows.add_child(shown)
 
 
 func _show_invitations() -> void:

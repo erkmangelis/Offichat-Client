@@ -39,6 +39,7 @@ var phone_dock := VoiceDock.new(true)
 ## Which office this is, and what we may do about it.
 var office := OfficeButton.new()
 var desk_button := DeskButton.new()
+var pet_button := PetButton.new()
 ## For what is about the desk that we are at. On phones it is in front of the panels.
 var desk_slot := MarginContainer.new()
 var _open := ""
@@ -565,6 +566,8 @@ func _build_left() -> void:
 	scroll.add_child(list)
 	desk_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_child(desk_button)
+	pet_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_child(pet_button)
 	list.add_child(_create_heading("QUICK_CHANNELS"))
 	_channels.add_theme_constant_override("separation", 2)
 	list.add_child(_channels)

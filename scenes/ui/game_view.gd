@@ -35,6 +35,7 @@ var menu := GameMenu.new()
 ## At the top left: which office this is.
 var office := OfficeButton.new()
 var desk_button := DeskButton.new()
+var pet_button := PetButton.new()
 var desk_slot := MarginContainer.new()
 
 var _boards := ScreenBoards.new()
@@ -62,7 +63,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_top()
-	for part: Control in [_boards, _top, office, desk_button, desk_slot, _shade, corner, voice_slot, _hotbar, _banner, _stage]:
+	for part: Control in [_boards, _top, office, desk_button, pet_button, desk_slot, _shade, corner, voice_slot, _hotbar, _banner, _stage]:
 		add_child(part)
 	_shade.color = Color(0.05, 0.055, 0.08, 0.55)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -156,7 +157,7 @@ func screen_places() -> Dictionary:
 	var places := {"watched": null, "own": null, "holes": [], "passive": not _stage.visible}
 	if is_covered():
 		return places
-	var hud: Array[Control] = [_hotbar, corner, voice_slot, office, desk_button, desk_slot]
+	var hud: Array[Control] = [_hotbar, corner, voice_slot, office, desk_button, pet_button, desk_slot]
 	hud.append_array(in_front)
 	if _banner.is_shown():
 		hud.append(_banner)
@@ -337,6 +338,9 @@ func _arrange() -> void:
 	desk_button.size = Vector2(
 		maxf(office.size.x, desk_button.get_combined_minimum_size().x), desk_button.custom_minimum_size.y)
 	desk_button.position = Vector2(_EDGE, office.position.y + office.size.y + 6.0)
+	pet_button.size = Vector2(office.size.x, pet_button.custom_minimum_size.y)
+	pet_button.position = Vector2(
+		_EDGE, (desk_button if desk_button.visible else office).get_rect().end.y + 6.0)
 	desk_slot.reset_size()
 	desk_slot.position = Vector2(size.x - desk_slot.size.x - _EDGE, _top.position.y + _top.size.y + 10.0)
 	var width := _NARROW_MAP_WIDTH if is_narrow else _MAP_WIDTH

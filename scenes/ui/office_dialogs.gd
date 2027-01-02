@@ -165,5 +165,5 @@ func _arrange() -> void:
 	_knocks.custom_minimum_size.x = width
 	_knocks.reset_size()
 	_knocks.position = Vector2(
-		(size.x - width) / 2.0, _MARGIN + 46.0) if is_narrow else Vector2(_MARGIN, _MARGIN + 74.0 + 46.0)
+		(size.x - width) / 2.0, _MARGIN + 46.0) if is_narrow else Vector2(_MARGIN, _MARGIN + 74.0 + 46.0 + (46.0 if Office.pet != null else 0.0))
 	_note.position = Vector2((size.x - _note.size.x) / 2.0, size.y * 0.2).round()

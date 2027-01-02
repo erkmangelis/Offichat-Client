@@ -59,6 +59,9 @@ var _shadows: FloorShadows
 var _walls := Node2D.new()
 ## The names at desks, which lie on the floor.
 var _plates := Node2D.new()
+## The basket and the bowl of the pet.
+var _pet_things := Node2D.new()
+var _pet: Pet
 var _frame := Node2D.new()
 var _desks: Dictionary[OfficeMap.Item, DeskView] = {}
 var _chairs: Dictionary[OfficeMap.Item, Sprite2D] = {}
@@ -75,6 +78,11 @@ func _ready() -> void:
 	material = PIXELS
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	things.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_pet_things.material = PIXELS
+	_pet_things.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_pet_things.draw.connect(func() -> void:
+		if _pet != null:
+			PetView.draw_things(_pet_things, _pet, _map.tile_size))
 	_walls.material = PIXELS
 	_walls.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_walls.draw.connect(_draw_walls)
@@ -82,6 +90,7 @@ func _ready() -> void:
 	if has_shadows:
 		_shadows = FloorShadows.new()
 		add_child(_shadows)
+	add_child(_pet_things)
 	add_child(_walls)
 	add_child(windows)
 	add_child(_plates)
@@ -122,6 +131,12 @@ func show_desks(desks: Array[Desk], my_id: int, has_names := true) -> void:
 					DeskArt.chair(desk.look.chair, seat.facing) if desk.look != null else _find_texture(seat))
 		if has_names and desk.owner != 0:
 			_plates.add_child(_create_plate(desk, seats, desk.owner == my_id))
+
+
+## Where the things of this pet are, or nothing for null. For the map that is shown.
+func show_pet_things(pet: Pet) -> void:
+	_pet = pet
+	_pet_things.queue_redraw()
 
 
 ## Puts a frame around a desk, or none.
