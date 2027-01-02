@@ -14,8 +14,8 @@ const _AVATAR_SCENE := preload("res://scenes/office/avatar.tscn")
 const _GAME_ZOOM := 3.0
 const _QUICK_ZOOM := 2.0
 const _MAP_MARGIN := 4.0
-## Below the name of the office.
-const _CONNECTION_PLACE := Vector2(16, 84)
+## Below the name of the office and the way to our desk.
+const _CONNECTION_PLACE := Vector2(16, 132)
 const _HANDS_BOTTOM := -16.0
 ## Above the button for touchscreens.
 const _HANDS_BOTTOM_GAP := 90.0
@@ -24,6 +24,7 @@ var _avatars: Dictionary[int, Avatar] = {}
 ## People who left and are still walking to the door.
 var _leavers: Dictionary[int, Avatar] = {}
 var _dialogs := OfficeDialogs.new()
+var _desk_card := DeskCard.new()
 var _visitors := DoorVisitors.new()
 var _is_quick := false
 var _camera_places := {}
@@ -53,6 +54,7 @@ func _ready() -> void:
 	Office.entered.connect(_on_entered)
 	Office.rebuilt.connect(_on_rebuilt)
 	Office.changed.connect(_show_sign)
+	Office.desks_changed.connect(_show_desks)
 	Office.person_joined.connect(_add_avatar)
 	Office.person_left.connect(_on_person_left)
 	Office.person_changed.connect(func(person: Person) -> void: _avatars[person.id].refresh())
@@ -116,6 +118,14 @@ func _ready() -> void:
 	hud.add_child(_dialogs)
 	_inside.in_front.append_array(_dialogs.panels())
 	_quick.in_front.append_array(_dialogs.panels())
+	_desk_card.walker = _walker
+	_desk_card.seat_chosen.connect(_guide.go_to_desk)
+	_desk_card.decorate_requested.connect(_dialogs.decorate)
+	_interaction.desk_card = _desk_card
+	_inside.desk_slot.add_child(_desk_card)
+	for button: DeskButton in [_inside.desk_button, _quick.desk_button]:
+		button.desk_chosen.connect(_visit_desk)
+	_quick.in_front.append(_desk_card)
 	_visitors.map_view = _map_view
 	_visitors.light = _light
 	add_child(_visitors)
@@ -137,6 +147,8 @@ func _process(_delta: float) -> void:
 	if Office.me != null:
 		_walker.keys_on = not _is_quick and not _dialogs.is_open()
 		_interaction.visible = not _dialogs.is_open()
+		var at := _desk_card.shown_desk()
+		_map_view.mark(at.item if at != null else null)
 		_place_camera()
 		_place_cameras()
 		_place_screens()
@@ -162,6 +174,7 @@ func show_view(view: String) -> void:
 	_voice_bar.close()
 	_interaction.has_key = not _is_quick
 	_walker.keys_on = not _is_quick
+	_move_to(_desk_card, _quick.desk_slot if _is_quick else _inside.desk_slot)
 	_quick.visible = _is_quick
 	_inside.visible = not _is_quick
 	_hands.visible = not _is_quick
@@ -332,9 +345,20 @@ func _show_map() -> void:
 	_map_view.show_map(Office.map)
 	_light.show_map(Office.map)
 	_map_view.show_lights(_light.lights)
+	_show_desks()
 	for person: Person in Office.people.values():
 		_add_avatar(person)
 	_visitors.refresh()
+
+
+func _show_desks() -> void:
+	if Office.me != null:
+		_map_view.show_desks(Office.desks, Office.me.id)
+
+
+func _visit_desk(desk: Desk) -> void:
+	_guide.go_to_desk(desk)
+	_desk_card.open()
 
 
 func _show_sign() -> void:

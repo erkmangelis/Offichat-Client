@@ -65,6 +65,14 @@ Hızlı kullanımda ekran ortada açılır (`scenes/ui/screen_stage.gd`): kimler
 ayrı pencere ve tam ekran oradadır. Görüntüyü sayfa çizer, yerini oyun söyler (`web/screen_view.js`). Paylaşan kişi
 önizlemesini görür; paylaşırken ekranı, sesi ve görüntü kalitesini değiştirebilir (`scenes/ui/share_dialog.gd`).
 
+### Masalar
+
+Boş bir masanın yanında kart açılır: masa alınır, süslenir, başkasınınkine not bırakılır (`scenes/ui/desk_card.gd`).
+Görünüş `model/desk_look.gd`, çizimi `scenes/office/desk_art.gd`, süsleme ekranı ve üç hazır görünüş
+`scenes/editor/desk_editor.gd` içindedir. Masaları kimin aldığı ofis ayarlarındaki *Masalar* sekmesindedir
+(`scenes/ui/desks_tab.gd`). Yeni bir eşya için adını sunucudaki `Desks.cs`, `DeskLook.THINGS`, `strings.csv` ve
+`tools/world_art/desks.py` dosyalarına ekle, sonra `python3 tools/world_art/make.py desks` çalıştır.
+
 ## Testler
 
 ```bash
@@ -90,7 +98,7 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 | `locale/strings.csv` | Türkçe ve İngilizce metinler |
 | `assets/fonts` | Figtree ve Jersey 15 (SIL Open Font License) |
 | `assets`, `tools/make_art.py` | Küçük görseller (simge, tepki) ve onları çizen betik (Pillow gerekir) |
-| `assets/people`, `assets/portraits`, `assets/furniture`, `assets/shadows`, `assets/room`, `tools/world_art` | Kişiler, portreleri, eşyalar, gölgeleri, zemin ve duvarlar; hepsini çizen betik (NumPy, Pillow ve gcc gerekir) |
+| `assets/people`, `assets/portraits`, `assets/furniture`, `assets/desks`, `assets/shadows`, `assets/room`, `tools/world_art` | Kişiler, portreleri, eşyalar, gölgeleri, zemin ve duvarlar; hepsini çizen betik (NumPy, Pillow ve gcc gerekir) |
 | `assets/sounds`, `tools/make_sounds.py` | Ses efektleri ve onları hesaplayan betik (NumPy gerekir); hazır kayıt yoktur |
 
 Sahneler sunucuyla doğrudan konuşmaz: `Net` mesajları alır, `Office` durumu günceller ve sinyal gönderir.

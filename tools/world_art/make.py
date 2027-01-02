@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws the office: people, furniture, floors and walls. Needs NumPy, Pillow and gcc. Run it from anywhere:
-    python3 tools/world_art/make.py [people] [portraits] [furniture] [room]
+    python3 tools/world_art/make.py [people] [portraits] [furniture] [desks] [room]
 
 Everything is built from simple solids, rendered from the same angle and turned into pixels, 32 to a tile. The game's
 own unit is 16 to a tile, so it shows these pictures at half their size.
@@ -16,6 +16,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 import numpy as np
 from PIL import Image
 
+import desks
 import furniture
 import people
 import portraits
@@ -36,7 +37,7 @@ def save(name, picture):
 
 
 def draw_piece(name):
-    width, model = furniture.FURNITURE[name]
+    width, model = {**furniture.FURNITURE, **desks.PICTURES}[name]
     picture = furniture.bake(model, width + 2 * SIDE, TALLEST, SIDE, TALLEST - BELOW)
     top = np.argwhere(picture[..., 3] > 0)[:, 0].min() // 2 * 2
     return name, picture[top:]
@@ -59,6 +60,15 @@ def draw_furniture():
             save(f"furniture/{name}", picture)
         for name, picture in pool.imap(draw_solid, furniture.FURNITURE):
             save(f"shadows/{name}", picture)
+
+
+def draw_desks():
+    with Pool() as pool:
+        for name, picture in pool.imap(draw_piece, desks.PICTURES):
+            if name.startswith("thing"):
+                # It stands on the desk, so the floor isn't for its shadow.
+                picture[picture[..., 3] < 100] = 0
+            save(f"desks/{name}", picture)
 
 
 def draw_frame(job):
@@ -100,6 +110,7 @@ def draw_room():
 
 
 if __name__ == "__main__":
-    wanted = sys.argv[1:] or ["people", "portraits", "furniture", "room"]
+    wanted = sys.argv[1:] or ["people", "portraits", "furniture", "desks", "room"]
     for what in wanted:
-        {"people": draw_people, "portraits": draw_portraits, "furniture": draw_furniture, "room": draw_room}[what]()
+        {"people": draw_people, "portraits": draw_portraits, "furniture": draw_furniture, "desks": draw_desks,
+         "room": draw_room}[what]()

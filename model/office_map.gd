@@ -4,6 +4,9 @@ extends RefCounted
 
 const WALL := "#"
 const VOID := " "
+const DESK := "desk"
+const _AHEAD: Dictionary[String, Vector2i] = {
+	"up": Vector2i.UP, "down": Vector2i.DOWN, "left": Vector2i.LEFT, "right": Vector2i.RIGHT}
 
 ## Half the size of the box around someone's feet that can't enter walls. The server checks the point
 ## in the middle, so this keeps us clear of what it would refuse.
@@ -155,6 +158,20 @@ func seat_at(tile: Vector2i) -> Item:
 		if item.is_seat and item.tiles.has_point(tile):
 			return item
 	return null
+
+
+## The desk that somebody on this seat sits at, or null. The server sees it the same way, see Desks.AtSeat() there.
+func desk_at(seat: Item) -> Item:
+	var ahead := seat.tiles.position + _AHEAD[seat.facing]
+	for item in items:
+		if item.type == DESK and item.tiles.has_point(ahead):
+			return item
+	return null
+
+
+## The seats at a desk.
+func seats_at(desk: Item) -> Array[Item]:
+	return items.filter(func(item: Item) -> bool: return item.is_seat and desk_at(item) == desk)
 
 
 ## Moves someone, sliding along walls instead of stopping at them.

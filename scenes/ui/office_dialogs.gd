@@ -49,6 +49,8 @@ func panels() -> Array[Control]:
 func close() -> void:
 	if _open is OfficeEditor:
 		(_open as OfficeEditor).cancel()
+	elif _open is DeskEditor:
+		(_open as DeskEditor).cancel()
 	elif _open != null:
 		_forget()
 
@@ -97,6 +99,18 @@ func edit() -> void:
 	editor.office = Office.info.id
 	editor.closed.connect(_forget)
 	editor.saved.connect(_forget)
+	_show(editor)
+
+
+## Our own desk.
+func decorate() -> void:
+	var desk := Office.my_desk()
+	if desk == null:
+		return
+	var editor := DeskEditor.new()
+	editor.office = Office.info.id
+	editor.start = desk.look
+	editor.closed.connect(_forget)
 	_show(editor)
 
 

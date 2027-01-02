@@ -8,7 +8,7 @@ signal edit_requested(id: int)
 ## We don't belong to it any more, or it is closed.
 signal gone
 
-const _TABS: Array[String] = ["people", "requests", "roles", "invitations", "office"]
+const _TABS: Array[String] = ["people", "requests", "roles", "desks", "invitations", "office"]
 const _ERROR_COLOR := Color("ff9a94")
 const _RED_TEXT := Color("ffb3b1")
 
@@ -26,6 +26,7 @@ var _edit: Button
 var _tabs := HFlowContainer.new()
 var _status := UiParts.paragraph("")
 var _rows := UiParts.column(8)
+var _desks: DesksTab
 
 
 func _ready() -> void:
@@ -85,6 +86,8 @@ func _may_see(name_: String) -> bool:
 			return _info.role.may("answerRequests")
 		"roles":
 			return _info.role.may("changeRoles")
+		"desks":
+			return _info.role.may("editOffice") and _data.has("desks")
 		"invitations":
 			return _info.role.may("invite")
 	return true
@@ -112,6 +115,8 @@ func _refresh() -> void:
 			_show_requests()
 		"roles":
 			_show_roles()
+		"desks":
+			_show_desks()
 		"invitations":
 			_show_invitations()
 		"office":
@@ -322,6 +327,18 @@ func _edit_role(role: OfficeInfo.Role) -> void:
 	dialog.body.add_child(row)
 	dialog.body.add_child(UiParts.paragraph(tr("ROLE_REMOVE_ABOUT"), "MutedLabel"))
 	add_child(dialog)
+
+
+func _show_desks() -> void:
+	var chosen := _desks.chosen if is_instance_valid(_desks) else Vector2i(-1, -1)
+	_desks = DesksTab.new(_data["members"])
+	_desks.chosen = chosen
+	_desks.change_requested.connect(_do)
+	var shown := _desks
+	_rows.add_child(shown)
+	var map := await Offices.map_of(office, _info.layout_version)
+	if is_instance_valid(shown) and shown.is_inside_tree() and not map.is_empty():
+		shown.show_desks(map, _data["desks"], _data.get("handsOutDesks", false))
 
 
 func _show_invitations() -> void:

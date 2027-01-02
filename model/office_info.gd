@@ -11,9 +11,9 @@ const TOPIC_MAX_LENGTH := 80
 
 class Role:
 	extends RefCounted
-	## What the server knows, in its order. Claiming a desk comes later.
+	## What the server knows, in its order.
 	const RIGHTS: Array[String] = [
-		"invite", "answerRequests", "editOffice", "announce", "moderate", "changeRoles"]
+		"invite", "answerRequests", "editOffice", "announce", "moderate", "changeRoles", "claimDesk"]
 	const NAME_MAX_LENGTH := 24
 
 	var id: int
@@ -55,6 +55,8 @@ var waiting := 0
 ## Who is inside, if that is for us to know, and how many.
 var people: Array[Person] = []
 var online := 0
+## Whether people can't take a free desk themselves.
+var hands_out_desks := false
 ## From the search: whether we belong to it, or asked to.
 var is_member := false
 var is_waiting := false
@@ -69,6 +71,7 @@ static func from_message(data: Dictionary) -> OfficeInfo:
 	info.members = int(data.get("members", 0))
 	info.layout_version = int(data.get("layoutVersion", 1))
 	info.role = Role.from_message(data["role"]) if data.get("role") is Dictionary else null
+	info.hands_out_desks = data.get("handsOutDesks", false)
 	info.waiting = int(data.get("waiting", 0))
 	info.is_member = data.get("isMember", false)
 	info.is_waiting = data.get("isWaiting", false)
@@ -78,7 +81,8 @@ static func from_message(data: Dictionary) -> OfficeInfo:
 ## Whether there is anything in the office's settings for us.
 func may_manage() -> bool:
 	return role != null and (
-		role.may("invite") or role.may("answerRequests") or role.may("moderate") or role.may("changeRoles"))
+		role.may("invite") or role.may("answerRequests") or role.may("moderate") or role.may("changeRoles")
+		or role.may("editOffice"))
 
 
 func is_owner() -> bool:

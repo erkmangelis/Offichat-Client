@@ -617,3 +617,123 @@ ZONE_COFFEEBAR,Kahve Köşesi,Coffee Bar
 ZONE_QUIETROOM,Sessiz Oda,Quiet Room
 NOT_NOW,Şimdi değil,Not now
 ASKED_LET_IN,%s seni içeri aldı. Kapısı artık sokağında.,%s let you in. Its door is on your street now.
+RIGHT_CLAIM_DESK,Kendine masa seçme,Pick a desk of their own
+ERROR_DESK_TAKEN,Bu masa az önce alındı.,Somebody has just taken that desk.
+ERROR_INVALID_DESK,Bu masa artık yok.,That desk isn't there any more.
+DAY_TODAY,bugün,today
+DAY_YESTERDAY,dün,yesterday
+DAY_0,Pazar,Sunday
+DAY_1,Pazartesi,Monday
+DAY_2,Salı,Tuesday
+DAY_3,Çarşamba,Wednesday
+DAY_4,Perşembe,Thursday
+DAY_5,Cuma,Friday
+DAY_6,Cumartesi,Saturday
+DESK_MINE,Masam,My desk
+DESK_MINE_ONE,"Masam, 1 not","My desk, 1 note"
+DESK_MINE_MANY,"Masam, %d not","My desk, %d notes"
+DESK_FIND,Boş masa bul,Find a free desk
+DESK_FREE,Boş masa,Free desk
+DESK_FREE_ABOUT,"Burada kimse oturmuyor. Alırsan, sen yokken de senin kalır.","Nobody sits here. It stays yours, also when you are away."
+DESK_CLAIM,Bu masam olsun,Make this my desk
+DESK_MOVE,Masamı buraya taşı,Move my desk here
+DESK_MOVE_ABOUT,Her ofiste bir masan olur. Eşyaların seninle taşınır.,You have one desk in each office. Your things move with you.
+DESK_YOURS_NOW,Bu masa artık senin,This is your desk now
+DESK_YOURS_NOW_ABOUT,Adın artık sandalyenin yanında yazıyor.,Your name is on the floor next to the chair.
+DESK_DECORATE_IT,Süsle,Decorate it
+DESK_LATER,Sonra,Later
+DESK_YOURS,Senin masan,Your desk
+DESK_NO_NOTES,Sana bırakılmış not yok.,Nobody has left you a note.
+DESK_READ_ONE,1 notu oku,Read 1 note
+DESK_READ_MANY,%d notu oku,Read %d notes
+DESK_DECORATE,Masamı süsle,Decorate
+DESK_LEAVE,Masayı bırak,Give this desk up
+DESK_KEEP,Kalsın,Keep it
+DESK_LEAVE_TITLE,Masanı bırakıyor musun?,Give up your desk?
+DESK_LEAVE_ABOUT,Masa herkese açılır. Görünüşü ve notların kaybolmaz; yeni bir masa alınca geri gelir.,The desk becomes free. Your look and your notes are kept for the next desk you take.
+DESK_OF,Masa: %s,%s's desk
+DESK_OWNER_HERE,Şu an masasında,At the desk now
+DESK_OWNER_INSIDE,Ofiste,Somewhere in the office
+DESK_OWNER_AWAY,Şu an burada değil,Not here now
+DESK_LAST_HERE,Son geliş: %s,Last here: %s
+DESK_WRITE,Not bırak,Leave a note
+DESK_SHARED,Herkesin masası,A desk for everyone
+DESK_SHARED_ABOUT,İsteyen oturur. Kimse kendine alamaz.,"Anybody can sit here, and nobody can keep it."
+DESK_CLOSE,Kapat,Close
+NOTE_HINT,Notunu yaz,Write your note
+NOTE_SEND,Masaya bırak,Put it on the desk
+NOTE_SENT,Notun masada. Onu yalnızca %s okuyabilir.,Your note is on the desk. Only %s can read it.
+NOTE_PRIVATE,Yalnızca %s okuyabilir.,Only %s can read it.
+NOTE_COLOR_0,Sarı,Yellow
+NOTE_COLOR_1,Pembe,Pink
+NOTE_COLOR_2,Yeşil,Green
+NOTES_TITLE,Sana notlar,Notes for you
+NOTE_THROW_AWAY,Notu at,Throw this note away
+DECORATE_TITLE,Masanı süsle,Decorate your desk
+DECORATE_SURPRISE,Şaşırt beni,Surprise me
+DECORATE_DONE,Bitti,Done
+DECORATE_TAB_THINGS,Eşyalar,Things
+DECORATE_TAB_TOP,Masa,Desk
+DECORATE_TAB_SCREEN,Ekran,Screen
+DECORATE_TAB_CHAIR,Sandalye,Chair
+DECORATE_THINGS_ABOUT,Bu yer için bir eşya seç ya da masada başka bir yere dokun.,"Pick a thing for this place, or choose another place on the desk."
+DECORATE_CANCEL_TITLE,Değişiklikler atılsın mı?,Throw your changes away?
+DECORATE_CANCEL_ABOUT,Masan eskisi gibi kalır. Kaydettiğin hazır görünüşler durur.,Your desk stays as it was. Presets that you saved are kept.
+DECORATE_CANCEL_YES,At,Throw away
+DESK_PLACE_0,Arka sol,Back left
+DESK_PLACE_1,Arka sağ,Back right
+DESK_PLACE_2,Ön sol,Front left
+DESK_PLACE_3,Ön sağ,Front right
+DESK_TOP_OAK,Meşe,Oak
+DESK_TOP_WALNUT,Ceviz,Walnut
+DESK_TOP_WHITE,Beyaz,White
+DESK_TOP_DARK,Koyu,Dark
+DESK_SCREEN_ONE,Bir ekran,One screen
+DESK_SCREEN_TWO,İki ekran,Two screens
+DESK_SCREEN_LAPTOP,Dizüstü,Laptop
+DESK_CHAIR_NAVY,Mavi,Blue
+DESK_CHAIR_RUST,Kırmızı,Red
+DESK_CHAIR_TEAL,Turkuaz,Teal
+DESK_CHAIR_MUSTARD,Sarı,Yellow
+DESK_CHAIR_PINK,Pembe,Pink
+DESK_CHAIR_CHARCOAL,Gri,Grey
+THING_PLANT,Bitki,Plant
+THING_CACTUS,Kaktüs,Cactus
+THING_FLOWERS,Çiçekler,Flowers
+THING_LAMP,Lamba,Lamp
+THING_LAVA_LAMP,Lav lambası,Lava lamp
+THING_MUG,Kupa,Mug
+THING_BUBBLE_TEA,Bubble tea,Bubble tea
+THING_BOOKS,Kitaplar,Books
+THING_PHOTO,Fotoğraf,Photo
+THING_CLOCK,Saat,Clock
+THING_DUCK,Lastik ördek,Rubber duck
+THING_CAT,Şans kedisi,Lucky cat
+THING_ROBOT,Robot,Robot
+THING_TROPHY,Kupa ödülü,Trophy
+THING_HEADPHONES,Kulaklık,Headphones
+THING_GAMEPAD,Oyun kolu,Gamepad
+THING_GLOBE,Küre,Globe
+THING_SNOW_GLOBE,Kar küresi,Snow globe
+PRESETS_TITLE,Hazır görünüşlerim,My presets
+PRESETS_ABOUT,Her ofiste senin. Birine dokun ve hemen masana gelsin.,Yours in every office. Press one to put it on this desk.
+PRESET_SAVE,Bu masayı kaydet,Save this desk
+PRESET_NAME,Görünüş %d,Preset %d
+PRESET_APPLY,%s görünüşünü masaya koy,Put %s on this desk
+PRESET_RENAME,Görünüşün adı,Name of this preset
+PRESET_REPLACE,Bu masayla değiştir,Replace it with this desk
+PRESET_REMOVE,Hazır görünüşü sil,Remove this preset
+PRESET_SAME,%s zaten bu masa.,%s is already this desk.
+PRESET_REPLACED,%s değiştirildi.,%s was replaced.
+PRESET_REMOVED,%s silindi.,%s was removed.
+PRESET_UNDO,Geri al,Undo
+MANAGE_DESKS,Masalar,Desks
+DESKS_NUMBER,Masa %d,Desk %d
+DESKS_NONE,Bu ofiste masa yok. Ofis düzenleyicisinden ekleyebilirsin.,This office has no desks. You can add some in the office editor.
+DESKS_IS_FREE,Boş,Free
+DESKS_FOR_EVERYONE,Herkesin,For everyone
+DESKS_FREE_IT,Boşalt,Free it
+DESKS_RULE,Masaları kim dağıtır?,Who hands out desks?
+DESKS_RULE_ANYONE,Üyeler boş bir masayı kendileri seçer,Members pick a free desk themselves
+DESKS_RULE_GIVEN,Masaları yalnızca ofisi düzenleyebilenler verir,Only people who edit the office hand out desks
+NOTE_TOO_MANY,Bu masada yeni nota yer yok. Sahibi birkaçını okuyunca yeniden dene.,There is no room for another note. Try again when the owner has read some.

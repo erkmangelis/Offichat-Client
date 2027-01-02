@@ -77,6 +77,25 @@ func go_back() -> void:
 	walker.go_to(tile)
 
 
+## Onto the chair of a desk, or next to it.
+func go_to_desk(desk: Desk) -> void:
+	cancel()
+	for seat in Office.map.seats_at(desk.item):
+		if not Walker.is_taken(seat.tiles.position):
+			walker.go_to(seat.tiles.position)
+			return
+	var around := desk.item.tiles.grow(1)
+	var best: Variant = null
+	for y in range(around.position.y, around.end.y):
+		for x in range(around.position.x, around.end.x):
+			var tile := Vector2i(x, y)
+			if not Office.map.is_solid(tile) and not _is_occupied(tile) and (
+					best == null or _distance_to(tile) < _distance_to(best)):
+				best = tile
+	if best != null:
+		walker.go_to(best)
+
+
 func go_to_person(person: Person) -> void:
 	var room := Office.map.private_room_at(person.position)
 	if room != null and room != Office.map.private_room_at(Office.me.position):
@@ -113,7 +132,7 @@ func _find_spot(zone: OfficeMap.Zone) -> Vector2i:
 	for y in range(zone.tiles.position.y, zone.tiles.end.y):
 		for x in range(zone.tiles.position.x, zone.tiles.end.x):
 			var tile := Vector2i(x, y)
-			if Office.map.is_solid(tile) or _is_occupied(tile) or Office.map.zone_at(Office.map.center_of(tile)) != zone:
+			if Office.map.is_solid(tile) or _is_occupied(tile) or Office.is_kept_seat(tile) or Office.map.zone_at(Office.map.center_of(tile)) != zone:
 				continue
 			var cost := _distance_to(tile) / Office.map.tile_size
 			if Office.map.seat_at(tile) == null:
