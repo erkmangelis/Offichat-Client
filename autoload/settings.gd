@@ -11,6 +11,18 @@ var token: String:
 		token = value
 		_save("session", "token", value)
 
+## The office that we are in, so that we are there again after the page is loaded anew. 0 on the street.
+var office := 0:
+	set(value):
+		office = value
+		_save("session", "office", value)
+
+## Whether we went to Google to connect it with the account that is open here, and not to sign in.
+var connects_google := false:
+	set(value):
+		connects_google = value
+		_save("session", "connects_google", value)
+
 ## Which interface people like: "game" for walking around, or "quick" for lists with the game in a corner.
 var view: String:
 	set(value):
@@ -43,6 +55,8 @@ func _ready() -> void:
 	# A missing file is normal: nothing has been saved yet.
 	_file.load(_PATH)
 	token = _file.get_value("session", "token", "")
+	office = _file.get_value("session", "office", 0)
+	connects_google = _file.get_value("session", "connects_google", false)
 	# The quick interface fits on a phone that is held upright, and the game's doesn't.
 	view = _file.get_value("ui", "view", "quick" if ScreenFit.is_narrow(get_window()) else "game")
 	sound_volume = _file.get_value("sound", "volume", sound_volume)

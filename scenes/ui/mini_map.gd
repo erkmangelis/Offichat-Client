@@ -27,6 +27,7 @@ func _ready() -> void:
 	_view.add_child(_map_view)
 	add_child(_view)
 	Office.entered.connect(_show_map)
+	Office.rebuilt.connect(_show_map)
 	_show_map()
 
 
@@ -42,6 +43,8 @@ func _show_map() -> void:
 	if Office.map == null:
 		return
 	_view.size = Office.map.size * Office.map.tile_size
+	# The letters would be too small to read.
+	_map_view.door_sign = ""
 	_map_view.show_map(Office.map)
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 

@@ -19,6 +19,7 @@ func _ready() -> void:
 	Net.message_received.connect(_on_message)
 	# The server has forgotten which table we had open.
 	Office.entered.connect(_forget)
+	Office.rebuilt.connect(_forget)
 
 
 func open(id: int) -> void:

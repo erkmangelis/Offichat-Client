@@ -6,7 +6,10 @@ signal map_requested
 signal profile_requested
 signal settings_requested
 signal quick_requested
-signal sign_out_requested
+signal invite_requested
+signal manage_requested
+signal edit_requested
+signal leave_requested
 
 const _PRESENCES: Array[String] = ["available", "busy", "away"]
 const _WIDTH := 380.0
@@ -16,6 +19,9 @@ var _name := UiParts.label("", "BrandLabel")
 var _where := UiParts.label("", "MutedLabel")
 var _presences := UiParts.row(8)
 var _settings: Button
+var _invite: Button
+var _manage: Button
+var _edit: Button
 
 
 func _ready() -> void:
@@ -55,10 +61,13 @@ func _ready() -> void:
 	column.add_child(_presences)
 	_add(column, "MENU_BACK", func() -> void: pass)
 	_add(column, "MENU_MAP", map_requested.emit)
+	_invite = _add(column, "OFFICE_INVITE", invite_requested.emit)
+	_manage = _add(column, "OFFICE_MANAGE", manage_requested.emit)
+	_edit = _add(column, "OFFICE_EDIT", edit_requested.emit)
 	_add(column, "PROFILE", profile_requested.emit)
 	_settings = _add(column, "VOICE_SETTINGS", settings_requested.emit)
 	_add(column, "VIEW_TO_QUICK", quick_requested.emit)
-	_add(column, "MENU_LEAVE", sign_out_requested.emit).add_theme_color_override("font_color", Color("ffb3b1"))
+	_add(column, "OFFICE_LEAVE", leave_requested.emit).add_theme_color_override("font_color", Color("ffb3b1"))
 	Office.person_changed.connect(_refresh.unbind(1))
 
 
@@ -90,6 +99,9 @@ func _refresh() -> void:
 	_name.text = Office.me.display_name
 	var zone := Office.map.area_at(Office.me.position)
 	_where.text = tr("PRESENCE_" + Office.me.presence.to_upper()) + (" · " + zone.title() if zone != null else "")
+	_invite.visible = Office.may("invite")
+	_manage.visible = Office.info != null and Office.info.may_manage()
+	_edit.visible = Office.may("editOffice")
 	_settings.visible = Voice.is_available()
 	_settings.disabled = not Voice.connected
 	for i in _PRESENCES.size():

@@ -27,6 +27,21 @@ godot --path . -- --server=https://ofis.example.com
 | F3 veya sol üstteki ping | Bağlantı istatistiklerini aç / kapat |
 | `/w isim mesaj` veya listede birine tıklama | Fısılda |
 
+## Ofisler
+
+Girişten sonra sokağın açılır (`scenes/street`): üyesi olduğun her ofisin bir kapısı vardır, kapıya tıklayınca karakterin
+içeri yürür. Buradan kendi ofisini açar (hazır bir şablondan ya da boş), ofis arar, içeri alınmayı ister ya da davet
+kodunu yazarsın. Davet bağlantısı (`/i/KOD`) doğrudan o ofisin davetini açar.
+
+İçerideyken sol üstteki ofis adı menüyü açar: davet et, ofisi yönet (kişiler, istekler, roller, davetler, ofisin ayarları;
+`scenes/ui/manage_page.gd`), ofisi düzenle, sokağa çık. Herkes yalnızca rolünün izin verdiğini görür; asıl denetimi sunucu yapar.
+
+Ofis düzenleyicisi (`scenes/editor`) eşyaları, duvarları, zemini ve odaları değiştirir. Kuralları `layout_draft.gd`
+içindedir ve sunucudaki `LayoutCheck.cs` ile aynı olmalıdır. Kapı, dış duvar ve sokak değişmez. Kaydedince içeridekiler
+ofisten çıkmadan yeni düzeni görür. R seçili eşyayı döndürür, Delete siler, Ctrl+Z geri alır.
+
+Google ile giriş, sunucuda ayarlandıysa görünür (sunucu deposunda `docs/google.md`).
+
 ## İki arayüz
 
 Giriş ekranında seçilir, sonra sağ üstteki düğmelerle istediğin an değişir:
@@ -64,9 +79,9 @@ Yeni kopyalanan projede ilk içe aktarma, çeviri dosyaları henüz oluşmadığ
 
 | Klasör | İçinde |
 | --- | --- |
-| `autoload` | `Settings` (sunucu adresi, oturum), `Session` (giriş), `Net` (WebSocket), `Office` (ofisin durumu), `Voice` (ses), `Talk` (denenen konuşma biçimleri), `Hands` (taş kağıt makas), `Sounds` (ses efektleri), `PhoneKeyboard` (telefon klavyesi) |
+| `autoload` | `Settings` (sunucu adresi, oturum), `Session` (giriş), `Offices` (sokak, davetler, ofis ayarları), `Net` (WebSocket), `Office` (ofisin durumu), `Voice` (ses), `Talk` (denenen konuşma biçimleri), `Hands` (taş kağıt makas), `Sounds` (ses efektleri), `PhoneKeyboard` (telefon klavyesi) |
 | `model` | Kişi, görünüm, sohbet mesajı, harita ve bağlantı ölçümleri |
-| `scenes` | Giriş ekranı, ofis ve paneller |
+| `scenes` | Giriş ekranı, sokak, ofis, düzenleyici ve paneller |
 | `web/shell.html` | Tarayıcı sayfası ve telefon klavyesi desteği |
 | `web/voice.js`, `web/screen_view.js`, `web/camera_view.js`, `web/vendor` | Tarayıcıda ses, ekran paylaşımı, kamera ve kullandığı LiveKit kütüphanesi (Apache 2.0) |
 | `scenes/games`, `autoload/games.gd` | Oyun masaları; kuralları sunucu uygular |

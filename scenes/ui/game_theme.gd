@@ -59,6 +59,8 @@ static func _make() -> Theme:
 		_add_button(theme, variation[0], variation[1], variation[2])
 	theme.set_type_variation("AccentButton", "Button")
 	_add_button(theme, "AccentButton", ACCENT, Vector2(14, 7))
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		theme.set_color("icon_%s_color" % state, "AccentButton", EDGE)
 	theme.set_font("font", "MenuButton2", preload("res://assets/fonts/jersey15.ttf"))
 	theme.set_font_size("font_size", "MenuButton2", 24)
 	var field := frame(EDGE, 2, Vector2(12, 8))

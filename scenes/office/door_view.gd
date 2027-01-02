@@ -6,9 +6,14 @@ extends Node2D
 const _SIZE := Vector2(32, 32)
 const _REACH := Vector2(40, 52)
 const _SPEED := 9.0
-const _SIGN := "OFFICHAT"
-## Next to the door, on the wall.
-const SIGN_AREA := Rect2(64, -15, 50, 12)
+const SIGN := "OFFICHAT"
+## Next to the door, on the wall. It is as wide as the name of the office needs.
+const _SIGN_PLACE := Vector2(64, -15)
+const _SIGN_HEIGHT := 12.0
+const _SIGN_LEAST := 50.0
+## As far as the wall goes in the smallest office.
+const _SIGN_MOST := 120.0
+const _SIGN_MARGIN := 5.0
 const _SIGN_DETAIL := 3
 const _FRAME := Color("262333")
 const _GLASS := Color("7fc0d6")
@@ -16,8 +21,16 @@ const _SHINE := Color("a9dbe8")
 const _ACCENT := Color("f2c063")
 const _FONT := preload("res://assets/fonts/jersey15.ttf")
 
+## The name of the office.
+var text := SIGN
 ## From 0 (closed) to 1.
 var open := 0.0
+
+
+static func sign_area(written: String) -> Rect2:
+	var width := _FONT.get_string_size(
+		written, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_SIGN_HEIGHT) * _SIGN_DETAIL).x / _SIGN_DETAIL + _SIGN_MARGIN * 2.0
+	return Rect2(_SIGN_PLACE, Vector2(ceilf(clampf(width, _SIGN_LEAST, _SIGN_MOST)), _SIGN_HEIGHT))
 
 
 func _process(delta: float) -> void:
@@ -48,11 +61,15 @@ func _draw() -> void:
 	draw_rect(Rect2(4, -30, 24, 2), _ACCENT)
 	draw_rect(Rect2(-2, -32, 2, 32), _FRAME)
 	draw_rect(Rect2(32, -32, 2, 32), _FRAME)
-	draw_rect(SIGN_AREA, _FRAME)
+	if text == "":
+		return
+	var area := sign_area(text)
+	draw_rect(area, _FRAME)
 	# The office is drawn larger, so the letters have to be as well.
-	draw_set_transform(Vector2(64, -5), 0.0, Vector2.ONE / _SIGN_DETAIL)
+	draw_set_transform(Vector2(area.position.x, -5), 0.0, Vector2.ONE / _SIGN_DETAIL)
 	draw_string(
-		_FONT, Vector2.ZERO, _SIGN, HORIZONTAL_ALIGNMENT_CENTER, 50 * _SIGN_DETAIL, 12 * _SIGN_DETAIL, _ACCENT)
+		_FONT, Vector2.ZERO, text, HORIZONTAL_ALIGNMENT_CENTER, area.size.x * _SIGN_DETAIL,
+		int(_SIGN_HEIGHT) * _SIGN_DETAIL, _ACCENT)
 
 
 ## The panels slide into the walls, so only what is left of them in the opening is drawn.

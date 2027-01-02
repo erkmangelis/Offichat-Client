@@ -40,6 +40,31 @@ static func button(text: String, icon: Texture2D, on_press: Callable, variation 
 	return made
 
 
+## A text in several lines, as wide as there is room.
+static func paragraph(text: String, variation := "") -> Label:
+	var made := label(text, variation)
+	made.clip_text = false
+	made.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return made
+
+
+## A field with its name above it. The field itself is the last child.
+static func field(title: String, hint: String, most: int, on_enter := Callable()) -> VBoxContainer:
+	var made := column(4)
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if title != "":
+		made.add_child(paragraph(_tr(title), "MutedLabel"))
+	var line := LineEdit.new()
+	line.placeholder_text = hint
+	line.max_length = most
+	line.custom_minimum_size.y = 42.0
+	if on_enter.is_valid():
+		line.text_submitted.connect(on_enter.unbind(1), CONNECT_DEFERRED)
+	made.add_child(line)
+	return made
+
+
 static func live_badge() -> Label:
 	var badge := whole_label(_tr("LIVE_BADGE"), "LiveLabel")
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -121,3 +146,15 @@ static func holes_in(area: Rect2, in_front: Array[Control], viewport: Viewport) 
 
 static func _tr(key: String) -> String:
 	return TranslationServer.translate(key)
+
+
+## How wide a page that fills the window may be. Its own size can't tell, because what is on it may still keep it as wide
+## as the window was before.
+static func room_for(page: Control) -> float:
+	var margins := page.get_parent() as MarginContainer
+	var scroll := margins.get_parent() as ScrollContainer if margins != null else null
+	if scroll == null:
+		return page.size.x
+	var bar := scroll.get_v_scroll_bar()
+	var taken := margins.get_theme_constant("margin_left") + margins.get_theme_constant("margin_right")
+	return page.get_viewport_rect().size.x - taken - (bar.size.x if bar.visible else 0.0)

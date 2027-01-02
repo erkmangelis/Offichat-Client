@@ -25,6 +25,8 @@ const _FURNITURE_PATH := "res://assets/furniture/%s.png"
 const _BORDER := Vector2(32, 8)
 const _FLAT_ITEMS: Array[String] = ["rug", "stage", "doormat"]
 const _DOOR := "door"
+const _STREET := "_"
+const _AROUND := 24
 const _MISSING_COLOR := Color("8a6a9a")
 
 var things := Node2D.new()
@@ -33,6 +35,18 @@ var windows := OfficeWindows.new()
 var daylight: WindowLight
 ## Whether things have shadows. Set it before this enters the tree.
 var has_shadows := true
+
+## What is written next to the door.
+var door_sign := DoorView.SIGN:
+	set(value):
+		door_sign = value
+		for thing in things.get_children():
+			if thing is DoorView:
+				(thing as DoorView).text = value
+				(thing as DoorView).queue_redraw()
+
+## Whether the street goes on past the ends of the map, for views that show more than it.
+var has_street_around := false
 
 var _map: OfficeMap
 ## From the floor up: what lies on it, the shadows, and the walls.
@@ -85,11 +99,35 @@ func show_lights(lights: Array[IndoorLight]) -> void:
 func _draw() -> void:
 	if _map == null:
 		return
+	if has_street_around:
+		_draw_street_around()
 	for y in _map.size.y:
 		for x in _map.size.x:
 			var tile := _map.rows[y][x]
 			if tile not in [OfficeMap.WALL, OfficeMap.VOID]:
 				_draw_floor(x, y, _FLOORS.get(tile, _FLOORS["."]))
+
+
+func _draw_street_around() -> void:
+	var first := 0
+	while first < _map.size.y and not _map.rows[first].contains(_STREET):
+		first += 1
+	if first == _map.size.y:
+		return
+	var side := float(_map.tile_size)
+	var picture := _FLOORS[_STREET]
+	var step := picture.get_size() / DETAIL
+	# From where a picture begins, so that it goes on where the map's own street ends.
+	var x := floorf(-_AROUND * side / step.x) * step.x
+	while x < (_map.size.x + _AROUND) * side:
+		var y := floorf(first * side / step.y) * step.y
+		while y < (_map.size.y + _AROUND) * side:
+			var top := maxf(y, first * side)
+			draw_texture_rect_region(
+				picture, Rect2(x, top, step.x, y + step.y - top),
+				Rect2(0, (top - y) * DETAIL, step.x * DETAIL, (y + step.y - top) * DETAIL))
+			y += step.y
+		x += step.x
 
 
 func _draw_walls() -> void:
@@ -150,6 +188,7 @@ func _create_item(item: OfficeMap.Item) -> Node2D:
 		node.position.y = area.get_center().y - 1.0
 
 	if node is DoorView:
+		(node as DoorView).text = door_sign
 		return node
 	var texture := _find_texture(item)
 	if texture == null:

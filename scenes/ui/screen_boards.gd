@@ -82,6 +82,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Office.entered.connect(_show_map)
+	Office.rebuilt.connect(_show_map)
 	_show_map()
 
 
