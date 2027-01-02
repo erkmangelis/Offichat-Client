@@ -45,7 +45,9 @@ func _physics_process(delta: float) -> void:
 func go_to(tile: Vector2i) -> void:
 	_path = Office.map.find_path(Office.me.position, tile)
 	_seat_at_end = Office.map.seat_at(tile) != null
-	if _path.is_empty() and tile == Office.map.tile_at(Office.me.position) and _seat_at_end:
+	if (
+			_path.is_empty() and tile == Office.map.tile_at(Office.me.position) and _seat_at_end
+			and not Office.is_kept_seat(tile)):
 		_sit(Office.me, tile)
 
 
@@ -118,7 +120,10 @@ func _sit(me: Person, tile: Vector2i) -> void:
 	me.pose = "sit"
 
 
+## Whether somebody sits there, or nobody else should.
 static func is_taken(tile: Vector2i) -> bool:
+	if Office.is_kept_seat(tile):
+		return true
 	for person: Person in Office.people.values():
 		if person != Office.me and person.pose == "sit" and Office.map.tile_at(person.position) == tile:
 			return true

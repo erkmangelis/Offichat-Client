@@ -34,18 +34,34 @@ func _init() -> void:
 func show_map(data: Dictionary) -> void:
 	_has_map = not data.is_empty()
 	if _has_map:
-		var map := OfficeMap.from_message(data)
-		_view.size = (map.size * map.tile_size + Vector2i(0, _ABOVE)) * _DETAIL
-		_map_view.show_map(map)
-		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		show_office(OfficeMap.from_message(data), [])
 	queue_redraw()
+
+
+func show_office(map: OfficeMap, desks: Array[Desk]) -> void:
+	_has_map = true
+	_view.size = (map.size * map.tile_size + Vector2i(0, _ABOVE)) * _DETAIL
+	_map_view.show_map(map)
+	_map_view.show_desks(desks, 0, false)
+	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	queue_redraw()
+
+
+## Where a position on the map is in this control.
+func place_of(position_there: Vector2) -> Vector2:
+	var area := _area()
+	return area.position + (position_there + Vector2(0, _ABOVE)) * _DETAIL * area.size.x / _view.size.x
+
+
+func _area() -> Rect2:
+	var whole := Vector2(_view.size)
+	var zoom := size / whole
+	var extent := whole * (maxf(zoom.x, zoom.y) if covers else minf(zoom.x, zoom.y))
+	return Rect2(((size - extent) / 2.0).round(), extent)
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), GameTheme.EDGE)
 	if not _has_map:
 		return
-	var whole := Vector2(_view.size)
-	var zoom := size / whole
-	var extent := whole * (maxf(zoom.x, zoom.y) if covers else minf(zoom.x, zoom.y))
-	draw_texture_rect(_view.get_texture(), Rect2(((size - extent) / 2.0).round(), extent), false)
+	draw_texture_rect(_view.get_texture(), _area(), false)

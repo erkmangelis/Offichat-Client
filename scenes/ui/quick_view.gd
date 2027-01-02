@@ -38,6 +38,9 @@ var phone_dock := VoiceDock.new(true)
 ## Which conversation is open: "nearby", "#" and a text channel, or "@" and the id of a person.
 ## Which office this is, and what we may do about it.
 var office := OfficeButton.new()
+var desk_button := DeskButton.new()
+## For what is about the desk that we are at. On phones it is in front of the panels.
+var desk_slot := MarginContainer.new()
 var _open := ""
 var _unread: Dictionary[String, int] = {}
 var _whispers: Array[int] = []
@@ -52,6 +55,7 @@ var _activities: Dictionary[int, Label] = {}
 var _left := Panel.new()
 var _middle := Panel.new()
 var _right := Panel.new()
+var _right_rows: VBoxContainer
 var _frame := Panel.new()
 var _tabs := HBoxContainer.new()
 var _channels := VBoxContainer.new()
@@ -450,6 +454,11 @@ func _arrange() -> void:
 	var gap := hole()
 	_frame.position = gap.position - Vector2.ONE * _EDGE
 	_frame.size = gap.size + Vector2.ONE * _EDGE * 2.0
+	var place: Control = self if narrow else _right_rows
+	if desk_slot.get_parent() != place:
+		desk_slot.reparent(place, false)
+		if not narrow:
+			_right_rows.move_child(desk_slot, _docked.get_index() + 1)
 	if narrow:
 		var top := _frame.size.y if shows_game else 0.0
 		_tabs.position = Vector2(0, top)
@@ -457,6 +466,8 @@ func _arrange() -> void:
 		for panel: Control in [_left, _middle, _right]:
 			panel.position = Vector2(0, top + _TABS_HEIGHT)
 			panel.size = Vector2(size.x, size.y - panel.position.y)
+		desk_slot.reset_size()
+		desk_slot.position = Vector2(roundf((size.x - desk_slot.size.x) / 2.0), top + _TABS_HEIGHT + 8.0)
 		for i in _tabs.get_child_count():
 			(_tabs.get_child(i) as Button).set_pressed_no_signal(i == _tab)
 	else:
@@ -500,6 +511,9 @@ func _build() -> void:
 	_build_middle()
 	var right := _add_column(_right, 12)
 	right.add_child(_docked)
+	_right_rows = right
+	desk_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.add_child(desk_slot)
 	_build_docked()
 	people_slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(people_slot)
@@ -549,6 +563,8 @@ func _build_left() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
+	desk_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_child(desk_button)
 	list.add_child(_create_heading("QUICK_CHANNELS"))
 	_channels.add_theme_constant_override("separation", 2)
 	list.add_child(_channels)

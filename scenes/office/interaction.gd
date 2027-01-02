@@ -40,6 +40,7 @@ class Action:
 
 
 var walker: Walker
+var desk_card: DeskCard
 ## Off in the quick interface. The button above things still works there, but not the one above people.
 var has_key := true
 var is_wheel_open := false
@@ -158,6 +159,9 @@ func best() -> Action:
 			shortest = place.distance_to(me.position)
 			found = Action.new(
 				tr("DO_SIT"), preload("res://assets/ui/seat.png"), walker.go_to.bind(seat), place - Vector2(0, 20))
+	var at_desk := desk_card.action() if desk_card != null else null
+	if at_desk != null and (found == null or found.label == tr("DO_SIT")):
+		found = at_desk
 	var person := person_near()
 	# The quick interface has lists for everything about people.
 	if has_key and person != null and person.position.distance_to(me.position) * _PERSON_HANDICAP < shortest:

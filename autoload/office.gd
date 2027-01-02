@@ -9,6 +9,8 @@ signal rebuilt
 signal changed
 ## Who waits at the door.
 signal requests_changed
+## Whose desk is whose, or what lies on them.
+signal desks_changed
 signal person_joined(person: Person)
 signal person_left(person: Person)
 signal person_changed(person: Person)
@@ -25,6 +27,10 @@ var info: OfficeInfo
 ## Who asks to come in. Only those who may answer get to know.
 var requests: Array[JoinRequest] = []
 var map: OfficeMap
+## All desks on the map, in its order.
+var desks: Array[Desk] = []
+## Whether this server knows of desks that belong to somebody.
+var has_desks := false
 var walk_speed := 90.0
 var nearby_radius := 96.0
 ## Whether this server offers voice.
@@ -44,6 +50,7 @@ var call_people: Array[Person] = []
 var call_inviting: Person
 
 var _declined := false
+var _desk_data := []
 
 
 func _ready() -> void:
@@ -59,6 +66,8 @@ func leave() -> void:
 	map = null
 	info = null
 	requests.clear()
+	desks.clear()
+	has_desks = false
 
 
 ## Whether our role has a right, see OfficeInfo.RIGHTS.
@@ -69,6 +78,35 @@ func may(right: String) -> bool:
 ## What is written at the door.
 func title() -> String:
 	return info.name if info != null else "Offichat"
+
+
+## Our own desk here, or null.
+func my_desk() -> Desk:
+	for desk in desks:
+		if me != null and desk.owner == me.id:
+			return desk
+	return null
+
+
+## Whether we may take a free desk.
+func may_claim_desk() -> bool:
+	return has_desks and (may("editOffice") or (may("claimDesk") and not info.hands_out_desks))
+
+
+## The desk that somebody on this tile sits at, or null.
+func desk_of_seat(tile: Vector2i) -> Desk:
+	var seat := map.seat_at(tile)
+	var item := map.desk_at(seat) if seat != null else null
+	for desk in desks:
+		if desk.item == item:
+			return desk
+	return null
+
+
+## Whether this seat is at the desk of somebody else, who wants to find it as they left it.
+func is_kept_seat(tile: Vector2i) -> bool:
+	var desk := desk_of_seat(tile)
+	return desk != null and desk.owner != 0 and desk.owner != me.id
 
 
 ## Talking with others, wherever they are. They hear only each other, and nobody else hears them. During a
@@ -128,6 +166,8 @@ func handle_message(message: Dictionary) -> void:
 		"office":
 			info = OfficeInfo.from_message(message["office"])
 			changed.emit()
+		"desks":
+			_read_desks(message["desks"])
 		"layout":
 			_handle_layout(message)
 		"requests":
@@ -171,6 +211,8 @@ func _handle_welcome(message: Dictionary) -> void:
 	map = OfficeMap.from_message(message["map"])
 	info = OfficeInfo.from_message(message["office"]) if message.get("office") is Dictionary else null
 	requests = JoinRequest.list_from(message.get("requests", []))
+	has_desks = message.get("desks") is Array
+	_read_desks(message["desks"] if has_desks else [])
 	walk_speed = message["walkSpeed"]
 	nearby_radius = message["nearbyRadius"]
 	has_voice = message.get("voice", false)
@@ -194,11 +236,19 @@ func _handle_layout(message: Dictionary) -> void:
 	map = OfficeMap.from_message(message["map"])
 	if info != null:
 		info.layout_version = int(message["layoutVersion"])
+	# Who has which comes right after this.
+	_read_desks(_desk_data)
 	for place: Dictionary in message["places"]:
 		var person: Person = people.get(int(place["id"]))
 		if person != null:
 			person.apply_move(place)
 	rebuilt.emit()
+
+
+func _read_desks(data: Array) -> void:
+	_desk_data = data
+	desks = Desk.list_for(map, data)
+	desks_changed.emit()
 
 
 func _handle_call(message: Dictionary) -> void:

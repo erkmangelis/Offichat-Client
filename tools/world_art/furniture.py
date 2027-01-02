@@ -144,6 +144,17 @@ for a in [
     ("brick", "b5614d"),
 ]:
     mat(*a)
+# What stands on the desks of people.
+mat("lava", "ff7a5c", None, 1)
+mat("lavag", "b9a2ff", None, 1)
+mat("skyb", "8ec6e6")
+mat("duck", "f6cf4a")
+mat("beak", "ee8a3c")
+mat("gold", "e8b84a")
+mat("charcoal", "4a4e63")
+mat("charc", "43475a", cloth)
+mat("rose", "e58aa0")
+mat("milk", "e9cfae")
 ID = {n: i for i, n in enumerate(N)}
 
 
@@ -263,7 +274,7 @@ def desk(seed=0, stuff=0):
     return 64, 64, 0, 62, f
 
 
-def chair(d):
+def chair(d, color="navy"):
     f = F()
     f.push((16, 0, -15), yaw=dict(down=0, up=180, left=-90, right=90)[d])
     for a in range(5):
@@ -272,8 +283,8 @@ def chair(d):
         f.cap("dark", (0, 3.2, 0), (x, 2.2, z), 1.2, 0.9)
         f.ell("black", (x, 1.3, z), (1.6, 1.4, 1.6))
     f.cyl("steel", (0, 6, 0), 1.4, 7)
-    f.box("navy", (0, 11, 0), (17, 4.4, 16), 2.2)
-    f.box("navy", (0, 22, -8.4), (16, 16, 3.8), 1.9, pitch=-6)
+    f.box(color, (0, 11, 0), (17, 4.4, 16), 2.2)
+    f.box(color, (0, 22, -8.4), (16, 16, 3.8), 1.9, pitch=-6)
     f.box("dark", (0, 16, -9.5), (3, 10, 1.4), 0.5)
     for s in (-1, 1):
         f.cap("dark", (s * 9, 16.5, -5), (s * 9, 16.5, 4), 1.1).cap("dark", (s * 9, 16.5, -2), (s * 8, 11, -2), 0.8)
