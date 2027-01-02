@@ -62,7 +62,8 @@ const _LOST_COLOR := Color(0.55, 0.58, 0.66, 0.75)
 signal went_out
 
 var person: Person
-## The lamps that may shine on them.
+## The windows and the lamps that may shine on them.
+var daylight: WindowLight
 var lights: Array[IndoorLight] = []
 
 var _glide_from: Vector2
@@ -96,6 +97,7 @@ func _ready() -> void:
 	_pose = person.pose
 	_sprite.has_shadow = true
 	_sprite.lights = lights
+	_sprite.daylight = daylight
 	_sprite.stepped.connect(func() -> void: Sounds.play_at("step", person.position))
 	Voice.speaking_changed.connect(_on_speaking_changed)
 	refresh()

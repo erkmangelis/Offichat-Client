@@ -29,6 +29,8 @@ const _MISSING_COLOR := Color("8a6a9a")
 
 var things := Node2D.new()
 var windows := OfficeWindows.new()
+## For the shadows of people.
+var daylight: WindowLight
 ## Whether things have shadows. Set it before this enters the tree.
 var has_shadows := true
 
@@ -63,10 +65,11 @@ func _ready() -> void:
 func show_map(map: OfficeMap) -> void:
 	_map = map
 	windows.show_map(map)
+	daylight = WindowLight.new(map, windows.panes)
 	for child in things.get_children() + _flat.get_children():
 		child.queue_free()
 	if _shadows != null:
-		_shadows.show_map(map)
+		_shadows.show_map(map, daylight)
 	for item in map.items:
 		(_flat if _FLAT_ITEMS.has(item.type) else things).add_child(_create_item(item))
 	queue_redraw()

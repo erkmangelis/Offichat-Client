@@ -1,7 +1,7 @@
 class_name FloorShadows
 extends Node2D
-## The shadows of the furniture, which turn and grow with the hour. They are worked out from the shape of each thing,
-## all in one picture, so that they don't get darker where they meet. In the evening each lamp has such a picture too.
+## The shadows of the furniture, which fall away from the windows by day, see WindowLight. They are worked out from the
+## shape of each thing, all in one picture, so that they don't get darker where they meet. In the evening each lamp has such a picture too.
 ## People bring their own, see AvatarSprite.
 
 const DARKNESS := 0.34
@@ -13,13 +13,16 @@ const _HEIGHT := 72.0
 const _COLOR := Color(0.1, 0.06, 0.16)
 const _REFRESH_SECONDS := 10.0
 const _SHADER := preload("res://scenes/office/floor_shadow.gdshader")
+const _DAY_SHADER := preload("res://scenes/office/day_shadow.gdshader")
 const _LAMP_SHADER := preload("res://scenes/office/lamp_shadow.gdshader")
 ## How far things may stand out from their tiles.
 const _OVERHANG := 8.0
 
 var _view := SubViewport.new()
 var _sheet := Sprite2D.new()
-var _materials: Dictionary[String, ShaderMaterial] = {}
+var _daylight: WindowLight
+## What draws the shadow of each thing.
+var _casters: Dictionary[OfficeMap.Item, Node2D] = {}
 var _map: OfficeMap
 ## The things, and the names of their pictures.
 var _things: Dictionary[OfficeMap.Item, String] = {}
@@ -37,15 +40,20 @@ func _ready() -> void:
 	_sheet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_sheet.centered = false
 	_sheet.scale = Vector2.ONE / MapView.DETAIL
+	_sheet.material = ShaderMaterial.new()
+	(_sheet.material as ShaderMaterial).shader = _DAY_SHADER
 	add_child(_sheet)
 
 
-func show_map(map: OfficeMap) -> void:
+func show_map(map: OfficeMap, daylight: WindowLight) -> void:
 	_map = map
+	_daylight = daylight
+	(_sheet.material as ShaderMaterial).set_shader_parameter("clarity", daylight.clarity_picture())
 	for child in _view.get_children():
 		child.queue_free()
 	_view.size = Vector2i(Vector2(map.size * map.tile_size) * MapView.DETAIL)
 	_things.clear()
+	_casters.clear()
 	show_lights([])
 	_shift = Vector2.INF
 	_wait = 0.0
@@ -55,25 +63,25 @@ func show_map(map: OfficeMap) -> void:
 func add(thing: String, item: OfficeMap.Item) -> void:
 	if not ResourceLoader.exists(_SHAPES % thing):
 		return
-	if not _materials.has(thing):
-		var material_of_thing := ShaderMaterial.new()
-		material_of_thing.shader = _SHADER
-		material_of_thing.set_shader_parameter("shape", load(_SHAPES % thing))
-		_materials[thing] = material_of_thing
 	_things[item] = thing
-	var shape: Texture2D = _materials[thing].get_shader_parameter("shape")
+	var shape: Texture2D = load(_SHAPES % thing)
 	var node := Node2D.new()
 	# The bottom left corner of its tiles.
 	node.position = Vector2(item.tiles.position.x, item.tiles.end.y) * _map.tile_size * MapView.DETAIL
-	node.material = _materials[thing]
-	# Large enough for the longest shadow to each side.
-	var reach := Daylight.LONGEST * _HEIGHT
-	var area := Rect2(
-		-_EDGE - reach, -_BACK - reach / 2.0, shape.get_width() + reach * 2.0, shape.get_height() + reach / 2.0)
+	var material_here := ShaderMaterial.new()
+	material_here.shader = _SHADER
+	material_here.set_shader_parameter("shape", shape)
+	node.material = material_here
+	var body := Rect2(Vector2(-_EDGE, -_BACK), shape.get_size())
 	# It ends at the walls.
 	var room := _map.room_around(item.tiles.position)
 	room = Rect2(room.position * MapView.DETAIL - node.position, room.size * MapView.DETAIL)
-	node.draw.connect(func() -> void: node.draw_rect(area.intersection(room), _COLOR))
+	node.draw.connect(func() -> void:
+		var shift: Vector2 = material_here.get_shader_parameter("shift")
+		var end := Rect2(body.position + shift * _HEIGHT, body.size)
+		node.draw_rect(body.merge(end).intersection(room), _COLOR))
+	material_here.set_shader_parameter("shift", Vector2.ZERO)
+	_casters[item] = node
 	_view.add_child(node)
 
 
@@ -147,6 +155,8 @@ func _process(delta: float) -> void:
 	_sheet.modulate = Color(Color.WHITE, DARKNESS * light.strength)
 	if light.shift != _shift:
 		_shift = light.shift
-		for each: ShaderMaterial in _materials.values():
-			each.set_shader_parameter("shift", _shift)
+		for item in _casters:
+			(_casters[item].material as ShaderMaterial).set_shader_parameter(
+				"shift", _daylight.shift_at(item.center(_map.tile_size), light))
+			_casters[item].queue_redraw()
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE

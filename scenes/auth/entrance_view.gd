@@ -76,6 +76,7 @@ func _send_somebody() -> void:
 	walk.sprite = AvatarSprite.create()
 	walk.sprite.has_shadow = true
 	walk.sprite.lights = _light.lights
+	walk.sprite.daylight = _map_view.daylight
 	var look := Look.new()
 	var choice: Array = _LOOKS[_count % _LOOKS.size()]
 	look.skin = choice[0]
