@@ -115,8 +115,9 @@ keskin tutar. Kişiler ve eşyalar basit katı şekillerden hesaplanır: yeni bi
 `model/look.gd` içindeki palet verir. Profil resimleri aynı saç ve eşyalarla yakından çizilir (`portraits.py`);
 `model/portrait.gd` parçaları birleştirip boyar.
 
-Gölgeler, bilgisayarın saatine göre döner ve uzar: sabah sola, öğlen arkaya, akşam sağa düşer; yazın günler uzundur
-(`scenes/office/daylight.gd`). Eşyaların gölgesi `assets/shadows` içindeki şekillerinden (`floor_shadows.gd`), kişilerinki
+Gündüz gölgeler en yakın pencereden uzağa düşer; pencerenin yanında belirgin, odanın içinde yumuşaktır
+(`window_light.gd`). Bilgisayarın saati boylarını ve hangi yandaki pencerenin daha parlak olduğunu belirler; dışarıda
+gölgeler doğrudan güneşe göre döner, yazın günler uzundur (`scenes/office/daylight.gd`). Eşyaların gölgesi `assets/shadows` içindeki şekillerinden (`floor_shadows.gd`), kişilerinki
 kendi görüntülerinden çıkar. Pencereler dış duvarlardaki boş yerlere kendiliğinden gelir (`office_windows.gd`). Akşam
 lambalar yanar, özel odaların ışığı içeride biri varken açılır (`room_light.gd`). Yanan her lamba ve tavan ışığı da
 kendinden uzağa doğru gölge düşürür (`indoor_light.gd`). Başka bir saate bakmak için adresin

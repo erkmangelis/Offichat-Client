@@ -29,6 +29,8 @@ const _BLINK_SECONDS := 0.13
 const _SHADOW_COLOR := Color(0.1, 0.06, 0.16)
 const _SHADOW_REFRESH_SECONDS := 10.0
 const _LAMP_SHADOWS := 3
+## How fast our shadow turns when another window is nearer.
+const _TURNING_SPEED := 9.0
 const _FAINTEST := 0.01
 ## The pictures show heights a little shorter than they are.
 const _HEIGHT := 0.85
@@ -45,6 +47,8 @@ var hand_up := false
 var has_shadow := false
 ## Where our feet are on the map, if our parent isn't the map.
 var on_map := Vector2.INF
+## The windows that light us by day, or null for the sun itself.
+var daylight: WindowLight
 ## The lamps that may shine on us.
 var lights: Array[IndoorLight] = []
 ## The room that we are in, where our shadows end.
@@ -71,6 +75,8 @@ var _sheet: Texture2D
 ## From the sun first, and then from the strongest lamps.
 var _shadows: Array[Node2D] = []
 var _shadow_wait := 0.0
+var _sun: Daylight
+var _shift := Vector2.INF
 
 static var _dark: ImageTexture
 static var _starts: Dictionary[String, int] = {}
@@ -149,7 +155,7 @@ func _draw_on(canvas: Node2D) -> void:
 		_sheet, Rect2(-ORIGIN, FRAME), region(_shown if _shown != "" else "idle", 0, _frame))
 
 
-## Our own picture, laid on the floor away from the sun and from lamps.
+## Our own picture, laid on the floor away from windows and lamps.
 func _cast_shadow(delta: float) -> void:
 	if not has_shadow:
 		return
@@ -161,14 +167,32 @@ func _cast_shadow(delta: float) -> void:
 	_shadow_wait -= delta
 	if _shadow_wait <= 0.0:
 		_shadow_wait = _SHADOW_REFRESH_SECONDS
-		var sun := Daylight.now()
-		_shadows[0].transform = Transform2D(Vector2.RIGHT, -sun.shift / _HEIGHT, Vector2.ZERO)
-		_shadows[0].modulate = Color(Color.WHITE, FloorShadows.DARKNESS * sun.strength)
+		_sun = Daylight.now()
+	_cast_day_shadow(delta)
 	_cast_lamp_shadows()
 
 
+func _cast_day_shadow(delta: float) -> void:
+	var place := _place()
+	var shift := daylight.shift_at(place, _sun) if daylight != null else _sun.shift
+	_shift = shift if _shift == Vector2.INF else _shift.lerp(shift, 1.0 - exp(-delta * _TURNING_SPEED))
+	_lay(_shadows[0], _shift)
+	var clarity := daylight.clarity_at(place) if daylight != null else 1.0
+	_shadows[0].modulate = Color(Color.WHITE, FloorShadows.DARKNESS * _sun.strength * clarity)
+
+
+func _place() -> Vector2:
+	return on_map if on_map != Vector2.INF else position
+
+
+## Lays a shadow on the floor, turned to the light, so that it is never a thin line.
+func _lay(shadow: Node2D, shift: Vector2) -> void:
+	var away := shift.normalized() if not shift.is_zero_approx() else Vector2.UP
+	shadow.transform = Transform2D(-away.orthogonal(), -shift / _HEIGHT, Vector2.ZERO)
+
+
 func _cast_lamp_shadows() -> void:
-	var place := on_map if on_map != Vector2.INF else position
+	var place := _place()
 	var near: Array[IndoorLight] = []
 	for light in lights:
 		if light.darkness_at(place) > _FAINTEST:
@@ -179,9 +203,7 @@ func _cast_lamp_shadows() -> void:
 		var shadow := _shadows[i + 1]
 		shadow.visible = i < near.size()
 		if shadow.visible:
-			# Turned to the lamp, so that it is never a thin line.
-			var shift := near[i].shift_at(place)
-			shadow.transform = Transform2D(shift.normalized().orthogonal() * -1.0, -shift / _HEIGHT, Vector2.ZERO)
+			_lay(shadow, near[i].shift_at(place))
 			shadow.modulate = Color(Color.WHITE, near[i].darkness_at(place))
 
 

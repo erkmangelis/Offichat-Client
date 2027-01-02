@@ -306,6 +306,7 @@ func _add_avatar(person: Person) -> void:
 	var avatar: Avatar = _AVATAR_SCENE.instantiate()
 	avatar.person = person
 	avatar.lights = _light.lights
+	avatar.daylight = _map_view.daylight
 	_avatars[person.id] = avatar
 	_map_view.things.add_child(avatar)
 

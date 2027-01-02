@@ -51,6 +51,26 @@ func test_windows_are_in_outer_walls_and_not_behind_tall_things() -> void:
 				check(not pane.area.intersects(columns), "no window behind a whiteboard")
 
 
+func test_daylight_comes_through_the_windows() -> void:
+	var map := _map()
+	var windows := WindowLight.new(map, OfficeWindows.find(map))
+	var morning := Daylight.at(9.0)
+	var noon := Daylight.at(13.0)
+	# The open office has windows at the left.
+	var near := map.center_of(Vector2i(2, 14))
+	check(windows.shift_at(near, noon).x > 0.3, "away from the left wall")
+	check(windows.shift_at(near, morning).x > 0.0, "and also when the sun is on the other side")
+	check(windows.clarity_at(near) > windows.clarity_at(map.center_of(Vector2i(20, 14))), "softer deeper in the room")
+	check(windows.shift_at(map.center_of(Vector2i(17, 7)), noon).y > 0.3, "away from the back wall")
+	check_equal(windows.shift_at(map.center_of(Vector2i(20, 29)), noon), noon.shift)
+	# Walking past windows turns a shadow, but not at once.
+	var before := windows.shift_at(map.center_of(Vector2i(1, 7)), noon)
+	for x in range(25, 180):
+		var now := windows.shift_at(Vector2(x, 120), noon)
+		check(x == 25 or before.distance_to(now) < 0.12, "at %d" % x)
+		before = now
+
+
 func test_lamps_cast_shadows_away_from_them() -> void:
 	var map := OfficeMap.from_message({
 		"tileSize": 16, "rows": ["##########", "#...#....#", "#...#....#", "##########"],
