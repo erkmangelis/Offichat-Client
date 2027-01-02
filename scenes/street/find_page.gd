@@ -143,6 +143,8 @@ func _arrange_later() -> void:
 
 
 func _arrange() -> void:
+	if not is_inside_tree():
+		return
 	var room := UiParts.room_for(self)
 	var count := maxi(1, int((room + 14.0) / (_CARD_WIDTH + 14.0)))
 	for card: Control in _flow.get_children():

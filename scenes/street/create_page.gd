@@ -34,6 +34,7 @@ func _ready() -> void:
 	_form.add_child(title)
 	_form.add_child(_entry)
 	_submit = UiParts.button("", preload("res://assets/ui/door.png"), _on_submit, "AccentButton")
+	_submit.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_submit.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_submit.custom_minimum_size.y = 48.0
 	_submit.clip_text = true
@@ -82,6 +83,8 @@ func _arrange_later() -> void:
 
 
 func _arrange() -> void:
+	if not is_inside_tree():
+		return
 	var is_narrow := UiParts.room_for(self) < _FORM_WIDTH * 1.8
 	_parts.vertical = is_narrow
 	# The button comes last, after the templates, where they are below each other.

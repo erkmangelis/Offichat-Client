@@ -174,6 +174,8 @@ func _arrange_later() -> void:
 
 
 func _arrange() -> void:
+	if not is_inside_tree():
+		return
 	var room := UiParts.room_for(self)
 	var is_narrow := room < _CARD_WIDTH * 1.5
 	var count := maxi(1, int((room + 14.0) / (_CARD_WIDTH + 14.0)))

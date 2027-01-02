@@ -132,13 +132,16 @@ func _build() -> void:
 	column.add_child(_scroll)
 
 	_note_panel.add_child(_note)
-	_note_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_note_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_note_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_note_panel.offset_bottom = -24.0
+	_note_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_note_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	_note_panel.z_index = 20
 	_note_panel.hide()
-	add_child(_note_panel)
+	var around := MarginContainer.new()
+	around.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	around.add_theme_constant_override("margin_bottom", 24)
+	around.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	around.add_child(_note_panel)
+	add_child(around)
 	_cover.color = get_theme_color("font_color", "Label")
 	_cover.color = Color("1b202e")
 	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -164,7 +167,6 @@ func say(key: String, is_error := false) -> void:
 func say_text(text: String, is_error := false) -> void:
 	_note.text = text
 	_note.add_theme_color_override("font_color", _ERROR_COLOR if is_error else Color.WHITE)
-	_note_panel.reset_size()
 	_note_left = _NOTE_SECONDS
 
 
