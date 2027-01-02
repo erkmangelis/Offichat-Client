@@ -97,16 +97,26 @@ func go_to_desk(desk: Desk) -> void:
 
 
 func go_to_person(person: Person) -> void:
-	var room := Office.map.private_room_at(person.position)
+	go_next_to(person.position)
+
+
+## Next to whatever is there. From the side we don't hide something small.
+func go_next_to(place: Vector2, from_side := false) -> void:
+	var room := Office.map.private_room_at(place)
 	if room != null and room != Office.map.private_room_at(Office.me.position):
 		go_to_zone(room)
 		return
 	cancel()
-	var around := Office.map.tile_at(person.position)
+	var around := Office.map.tile_at(place)
 	var best: Variant = null
 	for step: Vector2i in [
 			Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.UP, Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2)]:
+		if from_side and best != null and step.y != 0:
+			break
 		var tile := around + step
+		if from_side and Office.map.seat_at(tile) != null:
+			# We would sit down there.
+			continue
 		if not Office.map.is_solid(tile) and not _is_occupied(tile) and (
 				best == null or _distance_to(tile) < _distance_to(best)):
 			best = tile

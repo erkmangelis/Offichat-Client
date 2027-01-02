@@ -16,6 +16,7 @@ const _QUICK_ZOOM := 2.0
 const _MAP_MARGIN := 4.0
 ## Below the name of the office and the way to our desk.
 const _CONNECTION_PLACE := Vector2(16, 132)
+const _PET_BUTTON_HEIGHT := 46.0
 const _HANDS_BOTTOM := -16.0
 ## Above the button for touchscreens.
 const _HANDS_BOTTOM_GAP := 90.0
@@ -25,6 +26,10 @@ var _avatars: Dictionary[int, Avatar] = {}
 var _leavers: Dictionary[int, Avatar] = {}
 var _dialogs := OfficeDialogs.new()
 var _desk_card := DeskCard.new()
+var _pet_card := PetCard.new()
+## Both of them, for the place that each interface has for them.
+var _cards := UiParts.column(10)
+var _pet_view: PetView
 var _visitors := DoorVisitors.new()
 var _is_quick := false
 var _camera_places := {}
@@ -55,6 +60,10 @@ func _ready() -> void:
 	Office.rebuilt.connect(_on_rebuilt)
 	Office.changed.connect(_show_sign)
 	Office.desks_changed.connect(_show_desks)
+	Office.pet_changed.connect(_show_pet)
+	Office.pet_moved.connect(func() -> void:
+		if _pet_view != null:
+			_pet_view.glide())
 	Office.person_joined.connect(_add_avatar)
 	Office.person_left.connect(_on_person_left)
 	Office.person_changed.connect(func(person: Person) -> void: _avatars[person.id].refresh())
@@ -72,6 +81,7 @@ func _ready() -> void:
 	_guide.walker = _walker
 	Voice.approach_requested.connect(_guide.go_to_person)
 	_interaction.walker = _walker
+	_interaction.pet_card = _pet_card
 	_walker.steered.connect(_guide.cancel)
 	_interaction.wheel_requested.connect(_open_wheel)
 	_interaction.wheel_closed.connect(_wheel.close)
@@ -122,10 +132,19 @@ func _ready() -> void:
 	_desk_card.seat_chosen.connect(_guide.go_to_desk)
 	_desk_card.decorate_requested.connect(_dialogs.decorate)
 	_interaction.desk_card = _desk_card
-	_inside.desk_slot.add_child(_desk_card)
+	_pet_card.walker = _walker
+	_pet_card.guide = _guide
+	_pet_card.desk_card = _desk_card
+	_pet_card.settings_requested.connect(_dialogs.manage.bind("pet"))
+	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cards.add_child(_desk_card)
+	_cards.add_child(_pet_card)
+	_inside.desk_slot.add_child(_cards)
 	for button: DeskButton in [_inside.desk_button, _quick.desk_button]:
 		button.desk_chosen.connect(_visit_desk)
-	_quick.in_front.append(_desk_card)
+	for button: PetButton in [_inside.pet_button, _quick.pet_button]:
+		button.pressed.connect(_pet_card.visit, CONNECT_DEFERRED)
+	_quick.in_front.append_array([_desk_card, _pet_card] as Array[Control])
 	_visitors.map_view = _map_view
 	_visitors.light = _light
 	add_child(_visitors)
@@ -174,7 +193,7 @@ func show_view(view: String) -> void:
 	_voice_bar.close()
 	_interaction.has_key = not _is_quick
 	_walker.keys_on = not _is_quick
-	_move_to(_desk_card, _quick.desk_slot if _is_quick else _inside.desk_slot)
+	_move_to(_cards, _quick.desk_slot if _is_quick else _inside.desk_slot)
 	_quick.visible = _is_quick
 	_inside.visible = not _is_quick
 	_hands.visible = not _is_quick
@@ -195,9 +214,13 @@ func show_view(view: String) -> void:
 		_move_to(_connection, _inside)
 		# Behind a large screen.
 		_inside.move_child(_connection, 1)
-		_connection.position = _CONNECTION_PLACE
+		_place_connection()
 		_inside.corner.show_again()
 	_fit_window()
+
+
+func _place_connection() -> void:
+	_connection.position = _CONNECTION_PLACE + Vector2(0, _PET_BUTTON_HEIGHT if Office.pet != null else 0.0)
 
 
 func _move_to(panel: Control, slot: Control) -> void:
@@ -288,7 +311,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		get_viewport().gui_release_focus()
 		_guide.cancel()
-		_walker.go_to(Office.map.tile_at(get_canvas_transform().affine_inverse() * click.position))
+		var place := get_canvas_transform().affine_inverse() * click.position
+		if _pet_view != null and _pet_view.has_point(place):
+			_pet_card.tap()
+		else:
+			_walker.go_to(Office.map.tile_at(place))
 	elif _dialogs.is_open():
 		# Its own keys are for the dialog alone.
 		if event.is_action_pressed("leave_chat"):
@@ -346,6 +373,8 @@ func _show_map() -> void:
 	_light.show_map(Office.map)
 	_map_view.show_lights(_light.lights)
 	_show_desks()
+	_pet_view = null
+	_show_pet()
 	for person: Person in Office.people.values():
 		_add_avatar(person)
 	_visitors.refresh()
@@ -354,6 +383,20 @@ func _show_map() -> void:
 func _show_desks() -> void:
 	if Office.me != null:
 		_map_view.show_desks(Office.desks, Office.me.id)
+
+
+func _show_pet() -> void:
+	if Office.map == null:
+		return
+	_map_view.show_pet_things(Office.pet)
+	if not _is_quick:
+		_place_connection()
+	if _pet_view != null:
+		_pet_view.queue_free()
+		_pet_view = null
+	if Office.pet != null:
+		_pet_view = PetView.new(Office.pet)
+		_map_view.things.add_child(_pet_view)
 
 
 func _visit_desk(desk: Desk) -> void:

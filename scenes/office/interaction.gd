@@ -19,6 +19,8 @@ const _DOOR_REACH := 2.0
 const _HOLD_SECONDS := 0.38
 ## People stand close to chairs and tables all the time, so things come first.
 const _PERSON_HANDICAP := 1.5
+## Whoever wants to sit down or talk shouldn't stroke the pet by accident.
+const _PET_HANDICAP := 1.5
 const _ACTION_COUNT := 6
 
 
@@ -41,6 +43,7 @@ class Action:
 
 var walker: Walker
 var desk_card: DeskCard
+var pet_card: PetCard
 ## Off in the quick interface. The button above things still works there, but not the one above people.
 var has_key := true
 var is_wheel_open := false
@@ -144,7 +147,11 @@ func best() -> Action:
 		else:
 			found = Action.new(
 				tr("DO_TAKE_COFFEE"), Avatar.EMOTES["coffee"], _emote.bind("coffee"), place - Vector2(0, 24))
+	var pet := _pet_action()
 	if me.pose == "sit":
+		if pet != null and Office.pet.with == me.id:
+			# It came to see us.
+			return pet
 		# The button would always be there, above somebody who only sits.
 		if found == null or found.icon != preload("res://assets/ui/game.png"):
 			found = Action.new(tr("DO_STAND"), preload("res://assets/ui/seat.png"), walker.stand_up,
@@ -152,6 +159,8 @@ func best() -> Action:
 			found.is_below = true
 		return found
 
+	if pet != null and pet_card != null and pet_card.is_wanted():
+		return pet
 	var seat: Variant = Walker.seat_near()
 	if seat != null:
 		var place := Office.map.center_of(seat)
@@ -170,6 +179,11 @@ func best() -> Action:
 		found = Action.new(
 			tr("DO_GREET") % person.display_name, Avatar.EMOTES["wave"], _emote.bind("wave"),
 			person.position - Vector2(0, 42))
+	if pet != null:
+		var distance := Office.pet.position.distance_to(me.position) * _PET_HANDICAP
+		# While it follows us it is always near, and everything else comes first.
+		if found == null or (distance < shortest and not Office.pet.is_following_me()):
+			return pet
 	if found == null and Office.map.has_door:
 		var door := Office.map.door_position()
 		if door.distance_to(me.position) <= _DOOR_REACH * tile_size:
@@ -197,6 +211,10 @@ func choices() -> Array[Action]:
 			result.append(Action.new(
 				tr("DO_BUBBLE_LEAVE" if is_in else "DO_BUBBLE"), preload("res://assets/voice/reach.png"),
 				Talk.set_bubble.bind(not is_in)))
+	if PetCard.is_near():
+		var follows := Office.pet.is_following_me()
+		result.append(Action.new(
+			tr("PET_STAY" if follows else "PET_COME"), preload("res://assets/ui/paw.png"), Office.call_pet.bind(not follows)))
 	if Hands.by != 0 or Hands.can_start():
 		result.append(Action.new(tr("DO_HANDS"), Avatar.HANDS["scissors"], hands_requested.emit))
 	var others: Array[Action] = []
@@ -227,6 +245,14 @@ func _watch(person: Person, place := Vector2.ZERO) -> Action:
 	return Action.new(
 		tr("SCREEN_LEAVE" if Voice.watching == person.id else "DO_WATCH"), preload("res://assets/voice/screen.png"),
 		Voice.toggle_watch.bind(person), place)
+
+
+func _pet_action() -> Action:
+	if not PetCard.is_near():
+		return null
+	return Action.new(
+		tr("PET_STROKE_NAME") % Office.pet.name, preload("res://assets/ui/heart.png"), Office.stroke_pet,
+		Office.pet.position + PetView.top(Office.pet.doing == "loved"))
 
 
 func _is_on_the_way() -> bool:

@@ -197,7 +197,7 @@ func test_the_way_to_our_desk() -> void:
 	check_equal(button.text, tr("DESK_FIND"))
 	_node._is_quick = false
 	_node.show_view("quick")
-	check_equal(_card().get_parent(), (_node.get_node("%Quick") as QuickView).desk_slot)
+	check_equal(_card().get_parent().get_parent(), (_node.get_node("%Quick") as QuickView).desk_slot)
 
 
 func test_decorating_with_presets() -> void:

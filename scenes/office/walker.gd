@@ -13,6 +13,8 @@ const _SEAT_REACH := 1.6
 
 var _path := PackedVector2Array()
 var _seat_at_end := false
+## Where go_to() last went.
+var goal := Vector2i(-1, -1)
 var _send_wait := 0.0
 var _last_sent := ""
 ## Off in the quick interface, where the keys are for writing.
@@ -43,6 +45,7 @@ func _physics_process(delta: float) -> void:
 
 ## Walks to a tile, and sits down if it is a seat.
 func go_to(tile: Vector2i) -> void:
+	goal = tile
 	_path = Office.map.find_path(Office.me.position, tile)
 	_seat_at_end = Office.map.seat_at(tile) != null
 	if (

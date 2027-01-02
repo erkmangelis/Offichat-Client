@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws the office: people, furniture, floors and walls. Needs NumPy, Pillow and gcc. Run it from anywhere:
-    python3 tools/world_art/make.py [people] [portraits] [furniture] [desks] [room]
+    python3 tools/world_art/make.py [people] [portraits] [furniture] [desks] [pets] [room]
 
 Everything is built from simple solids, rendered from the same angle and turned into pixels, 32 to a tile. The game's
 own unit is 16 to a tile, so it shows these pictures at half their size.
@@ -19,6 +19,7 @@ from PIL import Image
 import desks
 import furniture
 import people
+import pets
 import portraits
 import room
 
@@ -104,13 +105,28 @@ def draw_portraits():
             save(f"portraits/{part}_{style}", picture)
 
 
+def draw_pets():
+    """One sheet for each kind and coat, with the frames in the order of pets.FRAMES."""
+    sheets = [(kind, coat) for kind, coats in pets.COATS.items() for coat in range(len(coats))]
+    with Pool() as pool:
+        frames = pool.map(pets.draw, [(*sheet, frame) for sheet in sheets for frame in pets.FRAMES], chunksize=8)
+    for i, (kind, coat) in enumerate(sheets):
+        whole = np.zeros((-(-len(pets.FRAMES) // pets.COLUMNS) * pets.H, pets.COLUMNS * pets.W, 4), np.uint8)
+        for j in range(len(pets.FRAMES)):
+            y, x = divmod(j, pets.COLUMNS)
+            whole[y * pets.H : (y + 1) * pets.H, x * pets.W : (x + 1) * pets.W] = frames[i * len(pets.FRAMES) + j]
+        save(f"pets/{kind}_{coat}", whole)
+    for name in pets.THINGS:
+        save(f"pets/{name}", pets.draw_thing(name))
+
+
 def draw_room():
     for name, picture in room.PICTURES.items():
         save(name, picture())
 
 
 if __name__ == "__main__":
-    wanted = sys.argv[1:] or ["people", "portraits", "furniture", "desks", "room"]
+    wanted = sys.argv[1:] or ["people", "portraits", "furniture", "desks", "pets", "room"]
     for what in wanted:
         {"people": draw_people, "portraits": draw_portraits, "furniture": draw_furniture, "desks": draw_desks,
-         "room": draw_room}[what]()
+         "pets": draw_pets, "room": draw_room}[what]()

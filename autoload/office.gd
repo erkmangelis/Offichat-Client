@@ -11,6 +11,9 @@ signal changed
 signal requests_changed
 ## Whose desk is whose, or what lies on them.
 signal desks_changed
+## Another pet, another look or name, or none.
+signal pet_changed
+signal pet_moved
 signal person_joined(person: Person)
 signal person_left(person: Person)
 signal person_changed(person: Person)
@@ -31,6 +34,8 @@ var map: OfficeMap
 var desks: Array[Desk] = []
 ## Whether this server knows of desks that belong to somebody.
 var has_desks := false
+## The animal that lives here, or null.
+var pet: Pet
 var walk_speed := 90.0
 var nearby_radius := 96.0
 ## Whether this server offers voice.
@@ -68,6 +73,7 @@ func leave() -> void:
 	requests.clear()
 	desks.clear()
 	has_desks = false
+	pet = null
 
 
 ## Whether our role has a right, see OfficeInfo.RIGHTS.
@@ -113,6 +119,15 @@ func is_kept_seat(tile: Vector2i) -> bool:
 ## call this brings one more person into it.
 func start_call(person: Person) -> void:
 	Net.send("call", {"to": person.id})
+
+
+func stroke_pet() -> void:
+	Net.send("strokePet")
+
+
+## Asks the pet to come along, or to stay where it is.
+func call_pet(on: bool) -> void:
+	Net.send("callPet", {"on": on})
 
 
 func can_call() -> bool:
@@ -168,6 +183,13 @@ func handle_message(message: Dictionary) -> void:
 			changed.emit()
 		"desks":
 			_read_desks(message["desks"])
+		"pet":
+			pet = Pet.from_message(message["pet"]) if message.get("pet") is Dictionary else null
+			pet_changed.emit()
+		"petMoved":
+			if pet != null:
+				pet.move(message["place"])
+				pet_moved.emit()
 		"layout":
 			_handle_layout(message)
 		"requests":
@@ -213,6 +235,7 @@ func _handle_welcome(message: Dictionary) -> void:
 	requests = JoinRequest.list_from(message.get("requests", []))
 	has_desks = message.get("desks") is Array
 	_read_desks(message["desks"] if has_desks else [])
+	pet = Pet.from_message(message["pet"]) if message.get("pet") is Dictionary else null
 	walk_speed = message["walkSpeed"]
 	nearby_radius = message["nearbyRadius"]
 	has_voice = message.get("voice", false)
